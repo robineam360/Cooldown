@@ -30,11 +30,19 @@ public actor UsageRepository {
     let sessions: SessionLog
     let now: @Sendable () -> Int64
     private let gate = SerialGate()
+    /// CCBG-109 (Widget Refresh Stall): the cross-process lock the app and its widget extension share, so only one
+    /// process fetches (and renews a token) at a time. nil in tests that run one repository.
+    let lock: FetchLock?
+    /// How long a fetch waits for the other process's fetch before it gives up (`.inFlight`, nothing written).
+    let lockWaitMs: Int64
 
     public init(
         api: any UsageAPI, credentials: any CredentialStoring, storage: Storage,
+        lock: FetchLock? = nil, lockWaitMs: Int64 = 30_000,
         now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
+        self.lock = lock
+        self.lockWaitMs = lockWaitMs
         self.api = api
         self.credentials = credentials
         self.states = AccountStateStore(storage: storage)
@@ -51,7 +59,13 @@ public actor UsageRepository {
     }
 
     public func refresh(_ profileKey: String, manual: Bool) async -> Result {
-        await gate.run { await self.fetch(profileKey, manual: manual) }
+        await gate.run {
+            guard let lock = self.lock else { return await self.fetch(profileKey, manual: manual) }
+            // Inside the lock the fetch re-reads the state and the token, so a fetch that waited for the other
+            // process's sees its success (`.tooSoon`) and its rotated refresh token, never the spent one.
+            return await lock.withLock(timeoutMs: self.lockWaitMs) { await self.fetch(profileKey, manual: manual) }
+                ?? Result(outcome: .inFlight, closed: [])
+        }
     }
 
     public func refreshAll(_ profileKeys: [String], manual: Bool) async -> [String: Result] {
@@ -284,7 +298,7 @@ public actor UsageRepository {
         return Result(outcome: outcome, closed: [])
     }
 
-    static func kind(_ outcome: FetchOutcome) -> String {
+    public static func kind(_ outcome: FetchOutcome) -> String {
         switch outcome {
         case .success: "success"
         case .tooSoon: "tooSoon"

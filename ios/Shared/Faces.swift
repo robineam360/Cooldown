@@ -3,8 +3,9 @@ import CooldownCore
 import Foundation
 
 /// CCRM-94 (iOS App): what a widget, a lock-screen widget, the Control Center control and the Live Activity show
-/// for one account — read from the App Group the app writes (widgets never fetch: two processes renewing one token
-/// family could break it). Wireframe rev B §4–§7.
+/// for one account — read from the App Group. The app writes it, and since CCBG-109 (Widget Refresh Stall) so does a
+/// widget timeline (`WidgetFetch`), behind the cross-process `FetchLock`, so two processes never renew one token family
+/// at once. Wireframe rev B §4–§7.
 struct Face: Equatable, Sendable {
     enum Status: Equatable, Sendable {
         case fresh

@@ -429,7 +429,7 @@ S1–S14 through the same render call the providers use, so the two cannot drift
 
 # Part 2 — iOS widgets
 
-All iOS surfaces read the App Group the app writes and **never fetch**. Sizes are pt. The widget card is the system
+All iOS surfaces read the App Group; the home-screen and lock-screen widgets' timelines also fetch what is due (§2.1 "Timelines", CCBG-109 (Widget Refresh Stall)), the Control Center control and the Live Activity never fetch. Sizes are pt. The widget card is the system
 container (card colour `#1C1C1E` dark / white light, set with `containerBackground`), so the system margin is part of the
 available size and is not specified here. The wireframes were drawn on the iPad 11″ canvas Robin runs (Display Zoom "More
 Space"): Small 160×160, Medium 346×157, Large 346×346, Extra Large 724×346; the tightest phone case is the iPhone SE Small
@@ -477,8 +477,13 @@ Pace and projection: the projection only exists when usage is above pace by more
 line copy (Overview, Line B): "On even pace", "<n>% below even pace", "<n>% above even pace" (red), "Limit reached"; narrow tiers
 replace "even pace" with "pace"; projection short form "~ runs out 7:51 PM" or "~<n>% at reset" (`CardContent.swift:80-109`).
 
-**Timelines:** one entry now, a second one second after the next reset (so a closed window reads 0%), refreshed after 30 min;
-the app also reloads timelines after each fetch. Source: `ios/Widget/Widgets.swift:28,124`.
+**Timelines:** before it builds the entries, a timeline (not a gallery snapshot or a preview) fetches the accounts that are
+due — last attempt at least 180 s ago, not in a 429 backoff, not waiting for a sign-in — with the app's own repository,
+behind a cross-process lock the app also takes (`fetch.lock` in the App Group), so the app and the extension never renew
+one token at once; after a successful fetch every widget kind reloads (CCBG-109 (Widget Refresh Stall), 2026-11-29). Then
+one entry now, a second one second after the next reset (so a closed window reads 0%), refreshed after 30 min (WidgetKit's
+budget decides when it actually runs, so a face can still be minutes to hours old and the "as of" rules stay); the app also
+reloads timelines after each fetch. Source: `ios/Widget/Widgets.swift:28,124`, `ios/Widget/WidgetFetch.swift`.
 
 ## 2.2 Home widgets, small
 

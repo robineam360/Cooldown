@@ -82,6 +82,10 @@ targets:
           enabled: 1
     platform: iOS
     sources: [Widget, Shared]
+    # CCBG-109 (Widget Refresh Stall): the widget fetches too, so it renews Gemini tokens and needs the same secret.
+    configFiles:
+      Debug: Config/Antigravity.xcconfig
+      Release: Config/Antigravity.xcconfig
     dependencies:
       - package: CooldownCore
     settings:
@@ -95,6 +99,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
+        AntigravityClientSecret: $(ANTIGRAVITY_CLIENT_SECRET)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

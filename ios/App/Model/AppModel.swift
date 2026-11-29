@@ -1,6 +1,7 @@
 import CooldownCore
 import Foundation
 import Observation
+import UIKit
 
 /// The app's state: accounts, the latest readings the fetch repository wrote, and the two sign-in flows.
 @MainActor @Observable
@@ -56,7 +57,10 @@ final class AppModel {
         } else {
             isDemo = false
             storage = Shared.storage
-            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage)
+            // CCBG-109 (Widget Refresh Stall): the widget extension fetches too; the shared lock keeps one fetch at a time
+            // across both processes.
+            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage,
+                                   lock: FetchLock(storage: storage))
             accountsStore = AccountsStore(storage: storage)
             accounts = accountsStore.load()
             // CCRM-96 (Weekly First): settled once, at the first v2.0 launch — owed only to installs that already
@@ -158,7 +162,13 @@ final class AppModel {
     func refresh(manual: Bool) async {
         guard let repo, !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
+        // CCBG-109: the fetch holds a file lock in the App Group; iOS kills an app suspended while holding one
+        // (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch.
+        let task = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch")
+        defer {
+            isRefreshing = false
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+        }
         _ = await repo.refreshAll(accounts.map(\.key), manual: manual)
         reload()
         await Surfaces.update(self)
