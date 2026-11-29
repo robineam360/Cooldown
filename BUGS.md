@@ -40,8 +40,19 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > glyph going away again on All on the real launcher. Not tested: the condition strip at large fonts (no account had a
 > fault), the empty group and "Choose group" (no group was empty), the inner screen. Found CCBG-110 and CCBG-111.
 
+### CCBG-112 · Ring Box Squeeze — at the largest font with a condition strip, the first header clips its ring
+- **Status:** **Open** (found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing) · Android always-on notification, expanded
+- **Severity:** Low (only at the largest font with a fault strip; the figures and the strip stay readable)
+- **Symptom:** the yield order drops every sub line to keep the strip (as designed), and the ringed header then shrinks
+  to its label + bar height (156 px ≈ 52 dp at 480 dpi). The 44 dp ring box no longer fits a ring plus its time line, so
+  the ring's top is cut by about 12 px and "in 4h 21m" under it is cut off. A ringed header with no time line (Gemini,
+  no reading) is fine. The strip itself is shortened to "Gemini: Sign-in s…" but stays.
+- **Fix idea:** add one rung to the CCRM-122 (Third Account) yield order: the rings' time lines yield together with the
+  sub lines (same order, Third's first), and a ringed header never gets shorter than its ring. A small change to the
+  approved yield rule, recorded here for Robin's or a Fable call before building.
+
 ### CCBG-110 · Glyph In The Corner — One UI's rounded widget corner clips the Strip's group glyph
-- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; option A approved by Robin 2026-11-29, `design/2026-11-29-ccbg110-glyph-corner.html`: glyph 16 dp from the top and start edge, a dense row's first cell nudged clear; **device check pending on the Fold 7**) · Android Strip widget, One UI launcher
+- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; option A approved by Robin 2026-11-29, `design/2026-11-29-ccbg110-glyph-corner.html`: glyph 16 dp from the top and start edge, a dense row's first cell nudged clear; **verified on the Fold 7 cover screen 2026-11-29**: the briefcase sits whole inside One UI's corner, and goes away again on All) · Android Strip widget, One UI launcher
 - **Severity:** Medium (on a filtered 4×1 Strip the glyph is the only sign of the group, and it shows as a sliver)
 - **Symptom:** with Work chosen, the briefcase glyph at the top-start corner (10 dp in, CCRM-123 (Widget Group Filter) §3b)
   is mostly cut off by the launcher's corner radius (`semShapeRadius` ≈ 37 dp on the cover screen); only a fragment of
@@ -51,7 +62,7 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   A visible change of the approved layout, so a small wireframe delta first (CLAUDE.md §2).
 
 ### CCBG-111 · Header Bars Drift — expanded notification headers don't share one bar start
-- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; fixed 2026-11-29; **device check pending on the Fold 7**: ringed headers' bars start at one x with "in 18m" and "in 1h 42m") · Android always-on notification, expanded, two or three accounts
+- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; fixed 2026-11-29; **verified on the Fold 7 cover screen 2026-11-29**: Claude ("in 4h 21m") and Gemini (no time line) bars start at one x) · Android always-on notification, expanded, two or three accounts
 - **Severity:** Low (cosmetic)
 - **Fix:** every ringed header holds one ring column, `TextFit.ringColumnDp()` — the larger of the 44 dp ring and the widest time line ("in 4h 59m" at 11 dp, about 48.6 dp) — through a zero-height spacer in each ring box (`duet_ring_pad_*`, an `ImageView`: RemoteViews refuses a plain `View`); the pace-line column derives from the same width. `notification.md` §2.3 has the rule.
 - **Symptom:** each header's ring column is as wide as its own time line, so Gemini's bar ("in 1h 42m" under its ring)
