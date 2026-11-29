@@ -74,8 +74,12 @@ struct SettingsScreen: View {
         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.sub.opacity(0.7))
     }
 
+    /// The Summary order row's scroll id: Lock Screen › Order opens Appearance there.
+    static let summaryOrderRow = "appearance.summaryOrder"
+
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section("Accounts") {
                     ForEach(model.accounts) { account in
@@ -134,7 +138,7 @@ struct SettingsScreen: View {
                 } header: { Text("Reset alerts") } footer: {
                     Text("“If busy” only alerts when the window that closed peaked at 80% or more. Alerts are set ahead from the reset times Cooldown last saw.")
                 }
-                LockScreenSection()
+                LockScreenSection(onOrder: { withAnimation { proxy.scrollTo(Self.summaryOrderRow, anchor: .center) } })
                 }
                 Section {
                     Picker("Theme", selection: $theme) {
@@ -182,14 +186,19 @@ struct SettingsScreen: View {
                             Text("With two or more accounts, start on the All tab. Off: start on the last account you looked at.")
                                 .font(.system(size: 13)).foregroundStyle(p.sub)
                         }
-                        // Robin, 2026-11-02: the All tab's order, beside Open on the summary and shown with it.
-                        Picker("Summary order", selection: Binding(get: { summaryOrder }, set: { order in
-                            summaryOrder = order
-                            Prefs.summaryOrder = order
-                            model.displayChanged()
-                        })) {
-                            ForEach(SummaryOrder.allCases, id: \.self) { Text($0.label).tag($0) }
+                        // Robin, 2026-11-02: the All tab's order, beside Open on the summary and shown with it. CCRM-122
+                        // (Third Account) rev C §2a: it is also the Lock Screen panel's order (one setting, three writers).
+                        VStack(alignment: .leading, spacing: 6) {
+                            Picker("Summary order", selection: Binding(get: { summaryOrder }, set: { order in
+                                summaryOrder = order
+                                Prefs.summaryOrder = order
+                                model.displayChanged()
+                            })) {
+                                ForEach(SummaryOrder.allCases, id: \.self) { Text($0.label).tag($0) }
+                            }
+                            Text("Also the order of the Lock Screen panel.").font(.system(size: 13)).foregroundStyle(p.sub)
                         }
+                        .id(Self.summaryOrderRow)
                         // CCRM-118 (Header Glyphs) §2: whether each tag's mark is drawn (tabs, header, Summary rows). Shares the
                         // Summary group's gate; the Accounts tab and the filter always show both tags.
                         VStack(alignment: .leading, spacing: 6) {
@@ -279,6 +288,7 @@ struct SettingsScreen: View {
             }
             .sheet(item: $details) { AccountDetailsSheet(account: $0) }
             .sheet(item: $colouring) { AccentSheet(account: $0) }
+            }
         }
     }
 }
@@ -665,49 +675,162 @@ struct ResetModeRow: View {
     }
 }
 
-/// The Live Activity switch and which accounts it shows (wireframe rev B §3, §6).
+/// The Live Activity switch and what it shows — CCRM-122 (Third Account) rev C §2e: the "Shows" picks are gone; a group
+/// (All · Personal · Work), the Summary order (chosen in Appearance, named here) and a count (1 · 2 · 3). The last three
+/// rows exist with two or more accounts, the Summary's gate.
 struct LockScreenSection: View {
     @Environment(AppModel.self) private var model
     @AppStorage("liveActivity.on", store: Prefs.defaults) private var on = false
-    @State private var picking = false
-    /// Mirrors `Prefs.liveActivityKeys` so the ticks and the summary redraw on every tap (UserDefaults isn't observed).
-    @State private var keys = Prefs.liveActivityKeys
+    /// Opens Appearance at Summary order (the order is not chosen here).
+    var onOrder: () -> Void = {}
+    /// Mirrors the stored group and count so a tap redraws at once (UserDefaults isn't observed).
+    @State private var group = Prefs.liveActivityGroup
+    @State private var count = Prefs.liveActivityCount
 
     var body: some View {
+        let _ = model.displayStamp
+        let tags = model.accounts.map(\.accountTag)
+        let gated = LockScreenPick.gated(accountCount: model.accounts.count)
         Section {
             Toggle("Live Activity", isOn: $on)
                 .onChange(of: on) { model.surfacesChanged() }
-            NavigationLink {
-                List(model.accounts) { account in
-                    Button { toggle(account.key) } label: {
-                        HStack {
-                            ProviderMark(provider: account.provider, size: 18)
-                            Text(account.label)
-                            Spacer()
-                            if shown.contains(account.key) { Image(systemName: "checkmark") }
-                        }
-                    }
-                }
-                .navigationTitle("Shows")
-            } label: {
-                LabeledContent("Shows", value: model.accounts.filter { shown.contains($0.key) }.map(\.label).joined(separator: ", "))
+            if gated {
+                LockScreenRows(group: group, order: Prefs.summaryOrder, count: count, tags: tags,
+                               onGroup: { group = $0; Prefs.liveActivityGroup = $0; model.surfacesChanged() },
+                               onOrder: onOrder,
+                               onCount: { count = $0; Prefs.liveActivityCount = $0; model.surfacesChanged() })
             }
         } header: { Text("Lock Screen") } footer: {
-            Text(ActivityAuthorizationInfo().areActivitiesEnabled
-                 ? "Two accounts’ 5h and Weekly on the lock screen while a window runs. iOS keeps it up to 8 hours and it updates when Cooldown checks."
-                 : "Live Activities are switched off for Cooldown in the iOS Settings app.")
+            Text(LockScreenRows.footer(enabled: ActivityAuthorizationInfo().areActivitiesEnabled, gated: gated, group: group, tags: tags))
+        }
+    }
+}
+
+/// §2e's three rows, drawn as rows of the Settings list (and alone for the renders): "Accounts" with the group's segments
+/// (a group no account carries is dimmed to 38%; a tap selects nothing and shows the note for 3 s), "Order" naming the
+/// Summary order with a way to change it, and "How many" 1 · 2 · 3.
+struct LockScreenRows: View {
+    let group: SummaryFilter
+    let order: SummaryOrder
+    let count: Int
+    let tags: [AccountTag]
+    var onGroup: (SummaryFilter) -> Void = { _ in }
+    var onOrder: () -> Void = {}
+    var onCount: (Int) -> Void = { _ in }
+    /// For renders only: the note as it reads right after a tap on a dimmed segment.
+    var previewNotice: SummaryFilter?
+    @State private var notice: SummaryFilter?
+    @State private var noticeToken = 0
+    @Environment(\.palette) private var p
+
+    static let note = "Tag one in Accounts."
+    static let shownFooter = "Up to three accounts’ Weekly and 5h on the Lock Screen while a window runs, in the Summary’s order. iOS keeps it up to 8 hours and it updates when Cooldown checks."
+
+    /// The section's footer: switched off in iOS; the stored group empty (§2a″); otherwise what the panel does.
+    static func footer(enabled: Bool, gated: Bool, group: SummaryFilter, tags: [AccountTag]) -> String {
+        guard enabled else { return "Live Activities are switched off for Cooldown in the iOS Settings app." }
+        if gated, LockScreenPick.isEmpty(group, tags: tags) {
+            return "No \(group.label) accounts, so nothing shows on the Lock Screen. Tag one in Accounts, or choose another group."
+        }
+        return shownFooter
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Text("Accounts")
+                Spacer(minLength: 0)
+                Segments(items: SummaryFilter.allCases.map { Segments.Item(id: $0.rawValue, label: $0.label, tag: $0.tag) }, selected: group.rawValue,
+                         dimmed: Set(SummaryFilter.allCases.filter { LockScreenPick.isEmpty($0, tags: tags) }.map(\.rawValue))) { id in
+                    guard let f = SummaryFilter(rawValue: id) else { return }
+                    if LockScreenPick.isEmpty(f, tags: tags) { show(f) } else { onGroup(f) }
+                }
+                .accessibilityLabel("Accounts")
+            }
+            if let shown = notice ?? previewNotice {
+                Text("No \(shown.label) accounts yet. \(Self.note)").font(.system(size: 12)).foregroundStyle(p.sub)
+            }
+        }
+        .frame(minHeight: 44)
+        Button(action: onOrder) {
+            HStack(spacing: 10) {
+                Text("Order").foregroundStyle(p.ink)
+                Spacer(minLength: 0)
+                Text("Summary order: \(order.header)").font(.system(size: 15)).foregroundStyle(p.sub).lineLimit(1)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.sub.opacity(0.7))
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens Appearance, Summary order")
+        HStack(spacing: 10) {
+            Text("How many")
+            Spacer(minLength: 0)
+            Segments(items: LockScreenPick.counts.map { Segments.Item(id: "\($0)", label: "\($0)") }, selected: "\(count)", dimmed: []) { id in
+                if let n = Int(id) { onCount(n) }
+            }
+            .accessibilityLabel("How many accounts")
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func show(_ filter: SummaryFilter) {
+        notice = filter
+        noticeToken += 1
+        let token = noticeToken
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if noticeToken == token { notice = nil }
         }
     }
 
-    private var shown: [String] { keys ?? model.accounts.prefix(2).map(\.key) }
+    /// An outlined segmented bar (the app's own, as the Summary filter): the chosen segment a tonal fill and semibold; a
+    /// dimmed segment at 38%, still tappable so it can answer. Tags lead with their 12 pt glyph.
+    struct Segments: View {
+        struct Item: Identifiable {
+            let id: String
+            let label: String
+            var tag: AccountTag? = nil
+        }
+        let items: [Item]
+        let selected: String
+        let dimmed: Set<String>
+        let onTap: (String) -> Void
+        @Environment(\.palette) private var p
 
-    /// Up to two; picking a third replaces the oldest.
-    private func toggle(_ key: String) {
-        var keys = shown
-        if let i = keys.firstIndex(of: key) { keys.remove(at: i) } else { keys.append(key); if keys.count > 2 { keys.removeFirst() } }
-        Prefs.liveActivityKeys = keys
-        self.keys = keys
-        model.surfacesChanged()
+        var body: some View {
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                    let on = item.id == selected
+                    let off = dimmed.contains(item.id)
+                    Button { onTap(item.id) } label: {
+                        HStack(spacing: 4) {
+                            if let tag = item.tag {
+                                Image(systemName: TagGlyph.symbol(tag)).font(.system(size: 12, weight: on ? .semibold : .regular))
+                                    .accessibilityHidden(true)
+                            }
+                            Text(item.label).font(.system(size: 14, weight: on ? .semibold : .regular))
+                        }
+                        .foregroundStyle(p.ink)
+                        .opacity(off ? 0.38 : 1)
+                        .padding(.horizontal, 10)
+                        .frame(minWidth: 36, minHeight: 32)
+                        .background(on ? p.ink.opacity(0.13) : Color.clear)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .leading) { if i > 0 { Rectangle().fill(p.sub.opacity(0.5)).frame(width: 1) } }
+                    .accessibilityLabel(off ? "\(item.label), dimmed" : item.label)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .frame(height: 32)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(p.sub.opacity(0.5), lineWidth: 1))
+            .fixedSize()
+            .accessibilityElement(children: .contain)
+        }
     }
 }
 

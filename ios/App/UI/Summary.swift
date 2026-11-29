@@ -29,10 +29,7 @@ struct SummaryEntry: Identifiable, Equatable {
     static func build(accounts: [Account], faces: [String: Face], plans: [String: String], histories: [String: [HistoryPoint]],
                       nowMs: Int64, order: SummaryOrder = Prefs.summaryOrder) -> [SummaryEntry] {
         let entries = accounts.compactMap { a -> SummaryRank.Entry? in
-            guard let f = faces[a.key] else { return nil }
-            return SummaryRank.Entry(key: a.key, usedPct: f.weeklyPct, elapsedPct: f.weeklyPace,
-                                     msUntilReset: f.weeklyReset.map { $0.ms - nowMs }, sessionBinding: f.sessionBinding,
-                                     sessionMsUntilReset: f.reset.map { $0.ms - nowMs })
+            faces[a.key]?.rankEntry(nowMs: nowMs)
         }
         return SummaryRank.ordered(entries, order).enumerated().compactMap { i, ranked in
             guard let account = accounts.first(where: { $0.key == ranked.entry.key }), let face = faces[account.key] else { return nil }
@@ -91,12 +88,14 @@ struct SummaryView: View {
         // Read so a Settings change (the Summary order, a tag) re-sorts at once.
         let _ = model.displayStamp
         let _ = filterTick
-        let (entries, resolved) = SummaryEntry.current(model: model, filter: Prefs.summaryFilter, order: order)
+        // CCRM-124 (Tap to All): All during the one-time view from the Live Activity, else the remembered filter.
+        let (entries, resolved) = SummaryEntry.current(model: model, filter: model.summaryFilterInForce, order: order)
         let tags = model.accounts.map(\.accountTag)
         let counts = [AccountTag.personal: tags.filter { $0 == .personal }.count, .work: tags.filter { $0 == .work }.count]
         let list = SummaryList(entries: entries, nowMs: model.nowMs, resolved: resolved, order: order, counts: counts,
-                               onFilter: { Prefs.summaryFilter = $0.rawValue; filterTick += 1 },
-                               onOrder: { order = $0; Prefs.summaryOrder = $0 }, onOpen: open)
+                               onFilter: { model.chooseSummaryFilter($0); filterTick += 1 },
+                               // CCRM-122 (Third Account): the order is shared with the Live Activity, which re-ranks at once.
+                               onOrder: { order = $0; Prefs.summaryOrder = $0; model.surfacesChanged() }, onOpen: open)
         let pin = Binding(get: { model.mapPin }, set: { model.mapPin = $0 })
         Group {
             if panes {

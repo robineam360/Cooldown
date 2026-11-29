@@ -25,14 +25,37 @@ enum Surfaces {
 
 @MainActor
 enum LiveActivities {
-    /// The accounts it shows: the two picked in Settings, else the first two in your order — those with a window
-    /// running, or a sign-in to fix.
+    /// What the Live Activity does after a fetch.
+    enum Plan: Equatable {
+        /// The rows to show (empty: every shown window has reset — the final frame).
+        case rows([CooldownActivityAttributes.Row])
+        /// CCRM-122 (Third Account) §2a″: the stored group has no accounts — no Live Activity; it starts again by itself
+        /// the next time Cooldown runs once the group has accounts (the choice is kept).
+        case groupEmpty
+    }
+
+    /// CCRM-122 rev C §2a′ / §2e: the group's accounts ranked exactly as the Summary ranks them under the Summary order
+    /// (`LockScreenPick`, on `SummaryRank.ordered`), the first `count` — re-ranked on every update. Of those, the ones
+    /// with a window running or a sign-in to fix are drawn. `faces` are in your order.
+    static func plan(_ faces: [Face], group: SummaryFilter = Prefs.liveActivityGroup, order: SummaryOrder = Prefs.summaryOrder,
+                     count: Int = Prefs.liveActivityCount, nowMs: Int64 = Date.now.ms) -> Plan {
+        let candidates = faces.map { LockScreenPick.Candidate(tag: $0.account.accountTag, entry: $0.rankEntry(nowMs: nowMs)) }
+        switch LockScreenPick.pick(candidates, group: group, order: order, count: count) {
+        case .groupEmpty: return .groupEmpty
+        case .shown(let keys):
+            // CCRM-96 (Weekly First): each row leads with its account's Headline (Weekly by default; Auto takes over
+            // while the 5h binds), the other window as the thin line.
+            let rows = keys.compactMap { key in faces.first { $0.account.key == key } }
+                .map { $0.lead(for: .notification) }
+                .filter { $0.reset != nil || $0.status == .signIn }
+                .map(CooldownActivityAttributes.Row.init)
+            return .rows(rows)
+        }
+    }
+
     static func rows(_ faces: [Face]) -> [CooldownActivityAttributes.Row] {
-        let keys = Prefs.liveActivityKeys ?? faces.prefix(2).map(\.account.key)
-        // CCRM-96 (Weekly First): each row leads with its account's Headline (Weekly by default; Auto takes over
-        // while the 5h binds), the other window as the thin line.
-        return faces.map { $0.lead(for: .notification) }.filter { keys.contains($0.account.key) && ($0.reset != nil || $0.status == .signIn) }
-            .prefix(2).map(CooldownActivityAttributes.Row.init)
+        if case .rows(let rows) = plan(faces) { return rows }
+        return []
     }
 
     static let log = Logger(subsystem: "com.robinrichardrajan.cooldown", category: "LiveActivity")
@@ -47,12 +70,17 @@ enum LiveActivities {
 
     static func sync(faces: [Face]) async {
         let running = Activity<CooldownActivityAttributes>.activities
-        note("sync: on=\(Prefs.liveActivityOn) keys=\(Prefs.liveActivityKeys ?? []) faces=\(faces.map { "\($0.account.key):reset=\($0.reset.map(shortClock) ?? "nil"):\($0.status)" }) running=\(running.count)")
+        note("sync: on=\(Prefs.liveActivityOn) group=\(Prefs.liveActivityGroup.rawValue) order=\(Prefs.summaryOrder.rawValue) count=\(Prefs.liveActivityCount) faces=\(faces.map { "\($0.account.key):reset=\($0.reset.map(shortClock) ?? "nil"):\($0.status)" }) running=\(running.count)")
         guard Prefs.liveActivityOn, ActivityAuthorizationInfo().areActivitiesEnabled else {
             for activity in running { await activity.end(nil, dismissalPolicy: .immediate) }
             return
         }
-        let rows = rows(faces)
+        guard case .rows(let rows) = plan(faces) else {
+            // §2a″: an empty group — none starts, a running one ends now.
+            note("group empty: ending \(running.count)")
+            for activity in running { await activity.end(nil, dismissalPolicy: .immediate) }
+            return
+        }
         note("rows=\(rows.map(\.key))")
         if rows.isEmpty {
             // Every window it showed has reset: a final frame for a few minutes, then iOS removes it. It re-arms when

@@ -16,10 +16,11 @@ struct SurfaceRenderTests {
     func face(_ label: String, _ provider: Provider, pct: Double?, pace: Double?, minutes: Double = 95,
               runOut: Double? = nil, status: Face.Status = .fresh, fetchedMinutesAgo: Double = 3,
               weeklyPct: Double = 18, weeklyPace: Double = 43, weeklyOnly: Bool = false, notStarted: Bool = false,
-              headline: Headline = .weekly, binding: Bool? = nil) -> Face {
+              headline: Headline = .weekly, binding: Bool? = nil, tag: AccountTag? = nil) -> Face {
         // A unique key per sample: rows and rings are identified by account key.
         let reset = now.addingTimeInterval(minutes * 60), weeklyReset = now.addingTimeInterval((1 - weeklyPace / 100) * 7 * 86_400)
-        var f = Face(account: Account(key: "\(label)-\(Int(pct ?? -1))-\(status)-\(weeklyOnly)", label: label, provider: provider),
+        var f = Face(account: Account(key: "\(label)-\(Int(pct ?? -1))-\(status)-\(weeklyOnly)", label: label, provider: provider,
+                                   tag: tag?.rawValue),
                      pct: weeklyOnly ? nil : notStarted ? 0 : pct, pace: notStarted ? nil : pace,
                      reset: weeklyOnly || notStarted ? nil : reset, runOut: runOut.map { now.addingTimeInterval($0 * 60) },
                      weeklyPct: weeklyPct, weeklyPace: weeklyPace, weeklyReset: weeklyReset,

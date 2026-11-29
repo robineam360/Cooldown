@@ -238,11 +238,11 @@ struct SummarySnapshotSheet: View {
     }
 
     private var title: String {
-        SummaryEntry.current(model: model, filter: Prefs.summaryFilter, order: Prefs.summaryOrder).resolved.snapshotHeader
+        SummaryEntry.current(model: model, filter: model.summaryFilterInForce, order: Prefs.summaryOrder).resolved.snapshotHeader
     }
 
     private var card: SummarySnapshotView? {
-        Self.make(model: model, filter: Prefs.summaryFilter, order: Prefs.summaryOrder, layers: .saved)
+        Self.make(model: model, filter: model.summaryFilterInForce, order: Prefs.summaryOrder, layers: .saved)
     }
 
     /// The card for the screen's filter, order and map layers; nil when no account shown has a reading. The "as of" time is

@@ -965,7 +965,8 @@ func colorSchemeFor(_ p: Palette) -> ColorScheme { p.bg == Palette.dark.bg ? .da
 
 // MARK: - Live Activity
 
-/// The lock-screen panel: one or two rows, or the final frame at a reset. Rev D §6 laRow: the 5h ring (48 pt alone,
+/// The lock-screen panel: one row, two rows, three compact rows (CCRM-122 (Third Account) §2d), or the final frame at a
+/// reset. Rev D §6 laRow: the 5h ring (48 pt alone,
 /// 36 pt in the Duet) left, the Weekly stack — "Teams · Weekly", its bar, its lines — and the Weekly figure (44 / 36
 /// pt) right; the thin 5h line is gone. A plan with no 5h has no ring and no slot: its label and bar start at the
 /// leading edge (CCRM-121 (No 5h Hidden) §1d).
@@ -985,20 +986,41 @@ struct LockPanel: View {
                 }
             } else if state.rows.count == 1, let row = state.rows.first {
                 laRow(row, ring: 48, big: 44, single: true)
+            } else if state.rows.count >= 3 {
+                // CCRM-122 (Third Account) §2d: three compact rows, 12 + 34 + 10 + 34 + 10 + 34 + 12 = 146 of 160 pt.
+                VStack(spacing: C.gap) { ForEach(state.rows, id: \.key) { CompactLockRow(row: $0) } }
             } else {
                 VStack(spacing: 10) { ForEach(state.rows, id: \.key) { laRow($0, ring: 36, big: 36, single: false) } }
             }
         }
         .foregroundStyle(p.ink)
-        .padding(.horizontal, 16).padding(.vertical, 12)
+        .padding(.horizontal, 16).padding(.vertical, C.padding)
+    }
+
+    private typealias C = LockScreenPick.Compact
+
+    /// CCRM-124 (Tap to All) §4b: where a tap anywhere but a ring lands — the account with one row, the All tab with more.
+    static func bodyURL(_ rows: [CooldownActivityAttributes.Row]) -> URL? {
+        rows.count >= 2 ? DeepLink.summary : rows.first.map { DeepLink.account($0.key) }
     }
 
     private func laRow(_ row: CooldownActivityAttributes.Row, ring: CGFloat, big: CGFloat, single: Bool) -> some View {
         HStack(spacing: 12) {
             if let five = row.five {
-                FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
-                         surface: p.card)
+                let drawn = FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
+                                     surface: p.card)
                     .frame(width: ring, height: ring)
+                if single {
+                    drawn
+                } else {
+                    // CCRM-124 §4b: two rows — a Link on each ring, 44 × 52 pt (ring 36 padded 4 each side, the row's
+                    // height); the target's padding is taken back so the layout does not move.
+                    Link(destination: DeepLink.account(row.key)) {
+                        drawn.padding(.horizontal, 4).padding(.vertical, 8).contentShape(Rectangle())
+                    }
+                    .padding(.horizontal, -4).padding(.vertical, -8)
+                    .accessibilityLabel("Open \(row.label)")
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
@@ -1015,6 +1037,71 @@ struct LockPanel: View {
             FaceFigure(pct: row.weekPct, pace: row.weekPace, accent: row.accent, size: big, weight: .semibold,
                           blank: row.signIn, dimmed: row.asOf != nil)
                 .fixedSize()
+        }
+    }
+}
+
+/// CCRM-122 (Third Account) §2d, one of three compact rows (34 pt): ring 32 (band 0.10, its digits alone at 11 pt, as the
+/// Island's compact ring) · 10 · one line — mark 13, name 14 pt semibold, then the row's words at 12 pt — over the 7 pt
+/// Weekly bar with its pace tick · 10 · the Weekly figure 28 pt semibold, right-aligned in a fixed 62 pt column so the three
+/// bars share one length. The name keeps a 64 pt floor; the words step down their forms first, then the name
+/// ellipsizes; state words never drop. CCRM-124 (Tap to All) §4b: the ring is a `Link` to its account, a 44 × 44 pt
+/// target (ring 32 padded 6 on every side, the padding taken back so the row stays 34). A row with no 5h has no ring and
+/// no Link (CCRM-121 (No 5h Hidden)): its band belongs to the panel's All target.
+struct CompactLockRow: View {
+    let row: CooldownActivityAttributes.Row
+    @Environment(\.palette) private var p
+    private typealias C = LockScreenPick.Compact
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let five = row.five {
+                Link(destination: DeepLink.account(row.key)) {
+                    FaceRing(five: five, accent: row.accent, figure: .digits, greyed: row.isWeekGated, blank: row.signIn,
+                             dimmed: row.asOf != nil, figureSize: 11, surface: p.card, bandRatio: 0.10)
+                        .frame(width: C.ring, height: C.ring)
+                        .padding(C.ringPad)
+                        .contentShape(Rectangle())
+                }
+                .padding(-C.ringPad)
+                .accessibilityLabel("Open \(row.label)")
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                nameLine.frame(height: 17)
+                FaceBar(pct: row.signIn ? nil : row.weekPct, pace: row.weekPace, accent: row.accent, height: 7,
+                        dimmed: row.asOf != nil, surface: p.card)
+                    .padding(.top, 5)
+            }
+            FaceFigure(pct: row.weekPct, pace: row.weekPace, accent: row.accent, size: 28, weight: .semibold,
+                       blank: row.signIn, dimmed: row.asOf != nil)
+                .frame(width: C.figureColumn, height: C.row, alignment: .trailing)
+        }
+        .frame(height: C.row)
+    }
+
+    /// The name whole with each form of the words, widest first; then the name ellipsized (64 pt floor) with the floor.
+    private var nameLine: some View {
+        let words = PanelLines.compactWords(row, p)
+        let last = words.count - 1
+        return ViewThatFits(in: .horizontal) {
+            line(words[0], whole: true)
+            line(words[min(1, last)], whole: true)
+            line(words[min(2, last)], whole: true)
+            line(words[min(3, last)], whole: true)
+            line(words[last], whole: false)
+        }
+    }
+
+    private func line(_ words: Text, whole: Bool) -> some View {
+        HStack(spacing: 4) {
+            ProviderMark(provider: row.providerValue, size: 13)
+            Text(row.label).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                .fixedSize(horizontal: whole, vertical: false)
+                .frame(minWidth: whole ? nil : 64, alignment: .leading)
+            words.font(.system(size: 12)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                .padding(.leading, 4)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -1040,6 +1127,19 @@ enum PanelLines {
             return [row.weeklyLine.map { text(Text($0).foregroundStyle(p.txt)) }, text(Text("Resets \(clock)").foregroundStyle(p.txt))].compactMap { $0 }
         }
         return [text(Text(row.weeklyWords.map { "\($0) · \(clock)" } ?? "Resets \(clock)").foregroundStyle(p.txt))]
+    }
+
+    /// CCRM-122 (Third Account) §2d: a compact row's words, widest first — the pace line's forms ("22h 3m ahead · resets
+    /// Sun 9:32 PM" → "· Sun 9:32 PM" → "· Sun" → the floor), or the one state that replaces them (never dropped).
+    static func compactWords(_ row: CooldownActivityAttributes.Row, _ p: Palette) -> [Text] {
+        if row.signIn { return [Text("Sign in again").foregroundStyle(p.orange)] }
+        if let asOf = row.asOf { return [Text("as of \(shortClock(asOf))").foregroundStyle(p.orange)] }
+        guard row.leadsWeekly, let reset = row.reset else { return [Text("Weekly not started").foregroundStyle(p.sub)] }
+        let clock = row.clock(reset)
+        if row.hasReset { return [Text("Weekly reset · 0%").foregroundStyle(p.txt)] }
+        if row.isSpent { return [Text("Out until \(clock)").foregroundStyle(p.red)] }
+        if let line = row.paceLine { return line.variants(rest: p.txt, ink: p.ink, scheme: colorSchemeFor(p)) }
+        return [Text(row.weeklyWords.map { "\($0) · \(clock)" } ?? "Resets \(clock)").foregroundStyle(p.txt)]
     }
 
     /// "◔ resets in 2h 20m · on track for ~69%": the 5h's own line, led by a small ring glyph (orange while it binds).
@@ -1075,14 +1175,23 @@ enum PanelLines {
 /// 8 pt bar and "Resets Sun 9:30 PM · in 4d 6h" right.
 struct IslandExpanded: View {
     let row: CooldownActivityAttributes.Row
+    /// CCRM-124 (Tap to All) §4b: with two or more accounts shown the ring is a `Link` to the first account (the rest of
+    /// the Island opens All); with one, the whole Island opens the account and the ring needs no Link of its own.
+    var ringLinks = false
     @Environment(\.palette) private var p
 
     var body: some View {
         HStack(spacing: 14) {
             if let five = row.five {
-                FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
-                         surface: .black)
+                let drawn = FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
+                                     surface: .black)
                     .frame(width: 48, height: 48)
+                if ringLinks {
+                    Link(destination: DeepLink.account(row.key)) { drawn.contentShape(Rectangle()) }
+                        .accessibilityLabel("Open \(row.label)")
+                } else {
+                    drawn
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {

@@ -641,10 +641,41 @@ Value copy: "Sign in again"; "No usage on this plan"; stale or aging: "46% · as
 
 ## 2.7 Live Activity (lock screen) — the Duet with Weekly
 
-Up to **two** accounts (default the first two in the user's order, or the Lock Screen setting's picks), each a 5h row plus a thin Weekly
-line, inside iOS's 160 pt cap; a single account gets a taller panel. Dark palette always; background #1C1C1E at 86%; padding 16 horizontal, 12
-vertical. The activity goes stale at the earliest reset. `ios/Widget/LiveAndControl.swift:8`, `ios/Shared/FaceViews.swift:620`,
-`ios/Shared/LiveActivityModel.swift`, `ios/App/Model/Surfaces.swift:30`.
+**Which accounts (CCRM-122 (Third Account), `design/2026-11-29-beta-feedback-wireframes.html` rev C §2a′, §2e; built
+2026-11-29).** The picks are gone. Settings › Lock Screen keeps a **group** (All · Personal · Work, stored as
+`liveActivityGroup`, absent = All — its own key, never the Summary's `summaryFilter`), the **Summary order**
+(Appearance › Summary order, shared with the All tab's sort menu) and a **count** (`liveActivityCount`, 1 · 2 · 3). The
+group's accounts are ranked exactly as the Summary ranks them (`SummaryRank.ordered` on `Face.rankEntry`, the one entry
+builder both use; `LockScreenPick` in CooldownCore) and the first *count* are taken; of those, the ones with a window
+running or a sign-in to fix are drawn. They are re-ranked on every update (when Cooldown checks, or a group, count,
+order or tag changes). One account shown → the single panel; two → the two rows; **three → three compact rows** (below).
+With fewer than two signed-in accounts the rows of Settings do not exist and the one account shows. Defaults: the group
+reads All; the count reads 2 where two v2.0 picks (`liveActivity.keys`) are stored, else 1 (a fresh install 1); neither
+key is written until tapped; `liveActivity.keys` is read only for that default and never rewritten. **An empty group**
+(its last account retagged or removed): no Live Activity — none starts, a running one ends at once — and it starts again
+by itself the next time Cooldown runs once the group has accounts; the stored group is kept. The activity goes stale at
+the earliest reset among every shown window, the third row's included.
+
+**Three compact rows (§2d).** 12 + 34 + 10 + 34 + 10 + 34 + 12 = **146 of 160 pt**. Per row: ring **32** (band 0.10, its
+digits alone at 11 pt bold, no "%") · 10 · one line — mark 13, name 14 pt semibold, the row's words 12 pt (the pace line in
+the form that fits, "· resets Sun 9:32 PM" → "· Sun 9:32 PM" → "· Sun" → the floor; or the state: "Sign in again" and
+"as of 3:10 PM" orange, "Out until Thu 8:00 AM" red, "Weekly reset · 0%", "Weekly not started", never dropped) — over the
+**7 pt** Weekly bar (5 below the line) · 10 · the Weekly figure **28 pt** semibold, right-aligned in a fixed **62 pt**
+column. The name keeps a 64 pt floor: the words step down first, then the name ellipsizes. No 5h: no ring, the row
+closes up. iPhone and iPad use the same view.
+
+**Taps (CCRM-124 (Tap to All) §4b).** Two or three rows: each ring is a `Link` to its account in Cooldown — two rows
+**44 × 52 pt** (ring 36 padded 4 each side, the row's height), three rows **44 × 44 pt** (ring 32 padded 6 on every side;
+row pitch 44, so the targets meet edge to edge). Anywhere else (`widgetURL`) opens `cooldown://summary`: the All tab
+with **All selected for that visit** — `summaryFilter` is not rewritten; the visit ends when the user leaves the All tab
+or the app, and a segment tapped meanwhile is remembered as always; with fewer than two accounts it opens the first
+account. One row: the whole panel opens the account, as before. A row with no 5h has no ring and no Link.
+
+`ios/Widget/LiveAndControl.swift`, `ios/Shared/FaceViews.swift` (`LockPanel`, `CompactLockRow`, `IslandExpanded`),
+`ios/Shared/LiveActivityModel.swift`, `ios/App/Model/Surfaces.swift` (`LiveActivities.plan`),
+`ios/Packages/CooldownCore/Sources/CooldownCore/LockScreenPick.swift`. The tables below are v1.x's 5h-led rows, kept
+for history; the shape grammar section further down is the current single panel and two rows. Dark palette always;
+background #1C1C1E at 86%; padding 16 horizontal, 12 vertical.
 
 | Element | Duet (two accounts, per row) | Single account |
 |---|---|---|
@@ -671,6 +702,10 @@ Big number colour: severity, secondary when signIn or older than 30 min. **Final
 16 pt semibold over "Usage is back at 0%. The last window peaked at 87%." 13.5 pt (the peak is the last reading).
 
 ### Dynamic Island (iPhone), first account only
+
+Since CCRM-122 (Third Account) "first" is First: the top of the group in the Summary order. CCRM-124 (Tap to All): with
+two or more accounts shown, compact and minimal (one target) open the All tab with All selected; expanded, the 48 pt
+ring is a `Link` to First and the rest opens All. With one account shown every region opens it.
 
 | Region | Content |
 |---|---|
@@ -826,7 +861,8 @@ Medium Overview with one account is the Strip (as before).
   "Resets Sun 9:30 PM"; the Weekly figure **44 pt** semibold right.
 - **Duet**: per row ring **36**, one line, the pace line in the form it fits (where "Slow down · Sun 9:30 PM" stood),
   figure **36 pt**; rows 10 apart. No 5h: no ring and no slot — the label and bar start at the leading edge
-  (+48 pt; CCRM-121 (No 5h Hidden) §1d). The thin companion line is gone.
+  (+48 pt; CCRM-121 (No 5h Hidden) §1d). The thin companion line is gone. Three accounts: §2.7's compact rows
+  (CCRM-122 (Third Account)).
 - Lines' states: "Sign in again" (one account: "Sign-in stopped working · open Cooldown") orange; "as of 3:10 PM"
   orange; "Out until Sun 9:30 PM" red; a Weekly that reset "Weekly reset · 0%"; "Weekly not started". A 5h that reset
   since the row was written reads 0% in its ring (`Row.fiveReset`).

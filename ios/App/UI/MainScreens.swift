@@ -37,11 +37,18 @@ struct CooldownApp: App {
                         sampleModel?.nowMs = AppModel.clock()
                     }
                 }
-                .onOpenURL { url in if let key = DeepLink.key(from: url) { model.selectedKey = key } }
+                // CCRM-124 (Tap to All): a ring opens its account; the rest of the Live Activity opens All, All selected.
+                .onOpenURL { url in if let route = DeepLink.route(from: url) { model.open(route) } }
                 .onReceive(NotificationCenter.default.publisher(for: .openAccount)) { note in
                     if let key = note.object as? String { model.selectedKey = key }
                 }
-                .onChange(of: phase) { if phase == .background { BackgroundRefresh.schedule() } }
+                .onChange(of: phase) {
+                    if phase == .background {
+                        BackgroundRefresh.schedule()
+                        // CCRM-124: leaving the app ends the one-time All view; the next visit shows the remembered filter.
+                        model.oneTimeAll = false
+                    }
+                }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.id)) {
             // The real accounts; not while the sample data is showing (Exit refreshes).

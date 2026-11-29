@@ -16,13 +16,16 @@ struct CooldownLiveActivity: Widget {
                 .environment(\.colorScheme, .dark)
                 .activityBackgroundTint(Color(hex: 0x1C1C1E, alpha: 0.86))
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(context.state.rows.first.map { DeepLink.account($0.key) })
+                // CCRM-124 (Tap to All): with two or more rows each ring is its own Link; anywhere else opens All.
+                .widgetURL(LockPanel.bodyURL(context.state.rows))
         } dynamicIsland: { context in
+            // CCRM-122 (Third Account): the Island shows First only — the top of the group in the Summary order.
             let row = context.state.rows.first
+            let several = context.state.rows.count >= 2
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     if let row {
-                        IslandExpanded(row: row)
+                        IslandExpanded(row: row, ringLinks: several)
                             .environment(\.palette, .dark)
                             .environment(\.colorScheme, .dark)
                     }
@@ -63,7 +66,8 @@ struct CooldownLiveActivity: Widget {
                     .environment(\.colorScheme, .dark)
                 }
             }
-            .widgetURL(row.map { DeepLink.account($0.key) })
+            // CCRM-124 §4b: compact and minimal have one target — All with two or more shown, else the account.
+            .widgetURL(LockPanel.bodyURL(context.state.rows))
         }
     }
 }

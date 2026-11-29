@@ -9,10 +9,39 @@ final class AppModel {
     var accounts: [Account] = []
     /// The account on screen, or `AppModel.summaryKey` for the All tab (CCRM-98 (Summary Tab)).
     var selectedKey: String? {
-        didSet { if let key = selectedKey, key != Self.summaryKey, !isDemo { Prefs.lastAccountKey = key } }
+        didSet {
+            if let key = selectedKey, key != Self.summaryKey, !isDemo { Prefs.lastAccountKey = key }
+            // CCRM-124 (Tap to All): leaving the All tab ends the one-time All view.
+            if selectedKey != Self.summaryKey { oneTimeAll = false }
+        }
     }
     static let summaryKey = "__all__"
     var showsSummary: Bool { selectedKey == Self.summaryKey }
+    /// CCRM-124 (Tap to All) rev B §4: a Live Activity tap anywhere but a ring opens the All tab with All selected for this
+    /// visit — `summaryFilter` is not rewritten. It holds until the user leaves the All tab or the app; a segment tapped
+    /// during the visit is an ordinary choice, remembered as always, and ends it.
+    var oneTimeAll = false
+    /// The Summary filter the All tab draws: All during the one-time view, else the remembered one.
+    var summaryFilterInForce: String? { oneTimeAll ? SummaryFilter.all.rawValue : Prefs.summaryFilter }
+
+    /// A `cooldown://` link (widgets, the Live Activity, the Island): an account opens on its page; `summary` opens the All
+    /// tab with All selected — or, with fewer than two accounts (no Summary), the first account.
+    func open(_ route: DeepLink.Route) {
+        switch route {
+        case .account(let key):
+            selectedKey = Self.validSelection(key, accounts: accounts)
+        case .summary:
+            let target = Self.validSelection(Self.summaryKey, accounts: accounts)
+            selectedKey = target
+            oneTimeAll = target == Self.summaryKey
+        }
+    }
+
+    /// A segment tapped on the All tab: remembered, and the one-time All view ends.
+    func chooseSummaryFilter(_ filter: SummaryFilter) {
+        Prefs.summaryFilter = filter.rawValue
+        oneTimeAll = false
+    }
     /// The account the toolbar's Layout and Share act on: the one on screen, else the first.
     var currentAccountKey: String? {
         if let key = selectedKey, key != Self.summaryKey, account(key) != nil { return key }

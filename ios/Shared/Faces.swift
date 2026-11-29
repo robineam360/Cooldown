@@ -214,6 +214,16 @@ struct Face: Equatable, Sendable {
     }
 }
 
+extension Face {
+    /// The Summary's ranking entry for this account (spec mobile §6) — the one place it is built, so the All tab and the
+    /// Live Activity (CCRM-122 (Third Account)) rank from the same numbers.
+    func rankEntry(nowMs: Int64) -> SummaryRank.Entry {
+        SummaryRank.Entry(key: account.key, usedPct: weeklyPct, elapsedPct: weeklyPace,
+                          msUntilReset: weeklyReset.map { $0.ms - nowMs }, sessionBinding: sessionBinding,
+                          sessionMsUntilReset: reset.map { $0.ms - nowMs })
+    }
+}
+
 /// Reads every account's face from the App Group (or from a given storage, for tests and previews).
 enum Faces {
     static func load(storage: Storage = Shared.storage, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> [Face] {
@@ -340,14 +350,24 @@ enum Prefs {
         set { defaults.set(newValue, forKey: "weeklyFirstNotice") }
     }
 
-    /// The Live Activity switch, and which accounts it shows (default: the first two in your order).
+    /// The Live Activity switch.
     static var liveActivityOn: Bool {
         get { defaults.bool(forKey: "liveActivity.on") }
         set { defaults.set(newValue, forKey: "liveActivity.on") }
     }
-    static var liveActivityKeys: [String]? {
-        get { defaults.stringArray(forKey: "liveActivity.keys") }
-        set { defaults.set(newValue, forKey: "liveActivity.keys") }
+    /// v2.0's picks. Since CCRM-122 (Third Account) read only for the count's default until a count is chosen, and never
+    /// written (a downgrade to v2.0 finds its picks).
+    static var liveActivityKeys: [String]? { defaults.stringArray(forKey: "liveActivity.keys") }
+    /// CCRM-122 rev C §2e: the Live Activity's own group (`all` / `personal` / `work`; absent reads as All), never the
+    /// Summary's remembered filter and never rewritten by its fallback. Written only when a segment is tapped.
+    static var liveActivityGroup: SummaryFilter {
+        get { LockScreenPick.group(stored: defaults.string(forKey: "liveActivityGroup")) }
+        set { defaults.set(newValue.rawValue, forKey: "liveActivityGroup") }
+    }
+    /// How many accounts, 1 · 2 · 3; absent reads 2 where two old picks are stored, else 1. Written only when tapped.
+    static var liveActivityCount: Int {
+        get { LockScreenPick.count(stored: defaults.object(forKey: "liveActivityCount") as? Int, legacyKeys: liveActivityKeys) }
+        set { defaults.set(newValue, forKey: "liveActivityCount") }
     }
 }
 
@@ -414,11 +434,28 @@ struct OpenAccountIntent: AppIntent {
     func perform() async throws -> some IntentResult { .result() }
 }
 
-/// `cooldown://account/<key>` — widgets and the Live Activity open the app on their account.
+/// `cooldown://account/<key>` — widgets and the Live Activity open the app on their account. CCRM-124 (Tap to All):
+/// `cooldown://summary` opens the All tab with All selected for that visit (the remembered filter is not rewritten).
 enum DeepLink {
+    enum Route: Equatable {
+        case account(String)
+        case summary
+    }
+
     static func account(_ key: String) -> URL { URL(string: "cooldown://account/\(key)")! }
+    static let summary = URL(string: "cooldown://summary")!
+
     static func key(from url: URL) -> String? {
-        guard url.scheme == "cooldown", url.host == "account" else { return nil }
-        return url.pathComponents.dropFirst().first
+        guard case .account(let key) = route(from: url) else { return nil }
+        return key
+    }
+
+    static func route(from url: URL) -> Route? {
+        guard url.scheme == "cooldown" else { return nil }
+        switch url.host {
+        case "account": return url.pathComponents.dropFirst().first.map(Route.account)
+        case "summary": return .summary
+        default: return nil
+        }
     }
 }
