@@ -46,9 +46,11 @@ object PinnedPick {
     }
 
     /**
-     * What the notification is this build, from the signed-in accounts: the group filter applies first, whatever the
-     * account count — [empty] for a group with none (so a stored Work over one Personal account is the message, not
-     * Personal) — then the [pick]; one account left after the filter is the single layout ([single] true).
+     * What the notification is this build, from the signed-in accounts. The group applies only while the group chips
+     * are shown ([blockShown]: two or more signed-in accounts): there the filter applies first — [empty] for a group
+     * with none — then the [pick]; one account left after the filter is the single layout ([single] true). With one
+     * signed-in account the stored group is ignored (kept, never rewritten) and that account is the single layout, so
+     * an empty group only happens where "Choose group" reaches visible chips.
      */
     data class Shown(val keys: List<String>, val empty: Boolean) {
         /** One account shown — How many 1, a group of one, or a single signed-in account: today's single layout. */
@@ -65,8 +67,9 @@ object PinnedPick {
         order: SummaryOrder,
         count: Int,
     ): Shown {
-        if (groupEmpty(group, accounts.map { it.second })) return Shown(emptyList(), empty = true)
-        return Shown(pick(accounts, group, order, count), empty = false)
+        val applied = if (blockShown(accounts.size)) group else SummaryFilter.ALL
+        if (groupEmpty(applied, accounts.map { it.second })) return Shown(emptyList(), empty = true)
+        return Shown(pick(accounts, applied, order, count), empty = false)
     }
 
     /** The empty-group notification's title: "No Work accounts" (§2a″). */

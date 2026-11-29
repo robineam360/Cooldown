@@ -1030,8 +1030,10 @@ the rank number on a one-line row and the Pace map's labels follow the list's or
 unaffected; widgets that list accounts (Android Strip, iOS Overview) keep their own order (`SummaryRank.ordered`,
 BEHAVIOR-MOBILE §6). Android, CCRM-122 (Third Account): the always-on notification follows this order too (its group's
 accounts ranked as the All tab ranks them); a change here or in the sort menu rebuilds it at once. Its Alerts card
-names the order and links here with "Change", which brings this row into view. The suggested caption "Also the order of
-the always-on notification." (rev C §2a) is not built.
+names the order and links here with "Change", which brings this row into view. Under the chips, the caption "Also the
+order of the always-on notification." (rev C §2a; bodySmall, muted, as the other Appearance captions), decided for both
+platforms (seat's call, 2026-11-29; built on Android). The other suggested caption, "On top now: … — also the status-bar icon.", is not
+built.
 
 ### Native tabs on iPhone and iPad (Robin, 2026-11-02, "Native everywhere"; `ios/App/UI/MainScreens.swift`)
 

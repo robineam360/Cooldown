@@ -4368,6 +4368,12 @@ internal fun SummaryOrderGroup(
             )
         }
     }
+    // CCRM-122 (Third Account), rev C §2a's suggested caption, shipped on both platforms (seat's call, 2026-11-29).
+    Text(
+        "Also the order of the always-on notification.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**

@@ -85,16 +85,27 @@ class PinnedPickTest {
     }
 
     @Test
-    fun `the group filter applies before the layout - even with one signed-in account`() {
-        // Work chosen, only a Personal account left: the empty-group message, never the Personal account.
-        val personalOnly = PinnedPick.shown(sample.subList(1, 2), SummaryFilter.WORK, SummaryOrder.MOST_USED, 3)
-        assertTrue(personalOnly.empty)
-        assertEquals(emptyList<String>(), personalOnly.keys)
-        // Two accounts (Work + Personal), the Work one removed: one left after removal, so the group is empty too.
+    fun `the group applies only while its chips are shown - two or more signed-in accounts`() {
+        // One signed-in account (Personal), Work stored: the group is ignored — that account, today's single layout.
+        val stored = SummaryFilter.WORK
+        val personalOnly = PinnedPick.shown(sample.subList(1, 2), stored, SummaryOrder.MOST_USED, 3)
+        assertFalse(personalOnly.empty)
+        assertTrue(personalOnly.single)
+        assertEquals(listOf("personal"), personalOnly.keys)
+        // Two accounts, none Work, Work stored: the chips are shown, so the group applies — the empty-group message.
+        val twoPersonal = listOf(sample[1], sample[2])
+        val emptyGroup = PinnedPick.shown(twoPersonal, stored, SummaryOrder.YOURS, 3)
+        assertTrue(emptyGroup.empty)
+        assertEquals(emptyList<String>(), emptyGroup.keys)
+        // The stored value survives the one-account spell: the same stored Work applies again once a Work account joins.
+        val workJoins = twoPersonal + sample[0]
+        assertEquals(listOf("teams"), PinnedPick.shown(workJoins, stored, SummaryOrder.YOURS, 3).keys)
+        // Two accounts (Work + Personal), the Work one removed: one left, so the stored Work is ignored again.
         val twoAccounts = listOf(sample[0], sample[1])
         assertEquals(listOf("teams"), PinnedPick.shown(twoAccounts, SummaryFilter.WORK, SummaryOrder.YOURS, 3).keys)
         val afterRemoval = PinnedPick.shown(twoAccounts.drop(1), SummaryFilter.WORK, SummaryOrder.YOURS, 3)
-        assertTrue(afterRemoval.empty)
+        assertFalse(afterRemoval.empty)
+        assertEquals(listOf("personal"), afterRemoval.keys)
         // Two Work accounts, one removed: the one left is the single layout.
         val twoWork = listOf(sample[0], sample[3])
         assertEquals(listOf("teams", "gemini"), PinnedPick.shown(twoWork, SummaryFilter.WORK, SummaryOrder.YOURS, 3).keys)

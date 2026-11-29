@@ -43,11 +43,13 @@ sample cache). Only the debug synthetic series is touched: it pauses while the s
 group, rank them exactly as the All tab ranks that filter (`SummaryRank.entry` and `SummaryRank.ordered`, the Summary's
 own code), take the first How many (`PinnedPick`). First, Second and Third are those ranks, recomputed on every build —
 a refresh, a change of group, count, order or tag, an account added or removed — and drawn in the new order in the same
-silent update (no animation, no alert, no hold-off; ties fall to your order). The group filter applies first, whatever
-the number of signed-in accounts, and the layout follows from what is left: one account shown (How many 1, or a group
-of one — including a single signed-in account in the group) → section 1; two → section 2's Duet with two headers;
-three → the Duet collapsed (First and Second, First's ring only) and three headers expanded. An empty group → 2.7, even
-with one signed-in account (a stored Work over one Personal account is the message, not the Personal account).
+silent update (no animation, no alert, no hold-off; ties fall to your order). The group applies only while the group
+chips are shown — two or more signed-in accounts; there the filter applies first and the layout follows from what is
+left: one account shown (How many 1, or a group of one) → section 1; two → section 2's Duet with two headers; three →
+the Duet collapsed (First and Second, First's ring only) and three headers expanded; an empty group → 2.7. With one
+signed-in account the stored group is ignored (kept, never rewritten) and that account is section 1's single layout,
+so a stored Work over one Personal account shows the Personal account, and an empty group only happens where "Choose
+group" reaches visible chips.
 
 ## 1. The pinned notification, one account shown
 
@@ -412,7 +414,8 @@ soonest, most used) First can change during the day; the colour change is the te
 
 ### 2.7 A group with no accounts (CCRM-122 (Third Account), §2a″)
 
-The chosen group (Personal or Work) has no signed-in account left. The notification stays (it is the foreground
+The chosen group (Personal or Work) has no signed-in account left, with two or more signed-in accounts (with one, the
+group is ignored: section 1). The notification stays (it is the foreground
 service's) and is the message, collapsed and expanded alike: one 52 dp block (`notif_group_empty.xml`), the tag's glyph
 18 dp (muted), 10 dp, "No Work accounts" (13 sp semibold). Expanded, the fault strips follow under it (the strips are
 not narrowed by the group). The body keeps the multi-account target (the All tab); a labelled **"Choose group"** action
