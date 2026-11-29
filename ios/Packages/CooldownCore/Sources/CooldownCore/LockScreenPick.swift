@@ -56,10 +56,13 @@ public enum LockScreenPick {
         return !tags.contains(tag)
     }
 
-    /// The rule. `candidates` are in your order. The group filters first (an empty group ends the activity, whatever the
-    /// account count); the layout follows the filtered count — one account in the group is the single panel; then the
-    /// ineligible are dropped from the ranking before the first `count` are taken.
-    public static func pick(_ candidates: [Candidate], group: SummaryFilter, order: SummaryOrder, count: Int) -> Outcome {
+    /// The rule. `candidates` are in your order (the signed-in accounts). The group applies only while Settings shows the
+    /// group controls — two or more accounts (`gated`); with one account the stored group is ignored, not rewritten, and
+    /// that account is today's single panel. Otherwise the group filters first (an empty group ends the activity); the
+    /// layout follows the filtered count — one account in the group is the single panel; then the ineligible are dropped
+    /// from the ranking before the first `count` are taken.
+    public static func pick(_ candidates: [Candidate], group stored: SummaryFilter, order: SummaryOrder, count: Int) -> Outcome {
+        let group = gated(accountCount: candidates.count) ? stored : .all
         let inGroup = candidates.filter { group.tag == nil || $0.tag == group.tag }
         if inGroup.isEmpty, let tag = group.tag { return .groupEmpty(tag) }
         let n = gated(accountCount: inGroup.count) ? max(1, min(count, counts.last ?? 3)) : 1

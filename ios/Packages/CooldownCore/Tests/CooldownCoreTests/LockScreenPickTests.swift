@@ -74,20 +74,33 @@ struct LockScreenPickTests {
         #expect(!LockScreenPick.isEmpty(.personal, tags: personalOnly.map(\.tag)))
     }
 
-    @Test("one account: the group filters first — a matching account is the single panel, a mismatched one ends it")
+    @Test("one account: the group controls are hidden, so the stored group is ignored — that account is the single panel")
     func oneAccount() {
         let personal = [Self.sample[1]]
         for n in LockScreenPick.counts {
-            #expect(LockScreenPick.pick(personal, group: .work, order: .used, count: n) == .groupEmpty(.work), "Work + one Personal")
-            #expect(LockScreenPick.pick(personal, group: .personal, order: .used, count: n) == .shown(["Personal"]))
-            #expect(LockScreenPick.pick(personal, group: .all, order: .used, count: n) == .shown(["Personal"]))
+            for group in SummaryFilter.allCases {
+                #expect(LockScreenPick.pick(personal, group: group, order: .used, count: n) == .shown(["Personal"]), "\(group) + one Personal")
+            }
         }
         // A group of one among several accounts: the single panel, whatever the count.
         let oneWork = [Self.sample[0], Self.sample[1]]
         #expect(LockScreenPick.pick(oneWork, group: .work, order: .yours, count: 3) == .shown(["Teams"]))
-        #expect(LockScreenPick.pick([], group: .work, order: .yours, count: 3) == .groupEmpty(.work))
+        #expect(LockScreenPick.pick([], group: .work, order: .yours, count: 3) == .shown([]))
         #expect(LockScreenPick.pick([], group: .all, order: .yours, count: 3) == .shown([]))
         #expect(!LockScreenPick.gated(accountCount: 1) && LockScreenPick.gated(accountCount: 2))
+    }
+
+    @Test("the group applies from two accounts: none Work with Work stored → groupEmpty; the stored value survives one account")
+    func groupNeedsTwo() {
+        let stored = "work"
+        let twoPersonal = [Self.sample[1], Self.sample[2]]
+        #expect(LockScreenPick.pick(twoPersonal, group: LockScreenPick.group(stored: stored), order: .yours, count: 2) == .groupEmpty(.work))
+        // Down to one account: ignored, not rewritten — the stored text is untouched and still reads as Work.
+        #expect(LockScreenPick.pick([Self.sample[1]], group: LockScreenPick.group(stored: stored), order: .yours, count: 2) == .shown(["Personal"]))
+        #expect(stored == "work" && LockScreenPick.group(stored: stored) == .work)
+        // A second account returns: the kept Work applies again.
+        let backToTwo = [Self.sample[1], Self.sample[0]]
+        #expect(LockScreenPick.pick(backToTwo, group: LockScreenPick.group(stored: stored), order: .yours, count: 2) == .shown(["Teams"]))
     }
 
     @Test("eligibility before the count: an ineligible top account never takes the slot; none eligible → no rows")

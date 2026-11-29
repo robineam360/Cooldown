@@ -649,11 +649,16 @@ group's accounts are ranked exactly as the Summary ranks them (`SummaryRank.orde
 builder both use; `LockScreenPick` in CooldownCore) and the first *count* are taken; of those, the ones with a window
 running or a sign-in to fix are drawn. They are re-ranked on every update (when Cooldown checks, or a group, count,
 order or tag changes). One account shown → the single panel; two → the two rows; **three → three compact rows** (below).
-With fewer than two signed-in accounts the rows of Settings do not exist and the one account shows. Defaults: the group
+With fewer than two signed-in accounts the rows of Settings do not exist and the one account shows: **the group applies
+only while its controls are shown (two or more signed-in accounts)** — with one account a stored group (Work, say) is
+ignored, kept and not rewritten, and that account is today's single panel; it applies again once a second account is
+signed in (same rule as Android). Defaults: the group
 reads All; the count reads 2 where two v2.0 picks (`liveActivity.keys`) are stored, else 1 (a fresh install 1); neither
 key is written until tapped; `liveActivity.keys` is read only for that default and never rewritten. **An empty group**
 (its last account retagged or removed): no Live Activity — none starts, a running one ends at once — and it starts again
-by itself the next time Cooldown runs once the group has accounts; the stored group is kept. The activity goes stale at
+by itself the next time Cooldown runs once the group has accounts; the stored group is kept. **No eligible row** (the
+group has accounts but none has a window running or a sign-in to fix): the activity ends through the approved final
+frame, removed after 5 minutes, not at once; it starts again once one is eligible. The activity goes stale at
 the earliest reset among every shown window, the third row's included.
 
 **Three compact rows (§2d).** 12 + 34 + 10 + 34 + 10 + 34 + 12 = **146 of 160 pt**. Per row: ring **32** (band 0.10, its

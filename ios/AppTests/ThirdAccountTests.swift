@@ -55,12 +55,14 @@ struct ThirdAccountTests {
         }
     }
 
-    @Test("one account: the group filters first — Work with only a Personal account ends it; a match is the one-row panel")
+    @Test("one account: the group controls are hidden, so a stored group is ignored — Work with only a Personal account still shows it")
     func oneAccount() {
         for group in [SummaryFilter.all, .work] {
             #expect(labels(LiveActivities.plan([teams], group: group, order: .used, count: 3)) == ["Teams"], "\(group)")
         }
-        #expect(LiveActivities.plan([personal], group: .work, order: .used, count: 3) == .groupEmpty, "Work + one Personal")
+        #expect(labels(LiveActivities.plan([personal], group: .work, order: .used, count: 3)) == [personal.account.label], "Work + one Personal")
+        #expect(LiveActivities.plan([personal, idle("Home", tag: .personal)], group: .work, order: .used, count: 3) == .groupEmpty,
+                "two accounts, none Work")
         #expect(labels(LiveActivities.plan([teams, personal], group: .work, order: .used, count: 3)) == ["Teams"], "a group of one")
         #expect(LockPanel.bodyURL([.init(teams)]) == DeepLink.account(teams.account.key))
     }
