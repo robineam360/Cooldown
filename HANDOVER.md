@@ -16,13 +16,17 @@ Robin's batch" section:
 - CCRM-123 (Widget Group Filter).
 - CCRM-124 (Tap to All). "Tapping a number opens" is removed.
 
-Nothing has been checked on a device. **Next: a device pass**, Fold 7 and iPhone/iPad, then file defects as CCBG-N:
-- **Fold 7, One UI:**
-  - The collapsed notification with 1, 2 and 3 accounts. Is the chrome 98 dp, 50 dp with no 5h?
-  - Three expanded headers with a condition strip, at the largest font and display size. The strip must never drop.
-  - Ring taps, the body opening All with All selected, and the empty group's "Choose group".
-  - The Strip group chips and the glyph switching Work → All.
-  - The status-bar icon following #1.
+**The Fold 7 cover-screen pass ran 2026-11-29** (record in BUGS.md above CCBG-110) and passed all four. It found
+CCBG-110 (Glyph In The Corner), fixed with option A (`design/2026-11-29-ccbg110-glyph-corner.html`, Robin: "A"), and
+CCBG-111 (Header Bars Drift), fixed. Both are on `main` and still need a device check.
+
+**Next: finish the device pass**, then file defects as CCBG-N:
+- **Fold 7, still open:**
+  - The Strip glyph at 16 dp, inside One UI's corner.
+  - The expanded headers' bars lining up when the time lines differ ("in 18m" against "in 1h 42m").
+  - The condition strip at the largest font (needs an account with a fault).
+  - The empty group's "Choose group".
+  - The inner screen.
 - **iPhone/iPad (TestFlight):**
   - Leave the app closed for an hour or more. The home widget's "as of" line should clear (CCBG-109).
   - The Live Activity with 1, 2 and 3 rows, and row-boundary ring taps.
@@ -30,6 +34,9 @@ Nothing has been checked on a device. **Next: a device pass**, Fold 7 and iPhone
   - Overviews placed before the update surviving it, the edit sheet, and the glyph on iPad.
 - Then the beta builds: Android versionCode 28 (GitHub APK) and iOS 2.0 (4) (TestFlight), via RELEASING.md. Each new
   TestFlight build moves the README and About expiry date.
+- When 2.0 (4) is on TestFlight, tell Gautham in his Slack DM thread. On 2026-11-29 Robin replied that his two items
+  (an Overview filtered by tag, and lock-screen widgets that only update with the app open) are fixed in that build, and
+  said "I'll share here once the build is up on TestFlight".
 
 This Mac's Android SDK was reinstalled 2026-11-29 at `/opt/homebrew/share/android-commandlinetools` (worktrees need
 `local.properties` with `sdk.dir`). It has no emulator and no AVD.
