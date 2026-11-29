@@ -32,6 +32,32 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > crash feedback), Slack messages to Robin from EAM360 colleagues since 2026-11-17, GitHub issues on robineam360/Cooldown
 > (none), and this file. CCBG-106 (Mac Sheet Wait) is the only report so far.
 
+> **Fold 7 device pass, 2026-11-29 (cover screen, One UI, release-signed build of main 49c2e26 installed over v2.0).**
+> Passed: CCRM-121 (No 5h Hidden) in the Summary and the notification; CCRM-122 (Third Account): collapsed two rows with
+> only #1's ring (ring box 48 dp, bars 169 dp as predicted), count 2 and 3 expanded, font 2.0 + display size 480 with the
+> yield order and no clipping, Settings › Alerts card and its deep link; CCRM-124 (Tap to All): a ring opens its account,
+> the body opens All with All selected; CCRM-123 (Widget Group Filter): the Strip config chips, Work filtering, and the
+> glyph going away again on All on the real launcher. Not tested: the condition strip at large fonts (no account had a
+> fault), the empty group and "Choose group" (no group was empty), the inner screen. Found CCBG-110 and CCBG-111.
+
+### CCBG-110 · Glyph In The Corner — One UI's rounded widget corner clips the Strip's group glyph
+- **Status:** **Open** (found 2026-11-29 on the Fold 7 device pass) · Android Strip widget, One UI launcher
+- **Severity:** Medium (on a filtered 4×1 Strip the glyph is the only sign of the group, and it shows as a sliver)
+- **Symptom:** with Work chosen, the briefcase glyph at the top-start corner (10 dp in, CCRM-123 (Widget Group Filter) §3b)
+  is mostly cut off by the launcher's corner radius (`semShapeRadius` ≈ 37 dp on the cover screen); only a fragment of
+  its outline shows. The 4×2 stamp's glyph ("Work · as of …") is fine.
+- **Fix idea:** inset the glyph by the corner (at least r·(1 − 1/√2) ≈ 11 dp plus its own size from each edge, or read
+  the host's corner radius from the widget options where One UI gives it), or move it next to the first cell's name.
+  A visible change of the approved layout, so a small wireframe delta first (CLAUDE.md §2).
+
+### CCBG-111 · Header Bars Drift — expanded notification headers don't share one bar start
+- **Status:** **Open** (found 2026-11-29 on the Fold 7 device pass) · Android always-on notification, expanded, two or three accounts
+- **Severity:** Low (cosmetic)
+- **Symptom:** each header's ring column is as wide as its own time line, so Gemini's bar ("in 1h 42m" under its ring)
+  starts about 4 dp right of Claude's ("in 18m"); a no-5h header (no ring) starts flush left by design.
+- **Fix idea:** give every ring column one fixed width (the widest time line the format can produce, or a measured max
+  across the shown headers) so the ringed headers' bars line up.
+
 ### CCBG-109 · Widget Refresh Stall — iOS home-screen widgets update only when the app is opened
 - **Status:** **Fixed** (reported 2026-11-29 by Robin on the v2.0 beta, TestFlight 2.0 (3); fixed 2026-11-29, iOS only; **device check pending on Robin's iPhone**) · iOS home-screen and lock-screen widgets
 - **Severity:** Medium (the widget shows stale numbers as if fresh until the app is opened)
