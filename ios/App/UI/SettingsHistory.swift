@@ -128,7 +128,7 @@ struct SettingsScreen: View {
                         ResetAccountHeader(account: account)
                         // CCRM-121 (No 5h Hidden) §1e: no "5h" row for a plan with no 5h; its stored mode is kept and
                         // the row returns if the plan gains a 5h.
-                        if NoFiveHour.planHasFive(model.usage(account.key)) { ResetModeRow(account: account, weekly: false) }
+                        if NoFiveHour.planHasFive(model.usage(account.key), model.states[account.key]) { ResetModeRow(account: account, weekly: false) }
                         ResetModeRow(account: account, weekly: true)
                     }
                 } header: { Text("Reset alerts") } footer: {
@@ -391,7 +391,7 @@ struct AccountPage: View {
 
     var body: some View {
         let usage = model.usage(account.key)
-        let hasSession = NoFiveHour.planHasFive(usage)
+        let hasSession = NoFiveHour.planHasFive(usage, model.states[account.key])
         let caps = usage?.modelCaps ?? []
         List {
             Section("Account") {

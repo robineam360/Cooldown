@@ -43,6 +43,7 @@ struct SurfaceRenderTests {
         // v2.0 (CCRM-96 (Weekly First)): what Face.build sets from the Headline and core §6.2.
         f.headline = headline
         f.hasSessionWindow = !weeklyOnly
+        f.fiveHourCapability = weeklyOnly ? .none : .has
         f.sessionBinding = binding ?? Pace.sessionBinding(sessionPct: weeklyOnly ? nil : pct, weeklyPct: weeklyPct,
                                                          sessionHitsLimitBeforeReset: runOut != nil)
         return f

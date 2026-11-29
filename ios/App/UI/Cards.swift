@@ -445,8 +445,12 @@ struct AccountCards: View {
             CardContent.window(title: $0.modelName.replacingOccurrences(of: "Claude ", with: ""), window: $0.window,
                                kind: HistoryStats.weeklyKind, history: [], nowMs: model.nowMs, use24h: Display.use24h)
         }
-        let five = CardContent.window(title: "5-hour window", window: usage?.session, kind: HistoryStats.sessionKind,
-                                      history: history, nowMs: model.nowMs, use24h: Display.use24h)
+        // CCRM-121 (No 5h Hidden) §1b: the one rule every surface uses; the tile only draws with a reading, so it agrees
+        // with the reading's own 5h window.
+        let five = NoFiveHour.planHasFive(usage, model.states[account.key])
+            ? CardContent.window(title: "5-hour window", window: usage?.session, kind: HistoryStats.sessionKind,
+                                 history: history, nowMs: model.nowMs, use24h: Display.use24h)
+            : nil
         if all != nil || five != nil {
             AccountTile(weekly: all, cap: cap, five: five, accent: accent,
                         open: Binding(get: { tileOpen ?? (!inMore && defaultOpen) },

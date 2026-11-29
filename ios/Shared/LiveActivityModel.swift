@@ -40,6 +40,9 @@ struct CooldownActivityAttributes: ActivityAttributes {
         /// ("on track for ~69%") for the single account's second line. Optional, so older states decode.
         var paceLine: PaceLine?
         var fiveFold: String?
+        /// CCRM-121 (No 5h Hidden): the plan is known to have no 5h — no ring even when the row carries no reading.
+        /// Optional, so older states decode.
+        var noFive: Bool?
 
         var providerValue: Provider { Provider(rawValue: provider) ?? .claude }
         var leadsWeekly: Bool { weeklyLeads ?? false }
@@ -60,6 +63,7 @@ struct CooldownActivityAttributes: ActivityAttributes {
         /// The 5h for the ring: the companion of a Weekly-led row, the main slot of an older 5h-led state; nil on a
         /// plan with no 5h (B1). A 5h that has reset since the row was written reads 0%.
         var five: Face.FiveHour? {
+            if noFive == true { return nil }
             if leadsWeekly {
                 guard weeklyPct != nil else { return nil }
                 let gone = fiveReset.map { $0 <= .now } ?? false
@@ -97,6 +101,7 @@ struct CooldownActivityAttributes: ActivityAttributes {
             weeklyWords = face.leadsWeekly ? face.session?.band.flatMap(PaceText.bandWords) : nil
             paceLine = face.leadsWeekly ? face.session?.line : nil
             fiveFold = fiveContent?.projectionFold
+            noFive = NoFiveHour.shows(face.fiveHourCapability) ? nil : true
         }
     }
 

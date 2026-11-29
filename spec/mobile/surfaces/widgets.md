@@ -774,7 +774,9 @@ CCRM-103 (Hybrid Notification), frozen design
 - **Spent week** (CCRM-102 (Spent Week Gate)): the ring greys (grey track, no arc, no tick, its figure kept dim). Where
   a face shows the 5h on its own (Number 5h, Countdown, the tile's 5h line) the line reads "Weekly spent" at full
   opacity, as before.
-- **No 5h (B1; CCRM-121 (No 5h Hidden) §1d)**: no face draws a 5h shape — no ring, no cross, no empty slot. Bars,
+- **No 5h (B1; CCRM-121 (No 5h Hidden) §1d)**: no face draws a 5h shape — no ring, no cross, no empty slot — for a
+  plan known to have no 5h (`Face.fiveHourCapability`, `NoFiveHour.capability`: the reading's windows, else the last
+  reading's), with or without a reading now; a never-read account keeps its ring with "—". Bars,
   Number, Countdown, Strip, lock screen and the Live Activity draw no ring (the Weekly takes the width); the Live
   Activity's two rows no longer keep an empty slot, so a no-5h row's label and bar start at the leading edge (+48 pt);
   Overview tiles (T1–T3) have no ring, the title, figure and bar spanning the cell (+78 / +86 pt); Compact (T4) aligns

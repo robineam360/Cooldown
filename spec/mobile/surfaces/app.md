@@ -584,7 +584,7 @@ On the All tab the share item reads "Share snapshot" (the account tabs keep thei
 |---|---|---|
 | Opening it | the All tab's top-bar ⋮ returns with one item, "Share snapshot" (hidden when no shown account has a reading), opening the CCRM-24 (Share Card) preview **dialog** | the ellipsis menu's share item; a **sheet** titled "Share snapshot" previews the card above a Share button (the system share sheet), as the account card's share does; with no row shown having a reading it says "Nothing to share yet — no account has a reading." |
 | Card | 360 dp at 4×; "as of" = the **oldest** reading shown; map 320 × 200 dp, the screen's own painter and scene | 300 pt at 3× on the app ground, padding 20; "as of 12:39 PM, Wed 11 Nov" 11 pt = the **newest** reading among the rows shown (the account card's own form); order name 11 pt `sub`; a rule, "Pace map" 10.5 pt, the map 200 pt high, its foot line 9.5 pt |
-| Rows | the glyph 12 dp + 4 dp | a plan with no 5h: no 32 pt ring, the row closes up (name and bar +40 pt; CCRM-121 (No 5h Hidden) §1c — an unread row keeps its ring); pace span 10.5 pt; one-line rows 26 pt: mark, name 12 pt semibold (58 pt), bar 7 pt, the short word ("13h 26m ahead", "Out · Fri"; 10 pt, 64 pt), the figure 14 pt bold; glyph 11 pt in a 12 pt box |
+| Rows | the glyph 12 dp + 4 dp | a plan with no 5h: no 32 pt ring, the row closes up (name and bar +40 pt; CCRM-121 (No 5h Hidden) §1c — known capability, so a known no-5h row stays ringless with no reading; a never-read row keeps its ring); pace span 10.5 pt; one-line rows 26 pt: mark, name 12 pt semibold (58 pt), bar 7 pt, the short word ("13h 26m ahead", "Out · Fri"; 10 pt, 64 pt), the figure 14 pt bold; glyph 11 pt in a 12 pt box |
 | Unread / held | "Sign in" / "No reading"; "Held · back at …" | "Sign in again" / "No reading"; "Held · 3:28 PM" in orange; spent "Out until Fri 3:05 PM" left, the reset right |
 
 The opening differs (Android a dialog, iOS a sheet with a preview); the image is the same card, with the per-platform sizes and the "as of" rule above. Code `A/share/SummarySnapshot.kt`, `I/App/UI/SummarySnapshot.swift`; `render/` in the I3/I4 captures holds the card in every state.
@@ -659,7 +659,8 @@ The row pushes an account page: **Account** (Plan; Accent colour… with its dot
 caption "What widgets, the lock screen, the Live Activity, the iPad sidebar and the card order show first.",
 segmented Weekly · 5-hour · Auto; footer "Auto shows Weekly, and switches to 5h while 5h is past 90% or on course to
 run out before it resets."; a plan with no 5h: **no Headline section at all** — control and footer absent, CCRM-121
-(No 5h Hidden) §1e, `NoFiveHour.planHasFive`; an account with no reading yet keeps it), **Model limits** (only while the reading has a model cap: "Show model limits", subtitle
+(No 5h Hidden) §1e, `NoFiveHour.planHasFive` — the plan's known capability, so it stays absent with no reading now; a
+never-read account keeps it), **Model limits** (only while the reading has a model cap: "Show model limits", subtitle
 "Fable · 30% this week" / "Hidden: Fable. The limit still applies to that model; Cooldown just stops drawing it."),
 **Usage** (Details…, Clear usage history… in red). The touch-and-hold menu is unchanged.
 
@@ -943,10 +944,11 @@ line (page T6b) instead of the old label above two cards.
 ### Summary rows (`SummaryRow`, `ios/App/UI/Summary.swift`)
 
 A 48 pt `GrammarRing` (the 5h) left of each row, centred on its lines, 12 pt gap, in place of the "5h 34%" companion;
-a spent week the grey ring, no reading "—" (an unread row keeps its ring). **A plan with no 5h has no ring** and its
+a spent week the grey ring, no reading "—" (a never-read row keeps its ring). **A plan known to have no 5h has no ring**, with or without a reading now, and its
 row closes up — mark, name, bar and pace line start 60 pt further left, so in a mixed list it no longer shares the
-ringed rows' left edge; a list of no-5h rows only is flush (CCRM-121 (No 5h Hidden) §1c, `NoFiveHour.rowShowsRing`;
-the name-fit measure drops the 60 pt with the ring). Nothing
+ringed rows' left edge; a list of no-5h rows only is flush (CCRM-121 (No 5h Hidden) §1c, `SummaryEntry.showsRing` from `NoFiveHour.capability`: the reading's windows, else the
+last reading's stored `AccountState.hasFiveHour`; the name-fit measure drops the 60 pt with the ring, derived at layout
+time from the ring's visibility). Nothing
 sits beside the name but the plan chip: a held row says why in line 3 only, "Held · back at 3:40 PM · resets Fri"
 (rev D S1, Fable D1), beside its loud ring. The Weekly figure is 17 pt `grammarFigure`,
 Vs pace coloured. Bars take the end mark. Tapping the figure swaps line 3 for the readout for 3 s; tapping elsewhere

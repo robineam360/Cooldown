@@ -6,8 +6,9 @@ import WidgetKit
 @testable import Cooldown
 
 /// CCRM-121 (No 5h Hidden), `design/2026-11-29-beta-feedback-wireframes.html` §1 rev C, iOS cells: a plan with no
-/// 5-hour window shows no 5h shape — no ring, no cross, no slot, no 5h-only control — while an account with no reading
-/// keeps its ring and "—". The rule, VoiceOver's copy, and the changed faces rendered dark and light (to SHOT_DIR when
+/// 5-hour window shows no 5h shape — no ring, no cross, no slot, no 5h-only control — decided by the plan's known
+/// capability, so a known no-5h account stays without them when it has no reading now, while a never-read account keeps
+/// its ring and "—". The rule, VoiceOver's copy, and the changed faces rendered dark and light (to SHOT_DIR when
 /// set; the captures live in design/research/2026-11-29-ccrm121/ios/).
 @MainActor
 @Suite("CCRM-121 no 5h hidden", .serialized)
@@ -28,34 +29,75 @@ struct NoFiveHourTests {
 
     // MARK: - The rule
 
-    @Test("the plan's fact decides: a reading with no 5h hides the 5h; no reading, or a reading with a 5h, keeps it")
-    func planHasFive() {
+    /// An account's stored state as the fetch leaves it: `known` is the last reading's 5h (nil = never read).
+    func state(_ known: Bool?) -> AccountState { var s = AccountState(); s.hasFiveHour = known; return s }
+
+    /// The face `Face.build` makes for an account with no reading now (no snapshot), its capability from `state`.
+    func unreadFace(_ label: String, _ provider: Provider, known: Bool?) -> Face {
+        Face.build(account: Account(key: label.lowercased(), label: label, provider: provider), snapshot: nil, state: state(known),
+                   history: [], nowMs: now.ms)
+    }
+
+    @Test("the plan's known capability decides: the reading's windows, else the last reading's, else unknown")
+    func capability() {
         let week = UsageWindow(percent: 31, resetsAtMs: now.ms + 86_400_000, serverSeverity: nil)
         let five = UsageWindow(percent: 34, resetsAtMs: now.ms + 3_600_000, serverSeverity: nil)
-        #expect(!NoFiveHour.planHasFive(UsageData(session: nil, weekly: week, modelCaps: [], credits: nil)))
-        #expect(NoFiveHour.planHasFive(UsageData(session: five, weekly: week, modelCaps: [], credits: nil)))
-        #expect(NoFiveHour.planHasFive(nil), "no reading yet: the Headline control and the 5h alert row stay")
+        let weeklyOnly = UsageData(session: nil, weekly: week, modelCaps: [], credits: nil)
+        let both = UsageData(session: five, weekly: week, modelCaps: [], credits: nil)
+        let windowless = UsageData(session: nil, weekly: nil, modelCaps: [], credits: nil)
+        #expect(NoFiveHour.capability(weeklyOnly, state(nil)) == .none)
+        #expect(NoFiveHour.capability(both, state(nil)) == .has)
+        #expect(NoFiveHour.capability(both, state(false)) == .has, "the reading now wins over the stored answer")
+        #expect(NoFiveHour.capability(nil, state(false)) == .none, "known no-5h, no reading now")
+        #expect(NoFiveHour.capability(nil, state(true)) == .has, "known 5h, no reading now")
+        #expect(NoFiveHour.capability(nil, state(nil)) == .unknown, "never read")
+        #expect(NoFiveHour.capability(nil, nil) == .unknown)
+        #expect(NoFiveHour.capability(windowless, state(false)) == .none, "a reading with no window says nothing")
+        #expect(NoFiveHour.capability(windowless, state(nil)) == .unknown)
     }
 
-    @Test("Summary and snapshot rows: a ring unless the plan has no 5h; an unread row keeps its ring")
+    @Test("Headline control and the 5h reset-alert row: absent for a known no-5h plan with no reading, kept otherwise")
+    func headlineAndAlertRows() {
+        // Both rows ask `planHasFive(model.usage(key), model.states[key])` (AccountPage's Headline section, Settings'
+        // "5h" Reset alerts row).
+        #expect(!NoFiveHour.planHasFive(nil, state(false)), "Headline: known no-5h, no reading → no control")
+        #expect(NoFiveHour.planHasFive(nil, state(true)), "Headline: known 5h, no reading → the control")
+        #expect(NoFiveHour.planHasFive(nil, state(nil)), "Headline: never read → the control")
+        #expect(!NoFiveHour.planHasFive(nil, state(false)), "5h alert row: known no-5h, no reading → no row")
+        #expect(NoFiveHour.planHasFive(nil, state(true)), "5h alert row: known 5h, no reading → the row")
+        #expect(NoFiveHour.planHasFive(nil, nil), "5h alert row: never read (no state yet) → the row")
+    }
+
+    @Test("Summary and snapshot rows: no ring for a known no-5h plan, reading or not; a ring for a 5h plan and a never-read one")
     func rowRing() {
-        for group in [SummaryRank.Group.eligible, .held, .spent] {
-            #expect(NoFiveHour.rowShowsRing(group: group, hasSession: true))
-            #expect(!NoFiveHour.rowShowsRing(group: group, hasSession: false), "\(group): no 5h, no ring")
-        }
-        #expect(NoFiveHour.rowShowsRing(group: .noReading, hasSession: false), "unread: the track and \"—\"")
         let list = entries([teams, chatgpt, personal])
-        #expect(list.map { NoFiveHour.rowShowsRing(group: $0.group, hasSession: $0.hasSession) } == [true, false, true])
+        #expect(list.map(\.showsRing) == [true, false, true])
+        let unread = entries([unreadFace("Side", .chatgpt, known: false), unreadFace("Pro", .claude, known: true),
+                              unreadFace("Product", .claude, known: nil)])
+        #expect(unread.allSatisfy { $0.group == .noReading })
+        #expect(unread.map { $0.account.label } == ["Side", "Pro", "Product"])
+        #expect(unread.map(\.showsRing) == [false, true, true], "no-5h unread: none; 5h unread and never read: the ring with \"—\"")
     }
 
-    @Test("the faces carry no 5h for a no-5h plan, and one for an unread account")
+    @Test("the Summary row's text column follows the ring's visibility at the same width")
+    func rowInset() {
+        #expect(SummaryRow.lineWidth(row: 360, ring: true) == 300)
+        #expect(SummaryRow.lineWidth(row: 360, ring: false) == 360)
+    }
+
+    @Test("the faces carry no 5h for a no-5h plan, reading or not, and one for a 5h plan or an unread account")
     func faces() {
         #expect(chatgpt.grammar.fiveHour == nil, "the Overview tile and Mini draw no ring")
         #expect(CooldownActivityAttributes.Row(chatgpt).five == nil, "the Live Activity row draws no ring and no slot")
         #expect(teams.grammar.fiveHour != nil && CooldownActivityAttributes.Row(teams).five != nil)
-        let unread = Face(account: Account(key: "u", label: "Product", provider: .claude), pct: nil, pace: nil, reset: nil, runOut: nil,
-                          weeklyPct: nil, weeklyPace: nil, weeklyReset: nil, fetchedAt: nil, status: .noData)
-        #expect(unread.grammar.fiveHour != nil, "no reading keeps the ring (\"—\")")
+        let knownNone = unreadFace("Side", .chatgpt, known: false)
+        #expect(knownNone.grammar.fiveHour == nil && knownNone.fiveHour == nil, "known no-5h, no reading: Overview has no ring")
+        #expect(CooldownActivityAttributes.Row(knownNone.lead(for: .notification)).five == nil, "nor the Live Activity")
+        for known in [true, nil] as [Bool?] {
+            let f = unreadFace("Product", .claude, known: known)
+            #expect(f.grammar.fiveHour != nil, "\(String(describing: known)): the ring (\"—\")")
+            #expect(CooldownActivityAttributes.Row(f).five != nil)
+        }
     }
 
     @Test("VoiceOver: the ring speaks only for a 5h; nothing says \"No 5-hour window\"")

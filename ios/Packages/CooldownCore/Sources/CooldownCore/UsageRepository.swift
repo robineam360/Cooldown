@@ -207,6 +207,9 @@ public actor UsageRepository {
             let profile = Profile(key: key, label: key)
             history.record(profile, data: parsed, atMs: at)
             let closed = ResetDetection.observe(&state, data: parsed, nowMs: at)
+            // CCRM-121 (No 5h Hidden): a reading with a window says whether the plan has a 5h; one with none (credits
+            // only) says nothing, so the last known answer stays.
+            if parsed.session != nil || parsed.weekly != nil { state.hasFiveHour = parsed.session != nil }
             for window in closed {
                 sessions.record(profile, kind: window.kind, resetAtMs: window.resetAtMs,
                                 peakPct: window.peakPct, hitLimit: window.hitLimit, nowMs: at)

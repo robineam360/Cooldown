@@ -108,7 +108,7 @@ struct SummarySnapshotView: View {
             let used = dead ? nil : entry.usedPct
             HStack(spacing: 10) {
                 // CCRM-121 (No 5h Hidden) §1c: a plan with no 5h has no ring; the row closes up.
-                if NoFiveHour.rowShowsRing(group: entry.group, hasSession: entry.hasSession) { ring(accent: accent) }
+                if entry.showsRing { ring(accent: accent) }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6) {
                         HStack(spacing: 4) {

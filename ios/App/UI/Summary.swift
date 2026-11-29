@@ -21,6 +21,9 @@ struct SummaryEntry: Identifiable, Equatable {
     var usedPct: Double? { face.weeklyPct }
     var elapsedPct: Double? { face.weeklyPace }
     var hasSession: Bool { face.hasSessionWindow }
+    /// CCRM-121 (No 5h Hidden) §1c: the row's ring is drawn unless the plan is known to have no 5h — an unread row of
+    /// unknown capability keeps it with "—", a known no-5h row has none even with no reading now.
+    var showsRing: Bool { NoFiveHour.shows(face.fiveHourCapability) }
 
     /// Builds and ranks the list from each account's face (the same numbers the widgets draw).
     static func build(accounts: [Account], faces: [String: Face], plans: [String: String], histories: [String: [HistoryPoint]],
@@ -277,7 +280,12 @@ struct SummaryRow: View {
     var glyph = true
     /// CCRM-118: this row's tag mark is on; off, the column's slot stays blank.
     var marked = true
-    @State private var lineWidth: CGFloat = 0
+    /// The row's measured width; the text column's width is derived from it at layout time (`lineWidth`), so a ring
+    /// appearing or going at the same width never leaves a stale inset.
+    @State private var rowWidth: CGFloat = 0
+    private var lineWidth: CGFloat { Self.lineWidth(row: rowWidth, ring: showsRing) }
+    /// The text column beside the 48 pt ring and its 12 pt gap, or the whole row where there is no ring.
+    static func lineWidth(row: CGFloat, ring: Bool) -> CGFloat { row - (ring ? 48 + 12 : 0) }
     @State private var chipWidth: CGFloat = 0
     @State private var figureWidth: CGFloat = 0
     @State private var revealed = false
@@ -333,7 +341,7 @@ struct SummaryRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 - (showsRing ? 48 + 12 : 0) }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
         .preference(key: RowFitKey.self, value: [fitMetric])
         .opacity(spent ? 0.6 : 1)
         .contentShape(Rectangle())
@@ -351,7 +359,7 @@ struct SummaryRow: View {
     }
 
     /// CCRM-121 (No 5h Hidden) §1c: a plan with no 5h has no ring, and the row closes up.
-    private var showsRing: Bool { NoFiveHour.rowShowsRing(group: entry.group, hasSession: entry.hasSession) }
+    private var showsRing: Bool { entry.showsRing }
 
     /// The 5h ring: greyed while the week is spent (CCRM-102 (Spent Week Gate)), "—" with no reading.
     private func ring(accent: Color) -> some View {
