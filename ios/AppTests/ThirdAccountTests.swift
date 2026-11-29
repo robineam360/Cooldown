@@ -55,12 +55,32 @@ struct ThirdAccountTests {
         }
     }
 
-    @Test("one account: today's one-row panel whatever the group or count; the body opens the account")
+    @Test("one account: the group filters first — Work with only a Personal account ends it; a match is the one-row panel")
     func oneAccount() {
-        for group in SummaryFilter.allCases {
-            #expect(labels(LiveActivities.plan([teams], group: group, order: .used, count: 3)) == ["Teams"])
+        for group in [SummaryFilter.all, .work] {
+            #expect(labels(LiveActivities.plan([teams], group: group, order: .used, count: 3)) == ["Teams"], "\(group)")
         }
+        #expect(LiveActivities.plan([personal], group: .work, order: .used, count: 3) == .groupEmpty, "Work + one Personal")
+        #expect(labels(LiveActivities.plan([teams, personal], group: .work, order: .used, count: 3)) == ["Teams"], "a group of one")
         #expect(LockPanel.bodyURL([.init(teams)]) == DeepLink.account(teams.account.key))
+    }
+
+    /// An account with nothing to draw: no window running and no sign-in to fix.
+    func idle(_ label: String, tag: AccountTag) -> Face {
+        Face(account: Account(key: "idle-\(label)", label: label, provider: .claude, tag: tag.rawValue), pct: nil, pace: nil,
+             reset: nil, runOut: nil, weeklyPct: nil, weeklyPace: nil, weeklyReset: nil, fetchedAt: r.now, status: .noData)
+    }
+
+    @Test("eligibility before the count: an ineligible top account never takes the only slot; none eligible → no rows, back when one is")
+    func eligibility() {
+        let quiet = idle("Quiet", tag: .work)
+        // Your order puts Quiet first; with How many 1 the slot goes to the first eligible account, not to nobody.
+        #expect(labels(LiveActivities.plan([quiet, teams, gemini], group: .work, order: .yours, count: 1)) == ["Teams"])
+        #expect(labels(LiveActivities.plan([quiet, teams, gemini], group: .all, order: .yours, count: 2)) == ["Teams", "Gemini"])
+        // Zero eligible: rows([]) — the activity ends (the group is not empty, so it is not groupEmpty) …
+        #expect(LiveActivities.plan([quiet, idle("Still", tag: .work)], group: .work, order: .yours, count: 2) == .rows([]))
+        // … and starts again at the first update where one is eligible.
+        #expect(labels(LiveActivities.plan([quiet, teams], group: .work, order: .yours, count: 2)) == ["Teams"])
     }
 
     @Test("empty group: no Live Activity; one → empty → one, the stored group kept throughout")
@@ -76,21 +96,40 @@ struct ThirdAccountTests {
         #expect(LockScreenRows.footer(enabled: true, gated: true, group: .work, tags: one.map(\.account.accountTag)) == LockScreenRows.shownFooter)
     }
 
-    @Test("defaults: group All; count 2 where two v2.0 picks are stored, else 1 (fresh install 1); the picks never rewritten")
+    @Test("defaults: group All; count settled once — fresh install 1, existing 2, or 1 from exactly one v2.0 pick; picks never rewritten")
     func defaults() {
         SampleStore.begin()   // the sample's copy of the settings: the user's own are never written
         defer { SampleStore.end() }
         let d = Prefs.defaults
-        for key in ["liveActivityGroup", "liveActivityCount", "liveActivity.keys"] { d.removeObject(forKey: key) }
-        #expect(Prefs.liveActivityGroup == .all && Prefs.liveActivityCount == 1, "fresh install")
-        d.set(["teams"], forKey: "liveActivity.keys")
-        #expect(Prefs.liveActivityCount == 1, "one pick")
-        d.set(["teams", "personal"], forKey: "liveActivity.keys")
-        #expect(Prefs.liveActivityCount == 2, "two picks")
+        func clear() { for key in ["liveActivityGroup", "liveActivityCount", "liveActivity.keys"] { d.removeObject(forKey: key) } }
+        clear()
+        #expect(Prefs.liveActivityGroup == .all && Prefs.liveActivityCount == 1, "fresh install, before the settle")
         #expect(d.object(forKey: "liveActivityCount") == nil && d.object(forKey: "liveActivityGroup") == nil, "nothing written at read")
+        Prefs.settleLiveActivityCount(hadAccountsBefore: false)
+        #expect(Prefs.liveActivityCount == 1, "fresh install")
+        Prefs.settleLiveActivityCount(hadAccountsBefore: true)
+        #expect(Prefs.liveActivityCount == 1, "settled once: a later launch never changes it")
+
+        clear()
+        Prefs.settleLiveActivityCount(hadAccountsBefore: true)
+        #expect(Prefs.liveActivityCount == 2, "existing install that never picked: it showed two rows")
+
+        clear()
+        d.set(["teams"], forKey: "liveActivity.keys")
+        #expect(Prefs.liveActivityCount == 1, "one pick, before the settle")
+        Prefs.settleLiveActivityCount(hadAccountsBefore: true)
+        #expect(Prefs.liveActivityCount == 1, "exactly one pick")
+
+        clear()
+        d.set(["teams", "personal"], forKey: "liveActivity.keys")
+        #expect(Prefs.liveActivityCount == 2, "two picks, before the settle")
+        Prefs.settleLiveActivityCount(hadAccountsBefore: true)
+        #expect(Prefs.liveActivityCount == 2, "two picks")
+
         Prefs.liveActivityCount = 3
         Prefs.liveActivityGroup = .work
-        #expect(Prefs.liveActivityCount == 3 && Prefs.liveActivityGroup == .work)
+        Prefs.settleLiveActivityCount(hadAccountsBefore: true)
+        #expect(Prefs.liveActivityCount == 3 && Prefs.liveActivityGroup == .work, "a chosen count is never touched")
         #expect(d.stringArray(forKey: "liveActivity.keys") == ["teams", "personal"], "the old picks stay as stored")
     }
 
@@ -111,6 +150,19 @@ struct ThirdAccountTests {
         #expect(LockPanel.bodyURL([.init(teams), .init(personal), .init(gemini)]) == DeepLink.summary)
         #expect(LockPanel.bodyURL([.init(teams)]) == DeepLink.account(teams.account.key))
         #expect(LockPanel.bodyURL([]) == nil)
+    }
+
+    @Test("one shown account: the whole activity and the Island (compact and expanded) open that account; the ring is no Link")
+    func oneRowTargets() {
+        let one: [CooldownActivityAttributes.Row] = [.init(teams)]
+        #expect(LockPanel.bodyURL(one) == DeepLink.account(teams.account.key))
+        #expect(!LockPanel.ringLinks(one), "the expanded Island's ring opens the account through the activity's URL")
+        let two: [CooldownActivityAttributes.Row] = [.init(teams), .init(personal)]
+        #expect(LockPanel.ringLinks(two) && LockPanel.bodyURL(two) == DeepLink.summary, "two: ring → #1, the rest → All")
+        // A count of 2 with one eligible account is one shown account: the account, not All.
+        let plan = LiveActivities.plan([idle("Quiet", tag: .work), teams], group: .all, order: .yours, count: 2)
+        guard case .rows(let rows) = plan else { Issue.record("expected rows"); return }
+        #expect(rows.count == 1 && LockPanel.bodyURL(rows) == DeepLink.account(teams.account.key) && !LockPanel.ringLinks(rows))
     }
 
     @Test("the body tap opens All with All selected for that visit; the remembered filter is not rewritten")

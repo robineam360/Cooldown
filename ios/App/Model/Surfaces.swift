@@ -35,19 +35,23 @@ enum LiveActivities {
     }
 
     /// CCRM-122 rev C §2a′ / §2e: the group's accounts ranked exactly as the Summary ranks them under the Summary order
-    /// (`LockScreenPick`, on `SummaryRank.ordered`), the first `count` — re-ranked on every update. Of those, the ones
-    /// with a window running or a sign-in to fix are drawn. `faces` are in your order.
+    /// (`LockScreenPick`, on `SummaryRank.ordered`), re-ranked on every update. Only accounts with a window running or a
+    /// sign-in to fix are eligible, and eligibility is applied before the first `count` are taken. Zero eligible rows:
+    /// `.rows([])` — the activity ends (a running one through the final frame, none starts) and starts again by itself
+    /// at the first update where one is eligible. `faces` are in your order.
     static func plan(_ faces: [Face], group: SummaryFilter = Prefs.liveActivityGroup, order: SummaryOrder = Prefs.summaryOrder,
                      count: Int = Prefs.liveActivityCount, nowMs: Int64 = Date.now.ms) -> Plan {
-        let candidates = faces.map { LockScreenPick.Candidate(tag: $0.account.accountTag, entry: $0.rankEntry(nowMs: nowMs)) }
+        // CCRM-96 (Weekly First): each row leads with its account's Headline (Weekly by default; Auto takes over while
+        // the 5h binds), the other window as the thin line.
+        let leads = faces.map { $0.lead(for: .notification) }
+        let candidates = zip(faces, leads).map { face, lead in
+            LockScreenPick.Candidate(tag: face.account.accountTag, entry: face.rankEntry(nowMs: nowMs),
+                                     eligible: lead.reset != nil || lead.status == .signIn)
+        }
         switch LockScreenPick.pick(candidates, group: group, order: order, count: count) {
         case .groupEmpty: return .groupEmpty
         case .shown(let keys):
-            // CCRM-96 (Weekly First): each row leads with its account's Headline (Weekly by default; Auto takes over
-            // while the 5h binds), the other window as the thin line.
-            let rows = keys.compactMap { key in faces.first { $0.account.key == key } }
-                .map { $0.lead(for: .notification) }
-                .filter { $0.reset != nil || $0.status == .signIn }
+            let rows = keys.compactMap { key in leads.first { $0.account.key == key } }
                 .map(CooldownActivityAttributes.Row.init)
             return .rows(rows)
         }

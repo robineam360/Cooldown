@@ -21,7 +21,8 @@ struct CooldownLiveActivity: Widget {
         } dynamicIsland: { context in
             // CCRM-122 (Third Account): the Island shows First only — the top of the group in the Summary order.
             let row = context.state.rows.first
-            let several = context.state.rows.count >= 2
+            // CCRM-124 §4b: one shown account → the whole Island opens it; two or more → the ring opens #1, the rest All.
+            let several = LockPanel.ringLinks(context.state.rows)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     if let row {

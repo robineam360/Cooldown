@@ -364,10 +364,22 @@ enum Prefs {
         get { LockScreenPick.group(stored: defaults.string(forKey: "liveActivityGroup")) }
         set { defaults.set(newValue.rawValue, forKey: "liveActivityGroup") }
     }
-    /// How many accounts, 1 · 2 · 3; absent reads 2 where two old picks are stored, else 1. Written only when tapped.
+    /// How many accounts, 1 · 2 · 3. Written when tapped, and once by `settleLiveActivityCount` at the first launch of
+    /// this build. Read before that (absent), stored v2.0 picks prove an existing install; otherwise it reads as fresh.
     static var liveActivityCount: Int {
-        get { LockScreenPick.count(stored: defaults.object(forKey: "liveActivityCount") as? Int, legacyKeys: liveActivityKeys) }
+        get {
+            LockScreenPick.count(stored: defaults.object(forKey: "liveActivityCount") as? Int, legacyKeys: liveActivityKeys,
+                                 existingInstall: liveActivityKeys != nil)
+        }
         set { defaults.set(newValue, forKey: "liveActivityCount") }
+    }
+    /// CCRM-122 (Third Account) §2e: the count's default, settled once at the first launch of this build the way the
+    /// Weekly First notice is — an install that already had an account is an existing install (2, or 1 if exactly one
+    /// account was picked in v2.0); one with none is fresh (1). A chosen count is never touched.
+    static func settleLiveActivityCount(hadAccountsBefore: Bool) {
+        guard defaults.object(forKey: "liveActivityCount") == nil else { return }
+        liveActivityCount = LockScreenPick.count(stored: nil, legacyKeys: liveActivityKeys,
+                                                 existingInstall: hadAccountsBefore || liveActivityKeys != nil)
     }
 }
 

@@ -11,15 +11,20 @@ public enum LockScreenPick {
     public struct Candidate: Sendable, Equatable {
         public let tag: AccountTag
         public let entry: SummaryRank.Entry
-        public init(tag: AccountTag, entry: SummaryRank.Entry) {
+        /// Whether it can be drawn as a row: a window running or a sign-in to fix. Applied before the count is taken, so
+        /// an ineligible account never takes a slot an eligible one could fill.
+        public let eligible: Bool
+        public init(tag: AccountTag, entry: SummaryRank.Entry, eligible: Bool = true) {
             self.tag = tag
             self.entry = entry
+            self.eligible = eligible
         }
         public var key: String { entry.key }
     }
 
     public enum Outcome: Sendable, Equatable {
-        /// The keys to show, in rank order (at most `count`); empty only with no accounts at all.
+        /// The keys to show, in rank order (at most `count`); empty with no accounts at all, or when none of the group's
+        /// accounts is eligible (the activity ends, and starts again once one is).
         case shown([String])
         /// The stored group has no accounts: no Live Activity (none starts, a running one ends); the choice is kept.
         case groupEmpty(AccountTag)
@@ -31,17 +36,18 @@ public enum LockScreenPick {
     /// The group, read from `liveActivityGroup`: absent or unknown reads as All. Never written at update.
     public static func group(stored: String?) -> SummaryFilter { SummaryFilter(remembered: stored) }
 
-    /// The count, read from `liveActivityCount`; absent (never chosen) reads from the old picks
-    /// (`liveActivityKeys`, read only for this): 2 if two accounts were picked, else 1 — so a fresh install starts on 1.
-    /// The decisions of 2026-11-29 (ROADMAP, "Decisions for the build"): existing install 2 if a Second was set, else 1;
-    /// fresh install 1; old picks not carried.
-    public static func count(stored: Int?, legacyKeys: [String]?) -> Int {
+    /// The count, read from `liveActivityCount`; absent (never chosen) falls back by install (ROADMAP, "Decisions for
+    /// the build", iOS; wireframe rev C §2e): a fresh install 1; an existing install 1 only if exactly one account was
+    /// picked in v2.0 (`liveActivityKeys`, read only for this), else 2 — an install that never picked showed two rows.
+    /// Old picks are not carried.
+    public static func count(stored: Int?, legacyKeys: [String]?, existingInstall: Bool) -> Int {
         if let stored, counts.contains(stored) { return stored }
-        return (legacyKeys?.count ?? 0) >= 2 ? 2 : 1
+        guard existingInstall else { return 1 }
+        return legacyKeys?.count == 1 ? 1 : 2
     }
 
-    /// The group's rows exist with two or more signed-in accounts (the Summary's gate); with fewer, the one account shows
-    /// whatever the stored group says.
+    /// Several rows exist with two or more accounts (the Summary's gate). `pick` applies it to the group's own count, so one
+    /// account in the group is the single panel and none in a named group ends the activity.
     public static func gated(accountCount: Int) -> Bool { SummaryRank.tabShown(accountCount: accountCount) }
 
     /// Whether a group's segment is dimmed: a tag no account carries. All never is.
@@ -50,15 +56,15 @@ public enum LockScreenPick {
         return !tags.contains(tag)
     }
 
-    /// The rule. `candidates` are in your order.
+    /// The rule. `candidates` are in your order. The group filters first (an empty group ends the activity, whatever the
+    /// account count); the layout follows the filtered count — one account in the group is the single panel; then the
+    /// ineligible are dropped from the ranking before the first `count` are taken.
     public static func pick(_ candidates: [Candidate], group: SummaryFilter, order: SummaryOrder, count: Int) -> Outcome {
-        guard gated(accountCount: candidates.count) else {
-            return .shown(candidates.prefix(1).map(\.key))
-        }
         let inGroup = candidates.filter { group.tag == nil || $0.tag == group.tag }
         if inGroup.isEmpty, let tag = group.tag { return .groupEmpty(tag) }
-        let n = max(1, min(count, counts.last ?? 3))
-        return .shown(SummaryRank.ordered(inGroup.map(\.entry), order).prefix(n).map(\.entry.key))
+        let n = gated(accountCount: inGroup.count) ? max(1, min(count, counts.last ?? 3)) : 1
+        let eligible = Set(inGroup.filter(\.eligible).map(\.key))
+        return .shown(SummaryRank.ordered(inGroup.map(\.entry), order).map(\.entry.key).filter(eligible.contains).prefix(n).map { $0 })
     }
 
     /// §2d's three compact rows, in points: 12 + 34 + 10 + 34 + 10 + 34 + 12 = 146 of iOS's 160 pt cap. Each ring is 32 pt

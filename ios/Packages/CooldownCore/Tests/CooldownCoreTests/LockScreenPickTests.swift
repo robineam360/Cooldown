@@ -74,29 +74,53 @@ struct LockScreenPickTests {
         #expect(!LockScreenPick.isEmpty(.personal, tags: personalOnly.map(\.tag)))
     }
 
-    @Test("one account: the gate is off — that account shows whatever the stored group or count says; none: nothing")
+    @Test("one account: the group filters first — a matching account is the single panel, a mismatched one ends it")
     func oneAccount() {
-        let one = [Self.sample[1]]
-        for group in SummaryFilter.allCases {
-            for n in LockScreenPick.counts {
-                #expect(LockScreenPick.pick(one, group: group, order: .used, count: n) == .shown(["Personal"]))
-            }
+        let personal = [Self.sample[1]]
+        for n in LockScreenPick.counts {
+            #expect(LockScreenPick.pick(personal, group: .work, order: .used, count: n) == .groupEmpty(.work), "Work + one Personal")
+            #expect(LockScreenPick.pick(personal, group: .personal, order: .used, count: n) == .shown(["Personal"]))
+            #expect(LockScreenPick.pick(personal, group: .all, order: .used, count: n) == .shown(["Personal"]))
         }
-        #expect(LockScreenPick.pick([], group: .work, order: .yours, count: 3) == .shown([]))
+        // A group of one among several accounts: the single panel, whatever the count.
+        let oneWork = [Self.sample[0], Self.sample[1]]
+        #expect(LockScreenPick.pick(oneWork, group: .work, order: .yours, count: 3) == .shown(["Teams"]))
+        #expect(LockScreenPick.pick([], group: .work, order: .yours, count: 3) == .groupEmpty(.work))
+        #expect(LockScreenPick.pick([], group: .all, order: .yours, count: 3) == .shown([]))
         #expect(!LockScreenPick.gated(accountCount: 1) && LockScreenPick.gated(accountCount: 2))
     }
 
-    @Test("defaults: group absent or unknown → All; count chosen wins, else 2 from two old picks, else 1 (fresh install too)")
+    @Test("eligibility before the count: an ineligible top account never takes the slot; none eligible → no rows")
+    func eligibility() {
+        func e(_ list: [LockScreenPick.Candidate], ineligible: Set<String>) -> [LockScreenPick.Candidate] {
+            list.map { .init(tag: $0.tag, entry: $0.entry, eligible: !ineligible.contains($0.key)) }
+        }
+        // Most used ranks Gemini first; with Gemini ineligible the one slot goes to Teams, not to nobody.
+        #expect(LockScreenPick.pick(e(Self.sample, ineligible: ["Gemini"]), group: .all, order: .used, count: 1) == .shown(["Teams"]))
+        #expect(LockScreenPick.pick(e(Self.sample, ineligible: ["Gemini"]), group: .all, order: .used, count: 3)
+                == .shown(["Teams", "Personal", "ChatGPT"]))
+        #expect(LockScreenPick.pick(e(Self.sample, ineligible: ["Teams"]), group: .work, order: .yours, count: 1) == .shown(["Gemini"]))
+        // None eligible: the group still has accounts, so not groupEmpty — no rows; one eligible again → its row.
+        let none = e(Self.sample, ineligible: Set(Self.sample.map(\.key)))
+        #expect(LockScreenPick.pick(none, group: .work, order: .yours, count: 2) == .shown([]))
+        #expect(LockScreenPick.pick(none, group: .all, order: .yours, count: 3) == .shown([]))
+        let back = e(Self.sample, ineligible: ["Teams", "Personal", "ChatGPT"])
+        #expect(LockScreenPick.pick(back, group: .all, order: .yours, count: 3) == .shown(["Gemini"]))
+    }
+
+    @Test("defaults: group absent or unknown → All; a chosen count wins; fresh install 1; existing 1 only from exactly one pick, else 2")
     func defaults() {
         #expect(LockScreenPick.group(stored: nil) == .all)
         #expect(LockScreenPick.group(stored: "family") == .all)
         #expect(LockScreenPick.group(stored: "work") == .work)
-        #expect(LockScreenPick.count(stored: nil, legacyKeys: nil) == 1, "fresh install")
-        #expect(LockScreenPick.count(stored: nil, legacyKeys: []) == 1)
-        #expect(LockScreenPick.count(stored: nil, legacyKeys: ["teams"]) == 1)
-        #expect(LockScreenPick.count(stored: nil, legacyKeys: ["teams", "personal"]) == 2, "two picks were set")
-        #expect(LockScreenPick.count(stored: 3, legacyKeys: ["teams"]) == 3, "a chosen count wins")
-        #expect(LockScreenPick.count(stored: 7, legacyKeys: ["a", "b"]) == 2, "an unknown stored value falls back")
+        #expect(LockScreenPick.count(stored: nil, legacyKeys: nil, existingInstall: false) == 1, "fresh install")
+        #expect(LockScreenPick.count(stored: nil, legacyKeys: nil, existingInstall: true) == 2, "never picked: showed two rows")
+        #expect(LockScreenPick.count(stored: nil, legacyKeys: [], existingInstall: true) == 2)
+        #expect(LockScreenPick.count(stored: nil, legacyKeys: ["teams"], existingInstall: true) == 1, "exactly one picked")
+        #expect(LockScreenPick.count(stored: nil, legacyKeys: ["teams", "personal"], existingInstall: true) == 2, "two picked")
+        #expect(LockScreenPick.count(stored: 3, legacyKeys: ["teams"], existingInstall: true) == 3, "a chosen count wins")
+        #expect(LockScreenPick.count(stored: 7, legacyKeys: ["a", "b"], existingInstall: true) == 2, "an unknown stored value falls back")
+        #expect(LockScreenPick.count(stored: 7, legacyKeys: nil, existingInstall: false) == 1)
     }
 
     @Test("§2d: three compact rows are 146 of 160 pt; each ring target 44 × 44 pt at a 44 pt pitch")

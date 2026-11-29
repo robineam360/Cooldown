@@ -999,10 +999,15 @@ struct LockPanel: View {
 
     private typealias C = LockScreenPick.Compact
 
-    /// CCRM-124 (Tap to All) §4b: where a tap anywhere but a ring lands — the account with one row, the All tab with more.
+    /// CCRM-124 (Tap to All) §4b: where a tap anywhere but a ring lands — on the panel and on the Island, compact and
+    /// expanded. One shown account keeps today's behaviour: the whole activity opens that account. Two or more: All.
     static func bodyURL(_ rows: [CooldownActivityAttributes.Row]) -> URL? {
-        rows.count >= 2 ? DeepLink.summary : rows.first.map { DeepLink.account($0.key) }
+        ringLinks(rows) ? DeepLink.summary : rows.first.map { DeepLink.account($0.key) }
     }
+
+    /// Whether the rings are Links of their own (each to its account): only with two or more shown. With one there is no
+    /// second target — the ring opens the account like the rest of the activity.
+    static func ringLinks(_ rows: [CooldownActivityAttributes.Row]) -> Bool { rows.count >= 2 }
 
     private func laRow(_ row: CooldownActivityAttributes.Row, ring: CGFloat, big: CGFloat, single: Bool) -> some View {
         HStack(spacing: 12) {
@@ -1177,6 +1182,7 @@ struct IslandExpanded: View {
     let row: CooldownActivityAttributes.Row
     /// CCRM-124 (Tap to All) §4b: with two or more accounts shown the ring is a `Link` to the first account (the rest of
     /// the Island opens All); with one, the whole Island opens the account and the ring needs no Link of its own.
+    /// Set from `LockPanel.ringLinks(rows)`.
     var ringLinks = false
     @Environment(\.palette) private var p
 

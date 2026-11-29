@@ -98,6 +98,9 @@ final class AppModel {
                 Prefs.weeklyFirstNotice = WeeklyFirstNotice.settle(hadAccountsBefore: !accounts.isEmpty)
             }
             noticeOwed = Prefs.weeklyFirstNotice == WeeklyFirstNotice.pending && !accounts.isEmpty
+            // CCRM-122 (Third Account) §2e: the Live Activity count's default, settled once (existing install 2, or 1
+            // from exactly one v2.0 pick; fresh install 1).
+            Prefs.settleLiveActivityCount(hadAccountsBefore: !accounts.isEmpty)
             Display.repairMode()
             selectedKey = Self.launchKey(accounts: accounts, openOnSummary: Prefs.openOnSummary, last: Prefs.lastAccountKey)
             reload()
