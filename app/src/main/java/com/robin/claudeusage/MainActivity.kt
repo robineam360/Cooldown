@@ -157,6 +157,8 @@ class MainActivity : ComponentActivity() {
         // the empty group's "Choose group" opens Settings › Alerts (CCRM-122 (Third Account)).
         val summaryAll = intent?.getBooleanExtra(PinnedTaps.EXTRA_SUMMARY_ALL, false) == true
         val openAlwaysOn = intent?.getStringExtra(PinnedTaps.EXTRA_SETTINGS) == PinnedTaps.SETTINGS_ALWAYS_ON
+        // CCRM-123 (Widget Group Filter): an emptied group's Strip opens Settings › Accounts.
+        val openAccounts = intent?.getStringExtra(PinnedTaps.EXTRA_SETTINGS) == PinnedTaps.SETTINGS_ACCOUNTS
         // CCRM-33 (App Shortcuts): the "Refresh now" shortcut opens the app with
         // this extra — a manual poll of every signed-in account, the same path
         // the pinned notification's Refresh action takes.
@@ -175,9 +177,9 @@ class MainActivity : ComponentActivity() {
         // made-up numbers — a launch that names an account, or asks for a refresh, leaves the sample first.
         // Only on a fresh launch: a recreation (dark mode, font scale, locale) keeps the sample, and keeps its intent.
         if (savedInstanceState == null &&
-            (explicitProfile || summaryAll || openAlwaysOn || intent?.getBooleanExtra("refresh", false) == true)
+            (explicitProfile || summaryAll || openAlwaysOn || openAccounts || intent?.getBooleanExtra("refresh", false) == true)
         ) SampleMode.exit()
-        setContent { ProvideWidthClass { App(startProfile, explicitProfile, summaryAll, openAlwaysOn) } }
+        setContent { ProvideWidthClass { App(startProfile, explicitProfile, summaryAll, openAlwaysOn, openAccounts) } }
     }
 }
 
@@ -204,7 +206,10 @@ internal object LastAccount {
  * (isolation rule C1-3). Anything the tree opens binds to the repository it was composed with, never to the flag.
  */
 @Composable
-private fun App(startProfile: Profile, explicitProfile: Boolean, summaryAll: Boolean = false, openAlwaysOn: Boolean = false) {
+private fun App(
+    startProfile: Profile, explicitProfile: Boolean, summaryAll: Boolean = false, openAlwaysOn: Boolean = false,
+    openAccounts: Boolean = false,
+) {
     val context = LocalContext.current
     // CCBG-46 (Keystore Wedge): the one repository allowed to reset an unreadable
     // credential store — opening the app is the only path that may sign accounts out.
@@ -235,7 +240,7 @@ private fun App(startProfile: Profile, explicitProfile: Boolean, summaryAll: Boo
     key(sampleRepo != null) {
         AppBody(
             repo = repo, realRepo = realRepo, startProfile = start, explicitProfile = explicitProfile,
-            summaryAll = summaryAll, openAlwaysOn = openAlwaysOn,
+            summaryAll = summaryAll, openAlwaysOn = openAlwaysOn, openAccounts = openAccounts,
             sample = sampleRepo != null, resumeKey = resumeKey,
             onEnterSample = { from -> SampleMode.enter(context, from) },
             onExitSample = { resumeKey = SampleMode.exit() },
@@ -256,10 +261,11 @@ private fun AppBody(
     onExitSample: () -> Unit,
     summaryAll: Boolean = false,
     openAlwaysOn: Boolean = false,
+    openAccounts: Boolean = false,
 ) {
     val context = LocalContext.current
     val cache = remember { repo.cacheSettings() }
-    var screen by rememberSaveable { mutableStateOf(if (openAlwaysOn) Screen.SETTINGS else Screen.MAIN) }
+    var screen by rememberSaveable { mutableStateOf(if (openAlwaysOn || openAccounts) Screen.SETTINGS else Screen.MAIN) }
     // CCRM-122 (Third Account): Settings opens on Alerts when the notification's "Choose group" asked for it.
     val settingsTab = if (openAlwaysOn) 1 else 0
     // CCRM-124 (Tap to All): All is in force on the All tab for this visit — until the user leaves the All tab or the

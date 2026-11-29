@@ -4,7 +4,37 @@ The prompt for the next session lives here. Each session that ends with a next s
 the "Next session" block below (RUNBOOK.md Conventions §5). Statuses stay in ROADMAP.md and
 BUGS.md; the ordered plan stays in RUNBOOK.md.
 
-## ▶ Next session — after v2.0: beta feedback, provider replies (written 2026-11-20)
+## ▶ Next session — device pass for Robin's beta batch, then the next beta builds (written 2026-11-29)
+
+Robin's five v2.0 beta items of 2026-11-29 are built on `main` on Android and iOS. Wireframe
+`design/2026-11-29-beta-feedback-wireframes.html` (rev C, approved). The decisions are in ROADMAP's "v2.1 beta feedback —
+Robin's batch" section:
+- CCBG-109 (Widget Refresh Stall): iOS home widgets now fetch for themselves.
+- CCRM-121 (No 5h Hidden).
+- CCRM-122 (Third Account): the notification and the Live Activity show a group (All · Personal · Work), in the Summary
+  order, with a count.
+- CCRM-123 (Widget Group Filter).
+- CCRM-124 (Tap to All). "Tapping a number opens" is removed.
+
+Nothing has been checked on a device. **Next: a device pass**, Fold 7 and iPhone/iPad, then file defects as CCBG-N:
+- **Fold 7, One UI:**
+  - The collapsed notification with 1, 2 and 3 accounts. Is the chrome 98 dp, 50 dp with no 5h?
+  - Three expanded headers with a condition strip, at the largest font and display size. The strip must never drop.
+  - Ring taps, the body opening All with All selected, and the empty group's "Choose group".
+  - The Strip group chips and the glyph switching Work → All.
+  - The status-bar icon following #1.
+- **iPhone/iPad (TestFlight):**
+  - Leave the app closed for an hour or more. The home widget's "as of" line should clear (CCBG-109).
+  - The Live Activity with 1, 2 and 3 rows, and row-boundary ring taps.
+  - The Live Activity ending on an empty group and coming back.
+  - Overviews placed before the update surviving it, the edit sheet, and the glyph on iPad.
+- Then the beta builds: Android versionCode 28 (GitHub APK) and iOS 2.0 (4) (TestFlight), via RELEASING.md. Each new
+  TestFlight build moves the README and About expiry date.
+
+This Mac's Android SDK was reinstalled 2026-11-29 at `/opt/homebrew/share/android-commandlinetools` (worktrees need
+`local.properties` with `sdk.dir`). It has no emulator and no AVD.
+
+## ▶ (superseded by the block above) — after v2.0: beta feedback, provider replies (written 2026-11-20)
 
 v2.0 is out as a beta:
 - GitHub APK v2.0 (versionCode 27, commit 37bc83f).

@@ -22,6 +22,7 @@ import com.robin.claudeusage.data.Projection
 import com.robin.claudeusage.data.UsageCache
 import com.robin.claudeusage.data.WindowKind
 import com.robin.claudeusage.diag.AppLog
+import com.robin.claudeusage.notify.PinnedTaps
 import com.robin.claudeusage.ui.Palette
 
 /**
@@ -138,6 +139,8 @@ object WidgetHost {
                 sessionRunsOutAtMs = sessionOut,
                 weeklyRunsOutAtMs = weeklyOut,
                 synthetic = s.synthetic,
+                // CCRM-123 (Widget Group Filter): the Strip's group reads CCRM-110 (Account Tags)' tag.
+                tag = cache.tag(p),
             )
         }
     }
@@ -171,6 +174,7 @@ object WidgetHost {
                 synthetic = com.robin.claudeusage.data.SyntheticSeries.isOn,
                 unavailable = unavailable,
                 nowMs = nowMs,
+                group = config.group,
             ),
         )
     }
@@ -375,6 +379,14 @@ object WidgetHost {
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return PendingIntent.getActivity(context, requestCode(id, TAP_CONFIGURE), configure, flags)
+        }
+        // CCRM-123 (Widget Group Filter), §3b: an emptied group's face opens Cooldown on Settings › Accounts.
+        if (state.message == FaceMessage.GROUP_EMPTY) {
+            val accounts = Intent(context, MainActivity::class.java)
+                .setData(uri(id, "accounts"))
+                .putExtra(PinnedTaps.EXTRA_SETTINGS, PinnedTaps.SETTINGS_ACCOUNTS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return PendingIntent.getActivity(context, requestCode(id, TAP_OPEN), accounts, flags)
         }
         val open = Intent(context, MainActivity::class.java)
             .setData(uri(id, "open"))

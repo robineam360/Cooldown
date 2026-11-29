@@ -71,12 +71,14 @@ as `GrammarRing` draws them (track, fill, Line end mark, pace tick behind the fi
 
 ## 1.2 Per-widget configuration
 
-Stored per widget in `widget_prefs` as `w<id>.account`, `.window`, `.bg`, `.v` (plus `.drawn`). Source: `W/WidgetPrefs.kt`.
+Stored per widget in `widget_prefs` as `w<id>.account`, `.window`, `.bg`, `.v` (plus `.drawn`), and since v2.1 the
+Strip's `.group` (CCRM-123 (Widget Group Filter)). Source: `W/WidgetPrefs.kt`.
 
 | Setting | Choices | Default | Applies to | Notes |
 |---|---|---|---|---|
 | Account | Any signed-in account (chips with the provider mark, in the account's accent) | **Unassigned**: the face draws the first account in registry order and says "tap to choose account" | Ring, Number, Countdown; **not Strip** (the Strip carries every account) | Save is the only thing that assigns. A deleted account becomes S9 |
 | Window | **5h** / **Weekly** | v2.0 (CCRM-96 (Weekly First)): the account's Headline — Weekly, or 5h when the Headline is 5-hour (Auto starts on Weekly); the chip follows the account pick until touched, and a widget placed without config stores the window of its first draw. Widgets drawn before v2.0 keep theirs (one never configured keeps 5h). Before v2.0: 5h | Countdown. Stored for every face (the keys are permanent), but since the shape grammar the **Ring always draws the 5h** and the **Number always the Weekly** (both windows show), so the stored window is ignored there (Q "Ring widget's window choice"); the Strip has no window | **Countdown:** chips; **no Window row at all when the account's plan has no 5h** (CCRM-121 (No 5h Hidden), §1e, as the Ring and Number; it was the note "<name> has one window — no control needed.", which now remains only for a plan with a 5h and no Weekly); a weekly-only account is always Weekly (S4); an account not read yet keeps the chips. **Ring and Number:** no Window row at all (it would be a dead control — Fable C6, `windowRowShown`); the pref is still saved as before (the chip's starting value) and ignored. **Strip:** the row carries its note |
+| Accounts (group) | **All** / **Personal** / **Work** (CCRM-123 (Widget Group Filter), wireframe 2026-11-29 §3a; CCRM-110 (Account Tags)'s groups) | **All**: `w<id>.group` absent (or unknown) reads All, so every Strip placed before v2.1 is unchanged | **Strip only** | Stored as `all` / `personal` / `work`, written by Save; the other faces never write it. A group with no accounts is a dimmed chip and cannot be chosen; a stored group that has since emptied keeps its choice (chip chosen and dimmed; the face shows the 1.5 "group empty" message, never All) |
 | Background | **Solid** / **Gradient** / **Transparent** | Solid | All four | See 1.3 |
 
 On-face controls (Number only, tall sizes): an account cycler writes the account pref without opening the config; see
@@ -91,7 +93,8 @@ removes the widget and backing out of a reconfigure changes nothing.
 |---|---|---|
 | Title row | Back arrow 22 dp, title 17 sp semibold, 16 dp side padding | "Add widget" (new) or "Widget settings" (placed; decided by `placed()`, CCBG-48 (Reconfigure Label)) |
 | Live preview | The very render the launcher gets, at the widget's current frame, scaled down only if wider than the screen; omitted if it fails to draw | — |
-| Row labels | 11 sp, uppercase, letter-spacing 0.66 sp, 65% ink; 14 dp vertical padding; 1 dp divider at 8% ink | "ACCOUNT", "WINDOW" (Countdown and Strip only), "BACKGROUND"; on the Strip "Account — not shown, the Strip carries every account" |
+| Row labels | 11 sp, uppercase, letter-spacing 0.66 sp, 65% ink; 14 dp vertical padding; 1 dp divider at 8% ink | "ACCOUNT", "WINDOW" (Countdown and Strip only), "BACKGROUND"; on the Strip "ACCOUNTS" (CCRM-123 (Widget Group Filter); it was the dead label "Account — not shown, the Strip carries every account") |
+| Group chips (Strip) | The account chip's kind (34 dp, radius 17, 14 dp padding, 8 dp gap); the tags led by their 12 dp outlined glyph (person / briefcase); the Strip has no accent, so the chosen chip fills with **ink** (text and glyph in the surface colour); a group with no accounts at 38% alpha — a tap selects nothing and shows the note under the row for 3 s (12 sp, 70% ink); TalkBack "Work, dimmed". The live preview redraws on each tap | "All", "Personal", "Work"; note "No Work accounts yet. Tag one in Settings." |
 | Account chips | 34 dp tall, 17 dp radius, 14 dp horizontal padding, 8 dp gap, wrap; selected = filled with the account's accent, unselected = 1 dp outline | label = account name; 14 dp provider mark leads |
 | Window chips | Same chip, accent of the chosen account; Countdown only (no Window row on the Ring and Number) | "5h", "Weekly"; Strip note "Fixed to each account's headline window — no control here." |
 | Background chips | Same chip | "Solid", "Gradient", "Transparent" |
@@ -119,8 +122,8 @@ Picks survive a fold/unfold mid-config. Saving redraws that widget, re-arms the 
 | Stamp ("as of 9:10 PM") | 10 sp, 55% ink, in flow, never overlaid | `WidgetFace.kt:1616` |
 | Secondary text alpha | Reset / sub line 78% (50% dim); countdown caption 75% (50% dim); "LEFT" caption 75–80% | `WidgetFace.kt` (ring/number/countdown face functions) |
 | Synthetic marker (S13) | Frames 160 dp tall or more: a full-width 12 dp violet (#7C4DFF) ribbon "● SYNTHETIC", 6.5 sp white bold, taking 12 dp off the inner height; shorter frames: a 7 dp violet dot, top-end, 5 dp margin | `WidgetFace.kt:942`, `res/layout/widget_*.xml` |
-| Tap | Opens Cooldown on the account shown (Strip: opens the app as it was). An S9 or unassigned face opens **its config** instead | `W/WidgetHost.kt:335` |
-| TalkBack | One description per face: "<name>, <5-hour window or Weekly>, <38 percent used / 62 percent left / 10 percent under pace / no reading>, <sub line>", then the companion window the same way; accounts joined by "; " | `WidgetFace.kt` (`describe`) |
+| Tap | Opens Cooldown on the account shown (Strip: opens the app as it was). An S9 or unassigned face opens **its config** instead; a Strip whose group is empty opens Cooldown on **Settings › Accounts** (CCRM-123 (Widget Group Filter)) | `W/WidgetHost.kt` (`faceTap`) |
+| TalkBack | One description per face: "<name>, <5-hour window or Weekly>, <38 percent used / 62 percent left / 10 percent under pace / no reading>, <sub line>", then the companion window the same way; accounts joined by "; "; a filtered Strip opens with "Work accounts; " (CCRM-123) | `WidgetFace.kt` (`describe`) |
 
 ### Pace marks
 
@@ -183,6 +186,7 @@ Source: `WidgetFace.kt:371` (`FaceStates.cell`). A cell can carry several states
 | S12 Free plan | Provider reports no usage on the plan | Whole face replaced by a message (Strip: that one ring shows the empty extent, its name and "Free") | "No usage on this plan" (Ring: "No usage" / "on this plan"); Strip "Free" |
 | S13 synthetic | Process-wide synthetic series is on | Marker per 1.3 | "● SYNTHETIC" |
 | S14 unavailable | A face pulled in a later version (switch exists, off in v1.8) | Recovery message | "Update Cooldown" (Ring 1×1: "Update" / "Cooldown"; 2×1: same one line); "Unavailable in this version · update Cooldown" on wider faces (Ring 2×2: two lines) |
+| (v2.1) group empty — Strip only, no S-number | A Strip filtered to Personal or Work (CCRM-123 (Widget Group Filter)) whose group has no account left (its last one retagged or removed); no accounts at all stays S10 | Whole face replaced by the message, 11 sp full ink, never a fall back to All (Q8); the stored group is kept, so the Strip returns by itself once the group has an account; tap opens Cooldown on Settings › Accounts | 4×1: the 12 dp tag glyph, 5 dp, "No Work accounts · tag one in Cooldown" (up to two lines); 4×2: the 16 dp glyph, 4 dp above "No Work accounts" over "tag one in Cooldown" at 75% ink |
 
 Message sizes: Ring 1×1 9 sp (S14 9.5), other Ring buckets 11.5 sp (S14 11), Number 11.5 sp, Countdown and Strip 11 sp,
 all full ink. Source: `WidgetFace.kt:966,986`.
@@ -328,7 +332,9 @@ alarm fires at reset − 24 h). Source: `WidgetFace.kt` (`countSp`, `cdRing`, `c
 
 ## 1.9 Strip (Accounts Strip)
 
-Up to four accounts in registry order, then "+N" when there are more. No account setting, neutral card. The shape
+Up to four accounts in registry order, then "+N" when there are more. No account setting, neutral card. Since v2.1 a
+group setting (CCRM-123 (Widget Group Filter), 1.2): the group narrows the accounts **before** that rule (Personal or
+Work by CCRM-110 (Account Tags)'s tag, registry order kept; All is every account, today's face). The shape
 grammar (rev D §5 `stripCell`): **each account is a 5h ring over a small Weekly bar** — the bar alone at 4×1 (Q "Strip
 4×1 Weekly digits": no room for its figure; the bar keeps its tick), the bar and its figure at 4×2. A weekly-only account
 (B1) shows its Weekly figure where the ring would be, over the same bar. (v2.0's per-account Headline window for the ring
@@ -345,7 +351,8 @@ is superseded: rings are always the 5h.)
 | Inline reset (4×1) | "Personal · 9:20 PM": the time at 10 sp 72% after the name, only when a cell's share is ≥ Ø+70 dp |
 | Free ring (S12) | The empty track and the name, no Weekly bar; "Free" in the bore at 70% ink (4×1) or under the name (4×2) |
 | "+N" | A cell of its own at 30 dp, the ring figure's size (`GrammarRing.figureDp`), 70% ink |
-| Stamp (4×2) | "as of …" — the newest fetch among the shown accounts |
+| Stamp (4×2) | "as of …" — the newest fetch among the shown accounts; on a filtered Strip led by the 10 dp tag glyph (55% ink, 3 dp) and the group: "Work · as of 6:29 PM" |
+| Group glyph (filtered Strip) | CCRM-123 (Q9): the tag's outlined glyph, 10 dp at 55% ink, top-start, 5 dp from each edge (the synthetic dot keeps top-end); no layout cost. All draws none |
 
 ### Sizes
 

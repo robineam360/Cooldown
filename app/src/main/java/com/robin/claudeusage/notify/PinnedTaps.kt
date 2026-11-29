@@ -20,9 +20,11 @@ object PinnedTaps {
     const val EXTRA_PROFILE = "profile"
     /** Open on the All tab with All selected for this visit; the remembered Summary filter is not rewritten. */
     const val EXTRA_SUMMARY_ALL = "summaryAll"
-    /** Open Settings at a section: [SETTINGS_ALWAYS_ON]. */
+    /** Open Settings at a section: [SETTINGS_ALWAYS_ON] or [SETTINGS_ACCOUNTS]. */
     const val EXTRA_SETTINGS = "settings"
     const val SETTINGS_ALWAYS_ON = "alwaysOn"
+    /** Settings › Accounts: an emptied group's Strip widget (CCRM-123 (Widget Group Filter)). */
+    const val SETTINGS_ACCOUNTS = "accounts"
 
     /** The empty-group notification's action label. */
     const val CHOOSE_GROUP = "Choose group"

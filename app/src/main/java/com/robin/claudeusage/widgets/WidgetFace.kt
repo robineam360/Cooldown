@@ -19,7 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.robin.claudeusage.R
 import com.robin.claudeusage.alerts.Alerts
+import com.robin.claudeusage.data.AccountTag
 import com.robin.claudeusage.data.AuthState
+import com.robin.claudeusage.data.SummaryFilter
 import com.robin.claudeusage.data.Projection
 import com.robin.claudeusage.data.Provider
 import com.robin.claudeusage.data.UsageData
@@ -33,6 +35,7 @@ import com.robin.claudeusage.ui.PaceText
 import com.robin.claudeusage.ui.Rooms
 import com.robin.claudeusage.ui.UsageEndMark
 import com.robin.claudeusage.ui.providerMarkRes
+import com.robin.claudeusage.ui.tagGlyphRes
 import java.time.Instant
 import java.time.ZoneId
 
@@ -193,6 +196,8 @@ data class AccountInput(
     val weeklyRunsOutAtMs: Long? = null,
     /** R8: [data] is [com.robin.claudeusage.data.SyntheticSeries]' numbers (the snapshot's own flag). */
     val synthetic: Boolean = false,
+    /** CCRM-110 (Account Tags): Personal or Work — the Strip's group filter (CCRM-123 (Widget Group Filter)) reads it. */
+    val tag: AccountTag = AccountTag.PERSONAL,
 )
 
 /** What one placed widget is asked to draw. */
@@ -222,6 +227,11 @@ data class FaceInput(
     val usageVsPace: Boolean = false,
     /** CCRM-103 (Hybrid Notification): Appearance › Usage end mark, on every ring and bar. */
     val usageEndMark: UsageEndMark = UsageEndMark.DEFAULT,
+    /**
+     * CCRM-123 (Widget Group Filter): the Strip's `w<id>.group`. The Strip shows only this group's accounts, in
+     * registry order; the other faces ignore it.
+     */
+    val group: SummaryFilter = SummaryFilter.ALL,
 )
 
 /** A face-wide message that replaces every reading. */
@@ -234,6 +244,11 @@ enum class FaceMessage {
     FREE,
     /** S14. */
     UNAVAILABLE,
+    /**
+     * CCRM-123 (Widget Group Filter), wireframe 2026-11-29 §3b (Q8): a filtered Strip whose group has no accounts —
+     * "No Work accounts · tag one in Cooldown", never a fall back to All. Strip only; no S-number.
+     */
+    GROUP_EMPTY,
 }
 
 /** How the Countdown's headline reads (CCRM-81 (Countdown Face)). */
@@ -338,7 +353,15 @@ data class FaceState(
     val zone: ZoneId,
     /** CCRM-103 (Hybrid Notification): how every ring and bar on the face ends at the usage. */
     val endMark: UsageEndMark = UsageEndMark.DEFAULT,
-)
+    /**
+     * CCRM-123 (Widget Group Filter): the Strip's group. Anything but All draws the tag's glyph in the top-start
+     * corner (and leads the 4×2 stamp); All is today's face, unchanged.
+     */
+    val group: SummaryFilter = SummaryFilter.ALL,
+) {
+    /** The group glyph shows only on a filtered Strip (Q9). */
+    val groupGlyph: AccountTag? get() = group.tag.takeIf { face == Face.STRIP }
+}
 
 /** The state table: [FaceInput] → [FaceState]. Pure. */
 object FaceStates {
@@ -354,19 +377,25 @@ object FaceStates {
             if (input.synthetic) add(StateId.S13)
             if (input.usageLeft) add(StateId.S11)
         }
-        fun message(m: FaceMessage, s: StateId, card: Int = neutralCard(input.dark)) = FaceState(
+        fun message(
+            m: FaceMessage, s: StateId?, card: Int = neutralCard(input.dark), group: SummaryFilter = SummaryFilter.ALL,
+        ) = FaceState(
             face = input.face, background = input.background, dark = input.dark,
             showOverPace = input.showOverPace, synthetic = input.synthetic, message = m,
-            cells = emptyList(), overflow = 0, asOf = null, states = faceWide + s,
+            cells = emptyList(), overflow = 0, asOf = null, states = faceWide + listOfNotNull(s),
             cardArgb = card, washArgb = neutralWash(input.dark), nowMs = input.nowMs,
-            zone = input.zone, endMark = input.usageEndMark,
+            zone = input.zone, endMark = input.usageEndMark, group = group,
         )
 
         if (input.unavailable) return message(FaceMessage.UNAVAILABLE, StateId.S14)
         if (input.accounts.isEmpty()) return message(FaceMessage.SIGN_IN, StateId.S10)
 
         if (input.face == Face.STRIP) {
-            val shown = input.accounts.take(STRIP_MAX)
+            // CCRM-123 (Widget Group Filter): the group narrows the accounts before the Strip's own rule (up to four
+            // in registry order, then "+N"); an emptied group is the message, never All (Q8).
+            val pool = stripAccounts(input.accounts, input.group)
+            if (pool.isEmpty()) return message(FaceMessage.GROUP_EMPTY, null, group = input.group)
+            val shown = pool.take(STRIP_MAX)
             // CCRM-103 (Hybrid Notification)'s shape grammar: every ring is the 5h, over the
             // account's Weekly bar; a weekly-only account shows its Weekly (B1).
             val cells = shown.map { withCompanion(input, it, cell(input, it, FaceWindow.SESSION, unassigned = false), false) }
@@ -374,11 +403,12 @@ object FaceStates {
             return FaceState(
                 face = input.face, background = input.background, dark = input.dark,
                 showOverPace = input.showOverPace, synthetic = input.synthetic, message = null,
-                cells = cells, overflow = (input.accounts.size - STRIP_MAX).coerceAtLeast(0),
+                cells = cells, overflow = (pool.size - STRIP_MAX).coerceAtLeast(0),
                 asOf = asOf(newest, input),
                 states = faceWide + cells.flatMap { it.states + it.companion?.states.orEmpty() },
                 cardArgb = neutralCard(input.dark), washArgb = neutralWash(input.dark),
                 nowMs = input.nowMs, zone = input.zone, endMark = input.usageEndMark,
+                group = input.group,
             )
         }
 
@@ -410,6 +440,13 @@ object FaceStates {
             endMark = input.usageEndMark,
         )
     }
+
+    /**
+     * CCRM-123 (Widget Group Filter): the Strip's accounts for [group] — CCRM-110 (Account Tags)'s membership rule
+     * ([SummaryFilter.matches]), registry order kept. All keeps every account.
+     */
+    fun stripAccounts(accounts: List<AccountInput>, group: SummaryFilter): List<AccountInput> =
+        accounts.filter { group.matches(it.tag) }
 
     /** [c] with the same account's other window as its companion, when it has both. */
     private fun withCompanion(input: FaceInput, a: AccountInput, c: Cell, unassigned: Boolean): Cell {
@@ -1105,13 +1142,26 @@ object WidgetFace {
         shell(rv, frame, state, d)
         val geo = drawFrame(frame, state)
         val message = state.message
+        // CCBG-83 (Duet Reapply Residue) class: a host re-apply keeps the last state's visibilities, so the
+        // message / empty-group views are set both ways on every render.
+        if (face == Face.STRIP) {
+            rv.setViewVisibility(R.id.strip_empty_row, View.GONE)
+            rv.setViewVisibility(R.id.strip_empty_col, View.GONE)
+        }
+        rv.setViewVisibility(R.id.w_msg, View.GONE)
+        rv.setViewVisibility(contentId(face), if (message != null) View.GONE else View.VISIBLE)
         if (message != null) {
-            rv.setViewVisibility(contentId(face), View.GONE)
+            val text = messageText(message, bucket, state.dark, state.group)
+            rv.setContentDescription(R.id.w_root, text.toString().replace('\n', ' '))
+            val tag = state.group.tag
+            if (message == FaceMessage.GROUP_EMPTY && face == Face.STRIP && tag != null) {
+                groupEmpty(rv, bucket, state, tag)
+                return rv
+            }
             rv.setViewVisibility(R.id.w_msg, View.VISIBLE)
-            rv.setTextViewText(R.id.w_msg, messageText(message, bucket, state.dark))
+            rv.setTextViewText(R.id.w_msg, text)
             rv.setTextViewTextSize(R.id.w_msg, TypedValue.COMPLEX_UNIT_SP, messageSp(message, bucket))
             rv.setTextColor(R.id.w_msg, ink(state.dark, 1f))
-            rv.setContentDescription(R.id.w_root, messageText(message, bucket, state.dark).toString().replace('\n', ' '))
             return rv
         }
         when (face) {
@@ -1122,6 +1172,39 @@ object WidgetFace {
         }
         rv.setContentDescription(R.id.w_root, describe(state))
         return rv
+    }
+
+    /**
+     * CCRM-123 (Widget Group Filter), wireframe 2026-11-29 §3b: the emptied group's face, 11 sp full ink — on 4×1 the
+     * 12 dp glyph and one line "No Work accounts · tag one in Cooldown"; on 4×2 the 16 dp glyph over two lines,
+     * the second at 75 % ink.
+     */
+    private fun groupEmpty(rv: RemoteViews, bucket: Bucket, state: FaceState, tag: AccountTag) {
+        val title = "No ${tag.label} accounts"
+        if (bucket == Bucket.STRIP_4X2) {
+            rv.setViewVisibility(R.id.strip_empty_col, View.VISIBLE)
+            glyph(rv, R.id.strip_empty_glyph2, tag, state.dark, 1f)
+            rv.setTextViewText(R.id.strip_empty_title, title)
+            rv.setTextColor(R.id.strip_empty_title, ink(state.dark, 1f))
+            rv.setTextViewText(R.id.strip_empty_sub, GROUP_EMPTY_FIX)
+            rv.setTextColor(R.id.strip_empty_sub, ink(state.dark, 0.75f))
+        } else {
+            rv.setViewVisibility(R.id.strip_empty_row, View.VISIBLE)
+            glyph(rv, R.id.strip_empty_glyph, tag, state.dark, 1f)
+            rv.setTextViewText(R.id.strip_empty_text, "$title · $GROUP_EMPTY_FIX")
+            rv.setTextColor(R.id.strip_empty_text, ink(state.dark, 1f))
+        }
+    }
+
+    /** The emptied group's second half (§3b). */
+    const val GROUP_EMPTY_FIX = "tag one in Cooldown"
+
+    /** A tag glyph (CCRM-110 (Account Tags)'s outlined person / briefcase) in ink at [alpha]. */
+    private fun glyph(rv: RemoteViews, id: Int, tag: AccountTag, dark: Boolean, alpha: Float) {
+        rv.setViewVisibility(id, View.VISIBLE)
+        rv.setImageViewResource(id, tagGlyphRes(tag))
+        rv.setInt(id, "setColorFilter", ink(dark, 1f))
+        rv.setInt(id, "setImageAlpha", (alpha * 255f).toInt().coerceIn(0, 255))
     }
 
     /** The layout for [face]; a Transparent face gets the shadowed text variant. */
@@ -1171,7 +1254,7 @@ object WidgetFace {
         }
     }
 
-    fun messageText(m: FaceMessage, bucket: Bucket, dark: Boolean = true): CharSequence {
+    fun messageText(m: FaceMessage, bucket: Bucket, dark: Boolean = true, group: SummaryFilter = SummaryFilter.ALL): CharSequence {
         val ring = bucket.face == Face.RING
         val small = bucket == Bucket.RING_1X1 || bucket == Bucket.NUMBER_2X1 ||
             bucket == Bucket.COUNTDOWN_2X1
@@ -1188,6 +1271,9 @@ object WidgetFace {
                 ring -> "Unavailable in this version\nupdate Cooldown"
                 else -> "Unavailable in this version · update Cooldown"
             }
+            FaceMessage.GROUP_EMPTY ->
+                if (bucket == Bucket.STRIP_4X2) "No ${group.label} accounts\n$GROUP_EMPTY_FIX"
+                else "No ${group.label} accounts · $GROUP_EMPTY_FIX"
         }
     }
 
@@ -1810,8 +1896,24 @@ object WidgetFace {
             rv.setTextViewTextSize(R.id.strip_plus, TypedValue.COMPLEX_UNIT_DIP, GrammarRing.figureDp(g.diameter, "+${s.overflow}"))
             rv.setTextColor(R.id.strip_plus, ink(s.dark, 0.7f))
         }
-        if (big) s.asOf?.let { stamp(rv, R.id.strip_stamp, it, s.dark) }
+        // CCRM-123 (Widget Group Filter), §3b (Q9): a filtered Strip carries its tag's glyph, 10 dp at 55 % ink, in
+        // the top-start corner; on 4×2 the stamp also leads with it ("Work · as of 6:29 PM").
+        val tag = s.groupGlyph
+        // Set both ways (CCBG-83 class): a re-apply after Work → All must not keep either glyph.
+        if (tag != null) glyph(rv, R.id.strip_group_glyph, tag, s.dark, 0.55f)
+        else rv.setViewVisibility(R.id.strip_group_glyph, View.GONE)
+        rv.setViewVisibility(R.id.strip_stamp_glyph, View.GONE)
+        rv.setViewVisibility(R.id.strip_stamp_row, View.GONE)
+        if (big) s.asOf?.let {
+            rv.setViewVisibility(R.id.strip_stamp_row, View.VISIBLE)
+            if (tag != null) glyph(rv, R.id.strip_stamp_glyph, tag, s.dark, 0.55f)
+            stamp(rv, R.id.strip_stamp, stripStamp(it, s.group), s.dark)
+        }
     }
+
+    /** The 4×2 stamp: "as of 6:29 PM", led by the group on a filtered Strip — "Work · as of 6:29 PM" (§3b). */
+    fun stripStamp(asOf: String, group: SummaryFilter): String =
+        if (group.tag == null) asOf else "${group.label} · $asOf"
 
     /** "Personal · 9:20 PM": the time at 10 sp and 72 % ink after the name (rev H, 4×1). */
     private fun inlineReset(name: String, reset: String, labelSp: Float, dark: Boolean): CharSequence =
@@ -2037,7 +2139,8 @@ object WidgetFace {
      * What TalkBack reads for the whole face. The ring carries no visible "5h", so it is
      * read as "5-hour window" (Q "Screen readers"); its companion follows it.
      */
-    fun describe(s: FaceState): String = s.cells.joinToString("; ") { c ->
+    fun describe(s: FaceState): String = (s.groupGlyph?.let { "${s.group.label} accounts; " } ?: "") +
+        s.cells.joinToString("; ") { c ->
         buildString {
             append(c.name).append(", ")
             reading(c)
