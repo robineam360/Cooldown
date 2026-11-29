@@ -1,6 +1,5 @@
 package com.robin.claudeusage.notify
 
-import com.robin.claudeusage.data.UsageCache
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,59 +8,39 @@ import org.junit.Test
 
 /**
  * Pins the CCRM-62 (Duet Notification) numbers — since CCRM-105 (Duet Stack) the stacked layout's
- * width budget, state words and drop order — and the ring's account picker.
+ * width budget, state words and drop order, since CCRM-122 (Third Account) the one-ring chrome
+ * (wireframe 2026-11-29 §2b) and the three-header height and its large-font yield order (§2c).
+ * The status-bar ring's account picker is gone: it always shows First (Robin, 2026-11-29).
  *
- * Plain JUnit, no Robolectric: [Duet] is deliberately free of Android types so the three
- * decisions the design settled — the label clamp, the strip cap, and which account the
- * status-bar ring shows — can be checked without an emulator or a shadow `Context`.
+ * Plain JUnit, no Robolectric: [Duet] is deliberately free of Android types.
  */
 class DuetTest {
 
     // --- CCRM-105 (Duet Stack): the width budget, wireframe §1 -------------------------
 
     @Test
-    fun `the chrome is 136 dp - two rings, their gaps and the figure slot`() {
-        // 36 + 6 + 36 + 8 + 8 + 42: no halves any more.
-        assertEquals(136f, Duet.CHROME_DP)
+    fun `CCRM-122 the chrome is 98 dp - First's ring box, the gap and the figure slot`() {
+        // §2b: 48 (ring 36 at its left edge, 12 to the rows; the ring's 48 x 52 tap target) + 8 + 42. Was 136.
+        assertEquals(48f, Duet.RING_BOX_DP)
+        assertEquals(98f, Duet.CHROME_DP)
+        assertEquals(98f, Duet.chromeDp(firstHasRing = true))
+        // CCRM-121 (No 5h Hidden): a First with no 5h has no box at all: 8 + 42.
+        assertEquals(50f, Duet.chromeDp(firstHasRing = false))
     }
 
     @Test
-    fun `the bar takes the rest at each width the wireframe draws`() {
-        assertEquals(192f, Duet.barDp(328f)) // 360 dp phone
-        assertEquals(216f, Duet.barDp(352f)) // Fold 7 inner
-        assertEquals(136f, Duet.barDp(272f)) // Fold 7 cover
-        assertEquals(114f, Duet.barDp(250f)) // pessimistic
-        assertEquals(40f, Duet.barDp(176f)) // the floor: 136 + 40
-        assertEquals(40f, Duet.barDp(150f)) // never under 40; rings and the slot never shrink
-    }
-
-    // --- CCRM-121 (No 5h Hidden): a plan with no 5h has no ring slot (wireframe 2026-11-29 §1a) --
-
-    @Test
-    fun `CCRM-121 the chrome loses each slot a no-5h account had`() {
-        assertEquals(136f, Duet.chromeDp(2)) // both accounts have a 5h: as shipped
-        assertEquals(94f, Duet.chromeDp(1)) // one ring: 36 + 8 + 8 + 42
-        assertEquals(50f, Duet.chromeDp(0)) // neither: 8 + 42, the rows start at the content edge
-        assertEquals(Duet.CHROME_DP, Duet.chromeDp(2))
-    }
-
-    @Test
-    fun `CCRM-121 the bars take the freed room`() {
-        assertEquals(136f, Duet.barDp(272f, 2)) // Fold 7 cover, as shipped
-        assertEquals(178f, Duet.barDp(272f, 1)) // +42: one slot and its gap gone
-        assertEquals(222f, Duet.barDp(272f, 0)) // +86
-        assertEquals(302f, Duet.barDp(352f, 0)) // Fold 7 inner, the wireframe's 302
-        assertEquals(170f, Duet.barDp(220f, 0)) // 360 dp phone, the wireframe's 170
-        assertEquals(Duet.barDp(328f), Duet.barDp(328f, 2)) // the default is two rings
-    }
-
-    @Test
-    fun `CCRM-121 the margins close up around a missing ring`() {
-        assertEquals(6f, Duet.secondRingMarginDp(firstHasRing = true))
-        assertEquals(0f, Duet.secondRingMarginDp(firstHasRing = false))
-        assertEquals(8f, Duet.rowsMarginDp(2))
-        assertEquals(8f, Duet.rowsMarginDp(1))
-        assertEquals(0f, Duet.rowsMarginDp(0))
+    fun `CCRM-122 the bars gain 38 dp at each width §2b draws`() {
+        assertEquals(122f, Duet.barDp(Duet.contentDp(360))) // 220 - 98; was 84
+        assertEquals(173f, Duet.barDp(Duet.contentDp(411))) // the Fold 7 cover, 271 - 98; was 135
+        assertEquals(254f, Duet.barDp(Duet.contentDp(840))) // the Fold 7 inner, 352 - 98; was 216
+        // First with no 5h (- 50): the page's 170 / 221 / 302.
+        assertEquals(170f, Duet.barDp(220f, firstHasRing = false))
+        assertEquals(221f, Duet.barDp(271f, firstHasRing = false))
+        assertEquals(302f, Duet.barDp(352f, firstHasRing = false))
+        // The floor: the bar never under 40, so the layout floor is 138 (90 with no ring).
+        assertEquals(40f, Duet.barDp(138f))
+        assertEquals(40f, Duet.barDp(120f))
+        assertEquals(40f, Duet.barDp(90f, firstHasRing = false))
     }
 
     @Test
@@ -83,17 +62,26 @@ class DuetTest {
         assertEquals(280f, Duet.contentDp(420))
         assertEquals(352f, Duet.contentDp(600))
         assertEquals(352f, Duet.contentDp(840)) // the Fold 7 inner, a tablet
-        assertEquals(176f, Duet.contentDp(300)) // never under the 136 + 40 floor
+        assertEquals(160f, Duet.contentDp(300))
+        assertEquals(138f, Duet.contentDp(270)) // never under the 98 + 40 floor (CCRM-122 (Third Account))
     }
 
     @Test
-    fun `on a 360 dp phone both tails drop and the names keep room`() {
-        val bar = Duet.barDp(Duet.contentDp(360)) // 84 dp, measured
-        assertEquals(84f, bar)
+    fun `on the old 84 dp bar both tails drop and the names keep room`() {
+        val bar = 84f // a 360 dp phone before CCRM-122; the rung's arithmetic is the bar's, not the screen's
         assertFalse(Duet.keepsTail(bar, 0, "Work", "Held · 3:40 PM", 1f))
         assertFalse(Duet.keepsTail(bar, 0, "Atlas", "Out · Fri", 1f))
         assertTrue(Duet.nameRoomDp(bar, 0, "Held", 1f) >= Duet.NAME_FLOOR_DP)
         assertTrue(Duet.nameRoomDp(bar, 0, "Out", 1f) >= Duet.NAME_FLOOR_DP)
+    }
+
+    @Test
+    fun `CCRM-122 a 360 dp phone's 122 dp bar keeps both tails - rung 3 moved 38 dp narrower`() {
+        val bar = Duet.barDp(Duet.contentDp(360))
+        assertEquals(122f, bar)
+        assertTrue(Duet.keepsTail(bar, 0, "Personal Max 20x", "Held · 3:40 PM", 1f))
+        assertTrue(Duet.keepsTail(bar, 0, "Atlas", "Out · Thu", 1f))
+        assertTrue(Duet.nameRoomDp(bar, 0, "Held · 3:40 PM", 1f) >= Duet.NAME_FLOOR_DP)
     }
 
     @Test
@@ -140,15 +128,16 @@ class DuetTest {
     }
 
     @Test
-    fun `at 250 dp the long name is at its floor, so Held drops its tail and Out keeps it`() {
-        val bar = Duet.barDp(250f)
+    fun `on a 114 dp bar the long name is at its floor, so Held drops its tail and Out keeps it`() {
+        val bar = 114f // 250 dp of content under the old 136 dp chrome (212 under 98)
+        assertEquals(bar, Duet.barDp(212f))
         assertFalse(Duet.keepsTail(bar, 0, "Personal Max 20x", "Held · 3:40 PM", 1f))
         assertTrue(Duet.keepsTail(bar, 0, "Atlas", "Out · Thu", 1f))
     }
 
     @Test
-    fun `at 226 dp both words drop their tails`() {
-        val bar = Duet.barDp(226f)
+    fun `on a 90 dp bar both words drop their tails`() {
+        val bar = 90f // 226 dp of content under the old chrome, 188 under 98
         assertFalse(Duet.keepsTail(bar, 0, "Personal Max 20x", "Held · 3:40 PM", 1f))
         assertFalse(Duet.keepsTail(bar, 0, "Atlas", "Out · Thu", 1f))
     }
@@ -156,7 +145,7 @@ class DuetTest {
     @Test
     fun `a name shorter than the floor needs only its own width`() {
         // "Al" is about 14 dp at 12 dp: the tail stays while the name itself still fits.
-        val bar = Duet.barDp(226f)
+        val bar = 90f
         assertTrue(Duet.keepsTail(bar, 0, "Al", "Out · Thu", 1f))
     }
 
@@ -195,7 +184,7 @@ class DuetTest {
     // --- the strip cap: ~120 dp of panel left under two header blocks -----------------
 
     @Test
-    fun `the strip cap falls from three to one once a Second account is set`() {
+    fun `the strip cap falls from three to one once more than one account shows`() {
         assertEquals(3, Duet.maxStrips(false))
         // CCBG-26 (Panel Scaling): one one-line strip is what ~120 dp holds beside the
         // two Weekly rows; anything more folds into the "+ n more" tail.
@@ -205,50 +194,14 @@ class DuetTest {
         assertEquals(Conditions.MAX_STRIPS, Duet.maxStrips(false))
     }
 
-    // --- which account the ring shows -------------------------------------------------
-
-    @Test
-    fun `First and Second are taken literally, whatever the numbers say`() {
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_FIRST, 12.0, 99.0))
-        assertEquals(Duet.Slot.SECOND, Duet.ringAccount(UsageCache.RING_SECOND, 99.0, 12.0))
-        // Explicit choices hold even with no reading at all — the ring then draws its
-        // no-data face for that account rather than borrowing the other's number.
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_FIRST, null, 63.0))
-        assertEquals(Duet.Slot.SECOND, Duet.ringAccount(UsageCache.RING_SECOND, 63.0, null))
-    }
-
-    @Test
-    fun `Whichever is higher picks the larger headline percentage`() {
-        assertEquals(Duet.Slot.SECOND, Duet.ringAccount(UsageCache.RING_HIGHER, 42.0, 63.0))
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_HIGHER, 63.0, 42.0))
-        // Strictly "is Second ahead of First", so a dead heat cannot make the glyph
-        // flicker between two accounts on successive polls.
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_HIGHER, 50.0, 50.0))
-    }
-
-    @Test
-    fun `Whichever is higher hands a null side to the other, and both nulls to First`() {
-        assertEquals(Duet.Slot.SECOND, Duet.ringAccount(UsageCache.RING_HIGHER, null, 5.0))
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_HIGHER, 5.0, null))
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount(UsageCache.RING_HIGHER, null, null))
-        // Zero is a reading and null is not: an account at 0% still beats one with no
-        // reading, because the ring can honestly draw 0.
-        assertEquals(Duet.Slot.SECOND, Duet.ringAccount(UsageCache.RING_HIGHER, null, 0.0))
-    }
-
-    @Test
-    fun `an unrecognised stored mode falls back to First`() {
-        // The setting's default, so a value written by a future build (or a corrupted
-        // pref) shows the account the picker itself calls First.
-        assertEquals(Duet.Slot.FIRST, Duet.ringAccount("whatever", 10.0, 90.0))
-    }
-
     // --- CCRM-114 (Narrow Duet): rungs 4 and 5, addendum §N1 (variant C) ------------------------
 
     /**
      * One cell of the addendum's grids — collapsed content [w] dp at font [s] — with what its own `decide()` prints
      * (generated from the page's script, `design/2026-11-11-v20-narrow-duet-and-row-glyph-wireframes.html`): the word
-     * shown (null: gone), whether it sits in the figure's slot, the "Stale" dot, and the name's room in dp.
+     * shown (null: gone), whether it sits in the figure's slot, the "Stale" dot, and the name's room in dp. The page drew
+     * them under the 136 dp chrome, so a cell's bar is [w] − 136; CCRM-122 (Third Account) §2b re-keys every rung on the
+     * bar, so the same bar prints the same row at content [w] − 38 under the 98 dp chrome.
      */
     private data class Cell(
         val w: Int, val s: Float, val name: String, val word: Duet.Word, val full: String, val short: String,
@@ -368,10 +321,12 @@ class DuetTest {
     )
 
     @Test
-    fun `every cell the addendum draws prints what the page prints`() {
+    fun `every cell the addendum draws prints what the page prints - re-pinned on the bar`() {
         assertEquals(109, narrowCells.size)
         for (c in narrowCells) {
-            val fit = Duet.rowFit(c.w.toFloat(), Duet.barDp(c.w.toFloat()), 0, c.name, c.word, c.full, c.short, c.dash, c.s)
+            val bar = maxOf(Duet.BAR_MIN_DP, c.w - 136f) // the page's bar
+            assertEquals(bar, Duet.barDp(c.w - 38f)) // the same bar under the 98 dp chrome
+            val fit = Duet.rowFit(bar, 0, c.name, c.word, c.full, c.short, c.dash, c.s)
             val at = "${c.w} dp, font ${c.s}, ${c.name} / ${c.full}"
             assertEquals(at, c.shown, fit.word)
             assertEquals(at, c.slot, fit.inSlot)
@@ -381,21 +336,25 @@ class DuetTest {
     }
 
     @Test
-    fun `the slot rule keys on the screen - under 256 dp only, so the cover keeps rev B's dash`() {
-        assertEquals(256f, Duet.NARROW_CONTENT_DP)
+    fun `CCRM-122 the slot rule keys on the bar - under 218 dp of content with a ring, so a 360 dp phone no longer fires it`() {
+        assertEquals(120f, Duet.NARROW_BAR_DP) // 256 - 136: the old content threshold, as a bar
         assertEquals(50f, Duet.SLOT_RUN_DP)
-        // 253 dp (a 393 dp phone): the widest shade in the class; 271 (the Fold 7 cover) and up: §1 unchanged.
-        assertTrue(Duet.rowFit(253f, Duet.barDp(253f), 0, "Design", Duet.Word.NO_READING, "No reading", "No reading", true, 1f).inSlot)
-        assertFalse(Duet.rowFit(Duet.contentDp(411), Duet.barDp(Duet.contentDp(411)), 0, "Design", Duet.Word.NO_READING, "No reading", "No reading", true, 1f).inSlot)
-        assertFalse(Duet.rowFit(352f, Duet.barDp(352f), 0, "Design", Duet.Word.SIGN_IN, "Sign in", "Sign in", true, 1f).inSlot)
+        fun slot(content: Float, ring: Boolean = true) =
+            Duet.rowFit(Duet.barDp(content, ring), 0, "Design", Duet.Word.NO_READING, "No reading", "No reading", true, 1f).inSlot
+        assertTrue(slot(217f)) // bar 119
+        assertFalse(slot(218f)) // bar 120
+        assertFalse(slot(Duet.contentDp(360))) // 220: rung 4 moved off the 360 dp phone (§2b)
+        assertFalse(slot(Duet.contentDp(411))) // the Fold 7 cover
+        assertTrue(slot(169f, ring = false)) // no ring: chrome 50, so under 170
+        assertFalse(slot(170f, ring = false))
         // A row with a figure never gives it up, at any width.
-        assertFalse(Duet.rowFit(176f, 40f, 0, "Work", Duet.Word.HELD, "Held · 3:40 PM", "Held", false, 1f).inSlot)
+        assertFalse(Duet.rowFit(40f, 0, "Work", Duet.Word.HELD, "Held · 3:40 PM", "Held", false, 1f).inSlot)
     }
 
     @Test
     fun `Sign in never goes - the name gives instead`() {
-        for (w in listOf(226f, 220f, 200f, 176f)) for (s in listOf(1f, 2f)) {
-            val fit = Duet.rowFit(w, Duet.barDp(w), 0, "Personal Max 20x", Duet.Word.SIGN_IN, "Sign in", "Sign in", true, s)
+        for (bar in listOf(90f, 84f, 64f, 40f)) for (s in listOf(1f, 2f)) {
+            val fit = Duet.rowFit(bar, 0, "Personal Max 20x", Duet.Word.SIGN_IN, "Sign in", "Sign in", true, s)
             assertEquals("Sign in", fit.word)
         }
     }
@@ -404,13 +363,13 @@ class DuetTest {
     fun `a word that still has its tail keeps the 24 dp floor - it drops the tail before it can go`() {
         // 124 dp of bar (a 400 dp phone): "Held · 3:40 PM" leaves the name 27 dp, under rung 5's 32 but over rung 2's
         // 24, so it keeps its tail rather than vanishing whole (the page's text: rung 5 is for a bare word).
-        val fit = Duet.rowFit(260f, 124f, 0, "Personal", Duet.Word.HELD, "Held · 3:40 PM", "Held", false, 1f)
+        val fit = Duet.rowFit(124f, 0, "Personal", Duet.Word.HELD, "Held · 3:40 PM", "Held", false, 1f)
         assertEquals("Held · 3:40 PM", fit.word)
     }
 
     @Test
     fun `a row with no word is untouched`() {
-        val fit = Duet.rowFit(220f, 84f, 0, "Teams", null, null, null, false, 1f)
+        val fit = Duet.rowFit(84f, 0, "Teams", null, null, null, false, 1f)
         assertNull(fit.word)
         assertFalse(fit.inSlot)
         assertFalse(fit.staleDot)
@@ -420,12 +379,90 @@ class DuetTest {
     fun `a Stale that goes shares the row's one dot view - no extra room when it already shows (judge F3)`() {
         // 200 dp, First row with the update dot showing: the stale word goes and recolours that dot; the name keeps the
         // room it had beside one dot, not one less.
-        val alone = Duet.rowFit(200f, 64f, 0, "Studio", Duet.Word.STALE, "Stale", "Stale", false, 1f)
+        val alone = Duet.rowFit(64f, 0, "Studio", Duet.Word.STALE, "Stale", "Stale", false, 1f)
         assertTrue(alone.staleDot)
         assertEquals(35, Math.round(alone.nameRoomDp))
-        val shared = Duet.rowFit(200f, 64f, 1, "Studio", Duet.Word.STALE, "Stale", "Stale", false, 1f, dotShown = true)
+        val shared = Duet.rowFit(64f, 1, "Studio", Duet.Word.STALE, "Stale", "Stale", false, 1f, dotShown = true)
         assertNull(shared.word)
         assertTrue(shared.staleDot)
         assertEquals(35, Math.round(shared.nameRoomDp))
+    }
+
+    // --- CCRM-122 (Third Account): the expanded height and the large-font yield order (§2c) -------------------
+
+    private fun at(scale: Float) = TextFit.SpToDp { it * scale }
+    private val rings3 = listOf(true, true, true)
+
+    @Test
+    fun `the budget table at font scale 1_0`() {
+        val one = at(1f)
+        assertEquals(60f, Duet.headerDp(hasRing = true, subShown = true, spDp = one))
+        assertEquals(58f, Duet.headerDp(hasRing = false, subShown = true, spDp = one))
+        // Two accounts, as shipped: 184 with a strip, 136 without, 155 under the synthetic band.
+        val two = listOf(true, true)
+        assertEquals(184f, Duet.yieldFor(two, Duet.PanelKind.STRIP, one).heightDp, 0.01f)
+        assertEquals(136f, Duet.yieldFor(two, Duet.PanelKind.NONE, one).heightDp, 0.01f)
+        assertEquals(155f, Duet.yieldFor(two, Duet.PanelKind.SYNTHETIC, one).heightDp, 0.01f)
+        // Three: 236 with a strip, 198 without, 217 synthetic; ChatGPT third with no 5h: 196 (the page's sum).
+        assertEquals(236f, Duet.yieldFor(rings3, Duet.PanelKind.STRIP, one).heightDp, 0.01f)
+        assertEquals(198f, Duet.yieldFor(rings3, Duet.PanelKind.NONE, one).heightDp, 0.01f)
+        assertEquals(217f, Duet.yieldFor(rings3, Duet.PanelKind.SYNTHETIC, one).heightDp, 0.01f)
+        assertEquals(196f, Duet.yieldFor(listOf(true, true, false), Duet.PanelKind.NONE, one).heightDp, 0.01f)
+        // Today's gaps kept with three would leave no margin: 254 of 256.
+        val subs = listOf(true, true, true)
+        assertEquals(254f, Duet.expandedDp(rings3, subs, Duet.PanelKind.STRIP, Duet.GAPS_TWO, one), 0.01f)
+    }
+
+    @Test
+    fun `the gaps - 10, 10, 8 for two, 6, 8, 0 for three, 4, 4, 0 at the last rung`() {
+        assertEquals(Duet.Gaps(10f, 10f, 8f), Duet.yieldFor(listOf(true, true), Duet.PanelKind.STRIP, at(1f)).gaps)
+        assertEquals(Duet.Gaps(6f, 8f, 0f), Duet.yieldFor(rings3, Duet.PanelKind.STRIP, at(1f)).gaps)
+        assertEquals(Duet.Gaps(4f, 4f, 0f), Duet.GAPS_MIN)
+    }
+
+    @Test
+    fun `the yield order - Third's sub line, then Second's, then First's, then the gaps`() {
+        fun y(s: Float) = Duet.yieldFor(rings3, Duet.PanelKind.STRIP, at(s))
+        // The page's rungs: everything to about 1.21, rung 1 to about 1.27, rung 2 to about 1.41, rung 3 to about 2.1.
+        assertEquals(0, y(1.0f).rung)
+        assertEquals(0, y(1.2f).rung)
+        assertEquals(listOf(true, true, true), y(1.2f).subShown)
+        assertEquals(1, y(1.25f).rung)
+        assertEquals(listOf(true, true, false), y(1.25f).subShown)
+        assertEquals(2, y(1.3f).rung) // 1.3x with a strip: Third's and Second's gone, about 250 of 256
+        assertEquals(listOf(true, false, false), y(1.3f).subShown)
+        assertEquals(250f, y(1.3f).heightDp, 1f)
+        assertEquals(3, y(1.5f).rung)
+        assertEquals(3, y(2.0f).rung) // Android's largest: all three sub lines gone, 254 of 256
+        assertEquals(listOf(false, false, false), y(2.0f).subShown)
+        assertEquals(254f, y(2.0f).heightDp, 0.5f)
+        assertEquals(Duet.GAPS_THREE, y(2.0f).gaps)
+        // Rung 4 only past 2.1x on this arithmetic; it gives 8 dp more and keeps the strip.
+        assertEquals(4, y(2.3f).rung)
+        assertEquals(Duet.GAPS_MIN, y(2.3f).gaps)
+    }
+
+    @Test
+    fun `the strip never drops and two accounts never yield`() {
+        // No strip: nothing yields to about 1.6x (224 at 1.3x).
+        assertEquals(0, Duet.yieldFor(rings3, Duet.PanelKind.NONE, at(1.3f)).rung)
+        assertEquals(224f, Duet.yieldFor(rings3, Duet.PanelKind.NONE, at(1.3f)).heightDp, 1f)
+        // The synthetic band: to about 1.4x (243 at 1.3x).
+        assertEquals(0, Duet.yieldFor(rings3, Duet.PanelKind.SYNTHETIC, at(1.3f)).rung)
+        assertEquals(243f, Duet.yieldFor(rings3, Duet.PanelKind.SYNTHETIC, at(1.3f)).heightDp, 1f)
+        // Two accounts at 2.0x: as shipped, nothing yields whatever the estimate says.
+        val two = Duet.yieldFor(listOf(true, true), Duet.PanelKind.STRIP, at(2f))
+        assertEquals(0, two.rung)
+        assertEquals(listOf(true, true), two.subShown)
+    }
+
+    @Test
+    fun `the estimate takes every text size through the given sp conversion`() {
+        // PinnedNotification passes the system's own conversion (non-linear above 1.0 on Android 14+). A conversion
+        // that makes 1.3x text come out at 1.22x linear's size yields one rung earlier: Third's sub line only.
+        val shrunk = TextFit.SpToDp { it * 1.22f }
+        val y = Duet.yieldFor(rings3, Duet.PanelKind.STRIP, shrunk)
+        assertEquals(1, y.rung)
+        assertEquals(251f, y.heightDp, 1f)
     }
 }

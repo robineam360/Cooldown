@@ -55,7 +55,7 @@ object Conditions {
      * so nothing can outlive the condition it describes (CCRM-61 (Settings Diet) removed
      * the folded-event store that could).
      *
-     * @param strips at most [MAX_STRIPS] (or [Duet.maxStrips] with a Second account),
+     * @param strips at most [MAX_STRIPS] (or [Duet.maxStrips] with more than one account shown),
      *   ordered faults (re-auth, stale) · warnings (expiry) · update last — the update
      *   strip is the least urgent, so it is the first into the overflow.
      * @param overflow how many strips did not fit; drawn as a "+ n more" line.
@@ -65,39 +65,29 @@ object Conditions {
     data class Panel(val strips: List<Condition>, val overflow: Int, val stale: Boolean)
 
     /**
-     * @param second CCRM-62 (Duet Notification): the Second account when the notification
-     *   is carrying two, else null for today's single layout. It is the one switch for
-     *   Duet mode, and both differences fall out of it rather than out of two flags that
-     *   could be set inconsistently: **every** strip gains its account prefix (with two
-     *   accounts in the header a bare "Sign-in stopped working" no longer says whose), and
-     *   the cap drops to [Duet.maxStrips]`(true)` because two header blocks leave the
-     *   panel about 120 dp, which the two Weekly rows and one one-line strip fill
-     *   (CCBG-26 (Panel Scaling)).
+     * @param shown the accounts the notification shows, in rank order (CCRM-122 (Third Account): one, two or three;
+     *   none for an empty group). With more than one — or none — **every** strip gains its account prefix (a bare
+     *   "Sign-in stopped working" no longer says whose), and the cap drops to [Duet.maxStrips]`(true)`: the header
+     *   blocks leave room for exactly one one-line strip (CCBG-26 (Panel Scaling)). Strips are not narrowed by the
+     *   group (§2c, Q15): every other signed-in account follows the shown ones, in registry order.
      */
-    fun panelFor(
-        context: Context,
-        cache: UsageCache,
-        profile: Profile,
-        second: Profile? = null,
-    ): Panel {
+    fun panelFor(context: Context, cache: UsageCache, shown: List<Profile>): Panel {
         // The panel carries the accounts the header does *not* show too (revised
         // 2026-08-18): their strips are prefixed with their names, since a bare strip
         // would otherwise read as the shown account's.
         //
-        // CCRM-6 (Multi-Account) generalised this from exactly one "other" to every other
-        // registered account. Ordering is unchanged and deliberate: the *shown* profiles'
-        // faults come first — First, then Second, then everyone else in registry order —
-        // so a shown account can never be crowded out of its own panel. The cap is finite
-        // however many accounts exist, and "+ n more" is the honest answer.
-        val shown = listOfNotNull(profile, second)
+        // Ordering is deliberate: the *shown* profiles' faults come first — First, then Second, then Third, then
+        // everyone else in registry order — so a shown account can never be crowded out of its own panel. The cap is
+        // finite however many accounts exist, and "+ n more" is the honest answer.
+        val single = shown.size == 1
         val ordered = shown + cache.registry().all().filter { it !in shown }
         // One evaluation per account per condition: these read the clock, so calling
         // them twice could in principle disagree with itself across a poll boundary.
         val faults = ordered.associateWith { reauth(cache, it) to (plan(cache, it) ?: stale(cache, it)) }
-        // In Duet mode every strip is prefixed, including the shown accounts'.
+        // Only the single layout leaves its own account's strips bare.
         fun Condition?.prefixed(owner: Profile): Condition? = when {
             this == null -> null
-            second == null && owner == profile -> this
+            single && owner == shown[0] -> this
             else -> labelled(cache.profileLabel(owner))
         }
         val all = ordered.flatMap { owner ->
@@ -106,17 +96,17 @@ object Conditions {
         } + ordered.mapNotNull { owner ->
             expiry(cache, owner).prefixed(owner)
         } + listOfNotNull(update(context, cache))
-        val cap = Duet.maxStrips(hasSecond = second != null)
+        val cap = Duet.maxStrips(hasSecond = !single)
         return Panel(
             strips = all.take(cap),
             overflow = (all.size - cap).coerceAtLeast(0),
-            // Only the shown profile's staleness dims the shown number. A Duet dims per
-            // half instead, from [isStale] — the whole notification going grey because
-            // one of two accounts is stale is what CCBG-12 (Status Icon Swap) was
-            // fighting, in reverse.
-            stale = faults.getValue(profile).second != null,
+            // Only the single layout's staleness dims its number. A Duet dims per row instead, from [isStale].
+            stale = single && faults.getValue(shown[0]).second != null,
         )
     }
+
+    /** The single layout's panel: [profile] alone. */
+    fun panelFor(context: Context, cache: UsageCache, profile: Profile): Panel = panelFor(context, cache, listOf(profile))
 
     /**
      * Whether [profile]'s reading is stale — the per-half dimming on a Duet collapsed row

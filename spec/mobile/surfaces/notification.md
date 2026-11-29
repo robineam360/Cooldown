@@ -26,9 +26,10 @@ Settings that drive this surface (Settings, "Always-on notification" section, pl
 | Setting (exact label) | Values | Effect |
 |---|---|---|
 | "Always-on usage notification" | on / off | Off removes the notification and its status-bar ring; subtitle: "Silent and ongoing, with a status-bar icon. Nothing else posts on its own except the reset pings below." |
-| "Show accounts" - "First" / "Second · optional" | Second: "None" or any account | "None" = single layout; any account = the Duet (section 2). Second cannot equal First. |
-| "Tapping a number opens" | "Cooldown" / "That service's app" | Per-half tap target (section 1.5). Helper copy when the service app is missing: "The <Provider> app isn't installed — taps open Cooldown instead." |
-| "Status-bar icon shows" | "First" / "Second" / "Whichever is higher" | Which account the one icon shows; caption "The 5h ring, or the Weekly bar where the account has no 5h or picks it, in that account's own colour." (CCBG-63 (Status Ring Wording), Robin 2026-11-02); with one account the row reads "One account, so there is nothing to choose". |
+| "Show accounts" | chips "All" · "Personal" · "Work" (the tags led by their 13 dp outlined glyph); default All | CCRM-122 (Third Account), rev C §2a: which group the notification shows, its own stored key `pinnedGroup` (all / personal / work; absent = All), never the Summary's `summaryFilter`. A group with no accounts is dimmed (38%); a tap selects nothing and shows "No Work accounts yet. Tag one in Accounts." for 3 s (bodySmall, muted); TalkBack "Work, dimmed". A stored group that empties shows chosen and dimmed over "No Work accounts, so the notification has nothing to show. Tag one in Accounts, or choose All or Personal." The block (this row, the order line and "How many") exists with two or more signed-in accounts and the switch on. |
+| The order line (read-only) | "In Summary order: <your order · most room first · resets soonest · most used> · Change" | bodySmall, muted; "Change" (accent, a 48 dp high target) opens Settings › Appearance at Summary order. The one Summary order setting (`summaryOrder`) also orders the notification; changing it (here, in Appearance, or in the All tab's sort menu) rebuilds the notification at once. |
+| "How many" | chips "1" · "2" · "3" | `pinnedCount`. Up to that many accounts from the top of the order; caption "Up to this many, from the top of the order. The third shows when the notification is expanded." Absent reads 2 where v2.0's Second is still stored and still exists, else 1 (a fresh install: 1); written only when a chip is tapped. |
+| Removed (CCRM-122, CCRM-124 (Tap to All)) | | The First / Second pickers, "Status-bar icon shows" (it always shows First) and "Tapping a number opens" (every tap opens Cooldown; the manifest `<queries>` for the three provider apps went with it). The stored `pinnedProfile` / `pinnedSecondProfile` stay, unwritten (Second is read only for "How many"'s default); `statusRingShows` and `pinnedTapTarget` are never read again. |
 | Appearance: "Usage display" | "Used" / "Left" | Flips every digit readout (section 1.4). Bars and the ring keep drawing the spend. |
 | Appearance: "Reset time" | "Countdown" / "Clock time" | Which form leads in a reset line (section 1.4). |
 | Appearance: "Show red past the pace mark" | on / off | Gates the red slice past the pace mark on bars and ring; the pace mark itself always draws. |
@@ -38,7 +39,19 @@ The sample mode (CCRM-113 (Sample Port)) never reaches the notification, the sta
 the real accounts and settings (or show nothing), and the sample's settings never redraw them (`Surfaces.refresh` refuses a
 sample cache). Only the debug synthetic series is touched: it pauses while the sample is open and resumes on Exit.
 
-## 1. The pinned notification, single account (Second = None)
+**Which accounts show (CCRM-122 (Third Account), rev C §2a′).** No picks: take the signed-in accounts in the chosen
+group, rank them exactly as the All tab ranks that filter (`SummaryRank.entry` and `SummaryRank.ordered`, the Summary's
+own code), take the first How many (`PinnedPick`). First, Second and Third are those ranks, recomputed on every build —
+a refresh, a change of group, count, order or tag, an account added or removed — and drawn in the new order in the same
+silent update (no animation, no alert, no hold-off; ties fall to your order). The group applies only while the group
+chips are shown — two or more signed-in accounts; there the filter applies first and the layout follows from what is
+left: one account shown (How many 1, or a group of one) → section 1; two → section 2's Duet with two headers; three →
+the Duet collapsed (First and Second, First's ring only) and three headers expanded; an empty group → 2.7. With one
+signed-in account the stored group is ignored (kept, never rewritten) and that account is section 1's single layout,
+so a stored Work over one Personal account shows the Personal account, and an empty group only happens where "Choose
+group" reaches visible chips.
+
+## 1. The pinned notification, one account shown
 
 ### 1.1 Delivery facts
 
@@ -210,9 +223,9 @@ Relative forms: "in 2h 10m", "in 4d 3h", "in 12m", "soon", "any moment".
 
 | Surface | Target | Rule |
 |---|---|---|
-| Anywhere on the single notification | one content intent | "Tapping a number opens": "Cooldown" opens the app on that account's page; "That service's app" launches the account's provider app (falls back to Cooldown when it is not installed) |
+| Anywhere on the single notification | one content intent | opens Cooldown on that account's page (CCRM-124 (Tap to All): "Tapping a number opens" is gone; no tap opens a provider's app) |
 | "Refresh" button | refresh broadcast | refreshes all accounts |
-| Duet halves | one target per half (section 2.5) | |
+| The Duet | section 2.5 | |
 
 ### 1.6 The bar bitmap
 
@@ -245,12 +258,13 @@ about 12.8 dp tall, so 13 dp shows it 1:1 while 10 dp and 8 dp scale it down ver
 | Collapsed Duet | violet dot after First's label | 6 dp, `#B388FF`; app-global so First only |
 | Surfaces that ignore custom views | text prefix | "Synthetic data · " |
 
-## 2. The Duet (Second set)
+## 2. The Duet (two or three accounts shown)
 
 Two accounts stacked in one collapsed block, two stacked header blocks expanded: CCRM-105 (Duet Stack), wireframe
 `design/2026-11-10-v20-feedback-wireframes.html` rev B §1, and CCRM-114 (Narrow Duet), §N1 variant C of
 `design/2026-11-11-v20-narrow-duet-and-row-glyph-wireframes.html`. Captures: `design/research/2026-11-v20-build/A2/`
-and `A6/`. Chosen by one value (Second not None); an install that never sets Second never sees any of this.
+and `A6/`. CCRM-122 (Third Account), `design/2026-11-29-beta-feedback-wireframes.html` rev C §2b/§2c: one ring
+collapsed (First's), a third header expanded. Shown whenever two or three accounts are shown (the rule above section 1).
 
 **CCRM-103 (Hybrid Notification), rev D §3 D1–D4:** each account is the Weekly (name, bar, figure) with its 5h as
 a ring; the Headline picks only the expanded sub's words, per account (1.4). Collapsed rows have no sub line; a state
@@ -259,32 +273,31 @@ CCRM-104 (Pace Line Parity), CCRM-108 (Reset Named); in the form the derived Due
 the 5h's reset line in a takeover. **The panel has no bar rows any more** — the companion rows left with the grammar
 (each 5h is its ring with its time left, each Weekly its header) — so it carries only the condition strip. An account
 with no 5h has **no collapsed ring and no slot** (CCRM-121 (No 5h Hidden), 2026-11-29 §1a: the rows close up and both
-bars take the room), and its expanded header has no ring (B1). The
-status-bar icon's "Whichever is higher" compares the gauge windows (4).
+bars take the room), and its expanded header has no ring (B1). The status-bar icon is always First's (2.6).
 
 ### 2.1 Width and height budget
 
 | Quantity | Value | Arithmetic |
 |---|---|---|
-| Collapsed chrome, left to right | First's 5h ring 36 · 6 · Second's 36 · 8 · two stacked rows · 8 · each row's figure in a fixed 42 dp slot: **136 dp of chrome** | the bars take the rest, never under 40; the floor is 176 dp of content. Both bars share one left edge and one length |
+| Collapsed chrome, left to right | First's 5h ring box 48 (the ring 36 at its left edge, 12 dp to the rows; the ring's tap target) · two stacked rows · 8 · each row's figure in a fixed 42 dp slot: **98 dp of chrome**; **50** when First has no 5h | CCRM-122 (Third Account) §2b (was 136 with two rings): the bars gain 38 dp and take the rest, never under 40; the floor is 138 dp of content (90 with no ring). Both bars share one left edge and one length. Bars by `Duet.barDp`: 122 at 360 dp (220 of content), 173 at the Fold 7 cover (271), 254 at the inner (352); 170 / 221 / 302 with no ring |
 | Collapsed content width | `Duet.contentDp(smallestWidth)`: below 600 dp the screen less **140 dp** of shade chrome; from 600 up 352 | measured on the emulator's AOSP shade: 280 dp of content at 420, 220 at 360; One UI's Fold 7 cover gave 272 at 411 |
-| Collapsed bar | the bitmap's nominal width is `Duet.barDp(Duet.contentDp(smallestWidth))` | **measured** (fold7inner AVD, AOSP): cover-like 420 dp → content 280, bar 144; inner 750 dp → content 402, bar 265; 360 dp → content 220, bar 84 |
+| Collapsed bar | the bitmap's nominal width is `Duet.barDp(Duet.contentDp(smallestWidth), firstHasRing)` | measured before CCRM-122 (fold7inner AVD, AOSP, 136 dp chrome): cover-like 420 dp → content 280, bar 144; inner 750 dp → content 402, bar 265; 360 dp → content 220, bar 84. The 98 dp chrome is not yet measured on a device |
 | Collapsed content height | 52 dp, unchanged | 1 + 24 + 2 + 24 + 1; collapsed custom views get about 48 to 64 dp depending on skin. The AOSP collapsed slot shows ≈46 dp at font 1.0, clipping the second bar; One UI gave 52, and RUNBOOK Step 3 saw no clip of the second row on the Fold 7 at 360 or 411 dp |
 | Expanded content width | collapsed content + 24 | used by the derived columns (1.4); AOSP measured + 39, One UI 8 on the Fold 7 + 24 (411 dp) and + 27 (360 dp), RUNBOOK Step 3; CCBG-91 (One UI Expanded Column) |
 | Expanded cap | about 256 dp | Android's limit on an expanded custom view |
-| Expanded header chrome | 136 dp, up to 140 dp | two header blocks of 58 dp (label 19, bar 13 + 4 margin, sub 16 + 4 margin; the 24 sp figure fits inside), 60 dp for a header with the 44 dp ring and its time line, 10 dp between them, 10 dp before the panel |
-| Expanded panel budget | about 116 dp (Fold 7 about 132) | 256 - 140 |
-| Panel pieces | one-line strip 38 dp; no bar rows | well inside the budget |
+| Expanded, two accounts (as shipped) | 2 + 60 + 10 + 60 + 10 + strip 30 + 8 + 4 = **184 of 256** with a strip; 136 without; 155 under the synthetic band | a header block is 58 dp (label 19, bar 13 + 4 margin, sub 16 + 4 margin, 2; the 24 sp figure fits inside), 60 dp with the 44 dp ring and its time line |
+| Expanded, three accounts (CCRM-122 §2c) | 2 + 60 × 3 + 6 + 6 + 8 + strip 30 + 0 + 4 = **236 of 256** with a strip; 198 without; 217 synthetic; a no-5h header is 58 (2 dp less each) | gaps 6 between headers, 8 before the panel, 0 under the strip; today's 10 / 10 / 8 would leave 254, no margin |
+| Panel pieces | one-line strip 30 dp (+ its margin); no bar rows | |
 
 ### 2.2 Anatomy, collapsed (`res/layout/notif_duet.xml`)
 
-The two 5h rings at the left, then two stacked rows, First over Second, each 24 dp: a name line, 1 dp, the 8 dp
+First's 5h ring at the left in its 48 dp box, then two stacked rows, First over Second, each 24 dp: a name line, 1 dp, the 8 dp
 Weekly bar; 2 dp between the rows, 1 dp padding top and bottom. **Collapsed text is sized in dp and capped:** figure
 18 dp, name 13.5 dp, word 12 dp (`Duet.*_CAP_DP`; the stated exception to foundations §2).
 
 | Element | Size | Colour / style | Rule |
 |---|---|---|---|
-| 5h ring | 36 dp each, First's then 6 dp then Second's, 8 dp to the rows | as 1.2 (the figure in the bore at its dp size; dashed room kept at 28 dp and up) | the figure unsigned, Vs pace by its tone; TalkBack "5-hour window, 34 percent". **A plan with no 5h has no ring and no slot** (CCRM-121 (No 5h Hidden)): Second's 6 dp gap goes when First has none, the rows' 8 dp goes when neither has one; chrome 136 → 94 (one ring) → 50 (none), the bars take the rest (`Duet.chromeDp`). TalkBack on that row: "ChatGPT, Weekly, 31 percent" (the figure carries "Weekly, …"). Until CCRM-122 (Third Account) lands, Second keeps its ring when it has a 5h |
+| 5h ring | **First's only**, 36 dp at the left edge of a 48 × 52 dp box (12 dp to the rows; the box is the ring's tap target) | as 1.2 (the figure in the bore at its dp size; dashed room kept at 28 dp and up) | CCRM-122 (Third Account) §2b: Second's ring is one expand away; while Second's 5h binds its row still says so ("Held · 3:40 PM"). The figure unsigned, Vs pace by its tone; TalkBack "5-hour window, 34 percent. Open Teams". **A First whose plan has no 5h has no ring and no box** (CCRM-121 (No 5h Hidden)): chrome 98 → 50, the bars take the rest (`Duet.chromeDp`). TalkBack on a ringless row: "ChatGPT, Weekly, 31 percent" (the figure carries "Weekly, …"). The ring's own states are First's only |
 | Provider mark | 14 dp, 4 dp gap | account accent | |
 | Name | 12 sp (capped 13.5 dp), platform Title style, no font padding, 1 line, ellipsis | platform title colour | the account label only; **no window name** collapsed |
 | Condition dot | 6 dp, 5 dp margin left, after the name | fixed red (`#B3402A` light / `#E0705A` dark) for an account fault; the First account's accent for the app-global update strip | only for conditions with no state word: the Free-plan fault, and the update strip on First (and Stale's dot at rung 5 below). The dot is a pointer to the strip in the expanded panel, not a message. The expiry warning does not raise it |
@@ -299,34 +312,50 @@ Weekly bar; 2 dp between the rows, 1 dp padding top and bottom. **Collapsed text
 2. The name ellipsizes to its 24 dp floor.
 3. The word drops its tail, "Held · 3:40 PM" → "Held", "Out · Thu" → "Out" (`Duet.keepsTail`, against the nominal
    bar). The name line's end is padded by the word's estimated width + 4% (`Duet.wordPadDp`), so the name ellipsizes
-   before the word, never under it; the tail decision counts the same padded width. At 272 dp the name keeps about
-   39 dp beside "Held · 3:40 PM" (42 in the wireframe's arithmetic, less the pad); at 250 Held drops its tail; at 226
-   both drop; at 360 dp on AOSP (220) both drop.
-4. Under **256 dp** of collapsed content (smallest width under 396 dp; a 360 dp phone's 220) a row with no figure
-   ("Sign in", "No reading", "Not started", and a Stale row with no reading) gives its "—" to the state word: the figure
-   view goes, the name line runs 50 dp further (over the 8 dp gap and the 42 dp slot) and the word sits right-aligned
-   where the figure would be; the bar's end is padded 50 dp, so it keeps its length and left edge. The rule keys on the
-   screen, so both rows behave alike; the Fold 7 cover (271 by `Duet.contentDp` at 411 dp; One UI measured 272) and wider keep the "—".
+   before the word, never under it; the tail decision counts the same padded width. Every rung keys on the bar
+   (CCRM-122 (Third Account) §2b moved each 38 dp narrower with the 98 dp chrome): a 136 dp bar leaves the name about
+   39 dp beside "Held · 3:40 PM"; on a 114 dp bar Held drops its tail; on 90 both drop. A 360 dp phone's 122 dp bar
+   (220 of content) now keeps both tails.
+4. Under a **120 dp** bar (`Duet.NARROW_BAR_DP`: under 218 dp of collapsed content with First's ring box, under 170
+   with none; it was "under 256 dp of content" with the old chrome, so a 360 dp phone's 220 no longer fires it) a row
+   with no figure ("Sign in", "No reading", "Not started", and a Stale row with no reading) gives its "—" to the state
+   word: the figure view goes, the name line runs 50 dp further (over the 8 dp gap and the 42 dp slot) and the word sits
+   right-aligned where the figure would be; the bar's end is padded 50 dp, so it keeps its length and left edge. Both
+   rows share the bar, so both behave alike.
 5. A bare word that still leaves the name under **32 dp** (or under the name's own width, if less) goes — "Held",
    "Out", "No reading", "Not started"; "Stale" leaves the 6 dp fault-red dot while the name keeps that floor beside it;
    "Sign in" never goes, the name gives. A word still carrying its tail keeps rung 2's 24 dp floor and loses its tail
    before it can go.
 
-At 220 dp and font 1.0 only rung 4 fires for the drawn states; rung 5 fires at about 200 dp and under, and at font 2.0.
-176 dp (the floor) stays one letter of name (N1-Q5 (a)).
+The addendum's cells (`DuetTest`) are re-pinned on the bar: a cell drawn at content *w* under the old chrome prints the
+same row at *w* − 38 now. Rung 5 fires on a bar of about 64 dp and under, and at font 2.0; the 40 dp floor stays one
+letter of name (N1-Q5 (a)).
 
 ### 2.3 Anatomy, expanded (`res/layout/notif_duet_expanded.xml`)
 
-Two header blocks, 2 dp padding top and 4 dp bottom, Second 10 dp under First, then the compact panel.
+Two or three header blocks (First, Second, Third by rank), 2 dp padding top and 4 dp bottom, then the compact panel.
+Two: 10 dp between headers, 10 before the panel, 8 under the strip (as shipped). Three (CCRM-122 (Third Account) §2c):
+6 / 8 / 0. The third header is the same block, expanded only; it never shows collapsed.
+
+**Large fonts: no text cap, a yield order** (§2c, Astra 4). With three headers, when the estimated height passes the
+256 dp cap, pieces yield in this order, each only when the one before was not enough: (1) Third's sub line goes; (2)
+Second's; (3) First's; (4) the gaps go to 4 / 4 / 0. The condition strip never drops and keeps its full height; every
+header keeps its ring and time line, label, bar and figure; a header that lost its sub line stands at 60 dp (the ring)
+or at its label and bar. A RemoteViews cannot be measured, so `Duet.yieldFor` estimates from constants, each text size
+through the system's own sp conversion: label line 19 s, sub line 4 + 16 s, strip 12 + 18 s, the rest fixed dp. On that
+arithmetic everything fits to about 1.21×, rung 1 to 1.27×, rung 2 to 1.41×, rung 3 to about 2.1× (254 dp at 2.0×); no
+strip, nothing yields to about 1.6×; under the synthetic band to about 1.4×. Two accounts never yield. **Required
+device check, not yet done:** One UI at its largest font size and largest display size, each alone and both together,
+three accounts with a strip, Fold 7 cover and inner.
 
 | Element | Size | Rule |
 |---|---|---|
-| 5h ring (D4) | 44 dp with the 5h's time left under it (11 dp), as the single header (1.3), 14 dp to the column; that header is 60 dp | gone for an account with no 5h (B1: "Personal's header is today's") |
+| 5h ring (D4) | 44 dp with the 5h's time left under it (11 dp), as the single header (1.3), 14 dp to the column (4 dp of it inside the ring box); that header is 60 dp | gone for an account with no 5h (B1: "Personal's header is today's"). The ring box — the wider of the ring and its time line plus 4 dp, the header's full height, at least 48 × 60 dp — is the ring's tap target (2.5) |
 | Mark | 14 dp, 4 dp gap | |
 | Label | 14 sp, max width 200 dp, ellipsis | "<Account label> · Weekly"; the name alone when its bold width at 14 sp does not fit the column less the mark's 18 dp (CCRM-114 (Narrow Duet) N1-Q7) |
 | Condition dot | 6 dp, 5 dp margin left | as before CCRM-105: any fault, and the update strip on First |
 | Bar | 13 dp high, 4 dp margin top, full width | the Weekly, drawn at 340 dp nominal |
-| Sub | 12 sp, 4 dp margin top | 1.4's words for that account (the pace line, "22h 3m ahead · resets Sun 9:32 PM", fitted to the derived Duet column of 1.4 and set at 12 sp or 10; or the 5h's reset line in a takeover), or "No reading yet". At the 186 dp cap "23h 59m ahead · Wed 12:30 PM" / "5h 45m behind · resets 8:15 AM" print in full at font 1.0. Measured column (AOSP): 194 dp at 420, 315–328 at 750, 133 at 360; at font 2.0 ≈121 (420) and 61 (360); unverified on the Fold 7 until RUNBOOK Step 3 (device pass) |
+| Sub | 12 sp, 4 dp margin top; gone whole when the large-font yield takes it (above) | 1.4's words for that account (the pace line, "22h 3m ahead · resets Sun 9:32 PM", fitted to the derived Duet column of 1.4 and set at 12 sp or 10; or the 5h's reset line in a takeover), or "No reading yet". At the 186 dp cap "23h 59m ahead · Wed 12:30 PM" / "5h 45m behind · resets 8:15 AM" print in full at font 1.0. Measured column (AOSP): 194 dp at 420, 315–328 at 750, 133 at 360; at font 2.0 ≈121 (420) and 61 (360); unverified on the Fold 7 until RUNBOOK Step 3 (device pass) |
 | Figure | **24 sp** bold (36 before CCRM-105 (Duet Stack)), tabular lining digits, "%" at 58%, 14 dp margin left | severity colour; Vs pace signed and coloured |
 | Caption | 10 sp, letter-spacing 0.08 | "LEFT" only, under the figure (no Vs pace caption since CCRM-104 D2) |
 
@@ -351,24 +380,50 @@ in the info colour. It shortens and drops by 2.2's drop order.
 | Left mode | remainder figures, no caption | remainder figures with "LEFT" captions |
 | Synthetic series on | violet dot after First's name | band over the whole view; **no strip at all** (it would cost 19 dp of a 120 dp panel); rows keep their dots |
 
-Plain-string fallback title: "<First label> 42% · <Second label> 63%"; text: the collapsed line.
+Plain-string fallback title: "<First label> 42% · <Second label> 63%" in rank order (the third is not in it); text:
+the collapsed line. The app-name accent in the shade is First's.
 
-### 2.5 Tap targets
+### 2.5 Tap targets (CCRM-124 (Tap to All), §4a)
 
-| Region | Target |
-|---|---|
-| First's ring and row (collapsed), First's header (expanded) | First account, resolved by "Tapping a number opens" against First's provider |
-| Second's ring and row, Second's header | Second account, resolved against Second's provider |
-| Anything else (row edges, the expanded panel) | First (the content intent) |
-| "Refresh" | one button, refreshes both |
+Every tap opens Cooldown. Each build posts the views and their tap targets together, every ring's PendingIntent carrying
+its own account (`PinnedTaps`, request code per rank, the account's `cooldown://account/<key>` as the Intent's data so the
+PendingIntent's identity follows the account across a reorder), so a ring opens the account drawn on it when it is tapped —
+never "First as of now".
 
-### 2.6 Status-bar ring on a Duet
+| Region | Target | Hit size |
+|---|---|---|
+| Collapsed: First's ring | First's account in Cooldown | 48 × 52 dp (the ring box) |
+| Collapsed: First's row, Second's row, edges | the All tab, **All selected for that visit** | the rest of the content |
+| Expanded: each header's ring with its time line | that account in Cooldown | at least 48 × 60 dp (58 high without the time line) |
+| Expanded: header text, bar, figure, the gaps, the strip | the All tab, All selected | the rest |
+| "Refresh" | refreshes every account | system button |
 
-One glyph for two accounts. "Status-bar icon shows" picks First, Second or "Whichever is higher"
-(higher means Second only when strictly ahead; ties keep First; a missing reading hands the glyph to the
-other account; both missing falls back to First). The glyph's colour is the account's own accent below 80,
-so the hue says whose number it is; the app-name accent in the shade follows the ring's account. Whichever
-is higher may switch during the day on purpose; the colour change is the tell.
+The All view (`MainActivity` extra `summaryAll`): the Summary opens with All in force whatever the remembered filter
+says, and `summaryFilter` is not rewritten; All stays until the user leaves the All tab or the app, and a segment tapped
+during the visit is an ordinary, remembered choice. With fewer than two signed-in accounts (no Summary) the app opens on
+the account. An account with no 5h has no ring, so its row or header opens All, one tap from its tab. TalkBack: each
+ring reads "5-hour window, 34 percent. Open Teams".
+
+### 2.6 Status-bar ring
+
+Always First's — the top of the group in the Summary order in force (Robin, 2026-11-29: "just show the first account …
+as that's how desktop apps work"). The glyph's colour is First's own accent below 80, so the hue says whose number it
+is, and the app-name accent in the shade is the same account's. Under a usage-based order (most room first, resets
+soonest, most used) First can change during the day; the colour change is the tell — no sound, heads-up or badge. Under
+"most used" a spent week ranks first, so the grey ring stays until it resets.
+
+### 2.7 A group with no accounts (CCRM-122 (Third Account), §2a″)
+
+The chosen group (Personal or Work) has no signed-in account left, with two or more signed-in accounts (with one, the
+group is ignored: section 1). The notification stays (it is the foreground
+service's) and is the message, collapsed and expanded alike: one 52 dp block (`notif_group_empty.xml`), the tag's glyph
+18 dp (muted), 10 dp, "No Work accounts" (13 sp semibold). Expanded, the fault strips follow under it (the strips are
+not narrowed by the group). The body keeps the multi-account target (the All tab); a labelled **"Choose group"** action
+beside "Refresh" opens Settings › Alerts (the Always-on notification card, where the Work chip shows chosen and dimmed
+over its line). Status-bar icon: the hairline ring with no band, uncoloured; no app-name accent. Plain strings: the
+title "No Work accounts", no text. The stored group is kept, so the notification returns by itself once the group has
+an account again. (The page's sub line "Tap to choose what shows" is not drawn: the body tap no longer opens the
+setting, the action does.)
 
 ## 3. The expanded panel (native rows, CCBG-26 (Panel Scaling))
 
@@ -425,8 +480,7 @@ account (`spec/mobile/fixtures/status-icon/`), drawn by `UsageIcon.drawGlyph` in
 The choice is per account, in its ⋮ › Headline… sheet, group "Status-bar icon" between Headline and Model limits:
 "5h ring" · "Weekly bar", each with its 16 dp glyph; caption "Either turns to a red cross while you are out.", or
 for a plan with no 5h the group greyed at 45% on "Weekly bar" with "This plan has no 5-hour window, so the status
-bar always shows the Weekly bar." In a Duet the icon belongs to the account "Status-bar icon shows" picks;
-"Whichever is higher" compares each account's drawn window (the 5h for the ring, the Weekly for the bar).
+bar always shows the Weekly bar." With more than one account shown the icon is always First's (2.6).
 
 ### 4.1 Real size
 
@@ -485,13 +539,13 @@ icon. Rules of when each is true are in BEHAVIOR-MOBILE.md section 3; this secti
 | Update available (GitHub build only; the Play build never has one) | accent | "Update available — v1.10" | same | "You have v1.9. Tap to open the app; nothing installs by itself." |
 
 Order and cap: faults first (per account: sign-in, then plan-or-stale), then expiry warnings, then update
-last (first into the overflow). Shown accounts go first (First, Second, then every other account in
+last (first into the overflow). Shown accounts go first (First, Second, Third, then every other account in
 registry order), so a shown account is never crowded out of its own panel. Cap 3 single, 1 Duet; the
 remainder becomes the overflow line (single) or the "+N more" tail (Duet).
 
 Account prefix: in the single layout the shown account's strips are bare and every other account's strip
 is prefixed "<Label>: " (for example "Product: Sign-in stopped working"). **With a Duet every strip is
-prefixed**, including the shown accounts'.
+prefixed**, including the shown accounts', and so is every strip under the empty-group message (2.7).
 
 Where a strip appears: always in the expanded panel; the collapsed single row gives its sub line to the
 highest-priority strip as "●  <short>" with the dot in the strip's hue (the reset line stays in the
@@ -547,6 +601,7 @@ pin on) are in [BEHAVIOR-MOBILE.md](../BEHAVIOR-MOBILE.md) section 2. Layout and
 | The 5h ring, figures, end mark (CCRM-103 (Hybrid Notification)) | `ui/ShapeGrammar.kt` (`GrammarRing`, `Grammar`), `notify/LeadLines.kt`, `notify/Duet.kt` | design/2026-11-02-shape-grammar.html rev D §3, §7, §7b (frozen 2026-11-02) |
 | Pinned notification, both layouts | `notify/PinnedNotification.kt`, `res/layout/notif_big_number.xml`, `notif_big_number_expanded.xml`, `notif_duet.xml`, `notif_duet_expanded.xml`, `notif_panel_single.xml`, `notif_panel_duet.xml`, `notif_synthetic_wrap.xml`, drawables `notif_condition_dot`, `notif_strip_bg`, `notif_synth_dot`, `notif_synthetic_band` | design/settings-diet-wireframe.html (CCRM-62 (Duet Notification)), design/2026-09-26-v18-gate-fixes.html, design/duet-panel-fit-wireframe.html (CCBG-26 (Panel Scaling)) |
 | Duet maths | `notify/Duet.kt`, `notify/TextFit.kt` | design/2026-11-10-v20-feedback-wireframes.html rev B §1 (CCRM-105 (Duet Stack)), design/2026-11-11-v20-narrow-duet-and-row-glyph-wireframes.html §N1 variant C (CCRM-114 (Narrow Duet)) |
+| Which accounts, taps, the empty group (CCRM-122 (Third Account), CCRM-124 (Tap to All)) | `data/PinnedPick.kt`, `data/SummaryRank.kt` (`entry`, `ordered`), `notify/PinnedTaps.kt`, `notify/Duet.kt` (`yieldFor`), `res/layout/notif_group_empty.xml`, `notif_group_empty_expanded.xml`, `MainActivity` (`summaryAll`, `settings` extras) | design/2026-11-29-beta-feedback-wireframes.html rev C §2a, §2a′, §2a″, §2b, §2c, §4a (approved 2026-11-29), with ROADMAP's "Decisions for the build" (the empty group's "Choose group" action; "Tapping a number opens" removed) |
 | Conditions | `notify/Conditions.kt`, `channel/UpdateChannel.kt`, `github/.../Channel.kt` | design/notification-one-surface-wireframe.html, design/fold-all-alerts-wireframe.html |
 | Bars | `ui/BarRenderer.kt`, `ui/BarGeometry.kt`, `ui/Palette.kt` | design/bar-pace-marks-wireframe.html (CCRM-43 (Bar Pace Marks)) |
 | Ring glyph | `ui/RingRenderer.kt`, `ui/RingGeometry.kt`, `ui/UsageIcon.kt` | design/rails-gauge-wireframe.html (CCRM-51 (Rails Gauge)), design/status-bar-glyph-legibility-wireframe.html (CCRM-49 (Glyph Legibility)), design/spent-ring-wireframe.html |

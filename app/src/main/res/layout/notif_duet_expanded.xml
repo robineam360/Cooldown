@@ -23,6 +23,13 @@
     and the panel's companion rows are gone — the 5h has its ring, the Weekly is the
     header — so the panel carries only the condition strip, well inside its budget.
 
+    CCRM-122 (Third Account), design/2026-11-29-beta-feedback-wireframes.html §2c (rev C): a third
+    header block for the third account (How many 3); with three, code sets the gaps to 6 / 8 / 0
+    (between headers, before the panel, under the strip) and, at large font scales, the yield
+    order of Duet.yieldFor. Two accounts keep 10 / 10 / 8. CCRM-124 (Tap to All) §4a: each ring
+    box (the wider of the 44 dp ring and its time line, plus 4 dp of its 14 dp gap, the header's
+    full height: at least 48 x 60 dp) opens its account; everything else opens the All tab.
+
     CCRM-105 (Duet Stack), design/2026-11-10-v20-feedback-wireframes.html §1: the headers stay
     as shipped, the figure drops 36 → 24 sp (sign kept), which widens the pace line's column
     from 159 to about 186 dp (TextFit.DUET_EXPANDED_COLUMN_DP).
@@ -43,8 +50,7 @@
     android:paddingTop="2dp"
     android:paddingBottom="4dp">
 
-    <!-- First. The same click target id the collapsed row uses, so one line of
-         wiring serves both views (CCRM-2 (Notification Tap Target), per half). -->
+    <!-- First. The same ids the collapsed row uses, so one wiring serves both views. -->
     <LinearLayout
         android:id="@+id/duet_half_first"
         android:layout_width="match_parent"
@@ -58,10 +64,12 @@
         <LinearLayout
             android:id="@+id/duet_ring_box_first"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="14dp"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingEnd="4dp"
+            android:layout_marginEnd="10dp"
             android:orientation="vertical"
-            android:gravity="center_horizontal"
+            android:gravity="center"
             android:visibility="gone">
 
             <FrameLayout
@@ -215,10 +223,12 @@
         <LinearLayout
             android:id="@+id/duet_ring_box_second"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="14dp"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingEnd="4dp"
+            android:layout_marginEnd="10dp"
             android:orientation="vertical"
-            android:gravity="center_horizontal"
+            android:gravity="center"
             android:visibility="gone">
 
             <FrameLayout
@@ -337,6 +347,155 @@
 
             <TextView
                 android:id="@+id/duet_caption_second"
+                style="@android:style/TextAppearance.Material.Notification.Info"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="10sp"
+                android:letterSpacing="0.08"
+                android:text="LEFT"
+                android:visibility="gone"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- CCRM-122 (Third Account): Third, under Second — code sets the gap (6 dp with three, 4 at
+         the yield's last rung); gone with two accounts. Expanded only. -->
+    <LinearLayout
+        android:id="@+id/duet_half_third"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:id="@+id/duet_ring_box_third"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingEnd="4dp"
+            android:layout_marginEnd="10dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp">
+
+                <ImageView
+                    android:id="@+id/duet_ring_third"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/duet_ring_fig_third"
+                    style="@android:style/TextAppearance.Material.Notification.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum,lnum"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/duet_ring_time_third"
+                style="@android:style/TextAppearance.Material.Notification.Info"
+                android:layout_width="wrap_content"
+                android:layout_height="13dp"
+                android:layout_marginTop="3dp"
+                android:textSize="11sp"
+                android:fontFeatureSettings="tnum,lnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:id="@+id/duet_mark_third"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="4dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/duet_label_third"
+                    style="@android:style/TextAppearance.Material.Notification.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxWidth="200dp"
+                    android:textSize="14sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <ImageView
+                    android:id="@+id/duet_dot_third"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginStart="5dp"
+                    android:src="@drawable/notif_condition_dot"
+                    android:visibility="gone"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/duet_bar_third"
+                android:layout_width="match_parent"
+                android:layout_height="13dp"
+                android:layout_marginTop="4dp"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/duet_sub_third"
+                style="@android:style/TextAppearance.Material.Notification.Info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <TextView
+                android:id="@+id/duet_pct_third"
+                style="@android:style/TextAppearance.Material.Notification.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.02"
+                android:fontFeatureSettings="tnum,lnum"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/duet_caption_third"
                 style="@android:style/TextAppearance.Material.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

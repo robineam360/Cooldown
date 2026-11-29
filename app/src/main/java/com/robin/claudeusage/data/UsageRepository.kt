@@ -239,6 +239,9 @@ class UsageRepository private constructor(
     fun setProfileTag(profile: Profile, tag: AccountTag) {
         registry.setTag(profile.key, tag)
         settleSummaryFilter()
+        // CCRM-122 (Third Account): the notification shows a group, so a tag change rebuilds it (a sample cache is
+        // refused by the seam).
+        com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
     }
 
     /**
@@ -298,12 +301,8 @@ class UsageRepository private constructor(
         if (!registry.remove(profile.key)) return false
         settleSummaryFilter()
 
-        val replacement = registry.first()
-        if (cache.pinnedProfile() == profile) cache.setPinnedProfile(replacement)
-        // CCRM-62 (Duet Notification): the optional Second pin repoints to
-        // nothing rather than a stale key — unlike First, there's no
-        // replacement to fall back to, since None is always a valid choice.
-        if (cache.pinnedSecondProfile() == profile) cache.setPinnedSecondProfile(null)
+        // CCRM-122 (Third Account): no picked account to repoint — the notification ranks what is left on its next
+        // build (the redraw below), and the retired First / Second keys are never written again.
 
         AppLog.log(
             context, AppLog.Level.INFO, "account", profile,

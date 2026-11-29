@@ -25,6 +25,20 @@ object SummaryRank {
 
     data class Ranked(val entry: Entry, val group: Group)
 
+    /**
+     * One account's [Entry] from its reading — the All tab's own construction, shared with the always-on notification
+     * (CCRM-122 (Third Account), wireframe 2026-11-29 §2a′) so the two rank the same accounts the same way. [history] is
+     * the account's history points (they decide whether its 5h binds); [nowMs] is the moment the times are taken from.
+     */
+    fun entry(key: String, data: UsageData?, history: List<HistoryPoint>, nowMs: Long): Entry = Entry(
+        key = key,
+        usedPct = data?.weekly?.percent,
+        elapsedPct = com.robin.claudeusage.ui.elapsedPercent(data?.weekly, Projection.WEEKLY_MS),
+        msUntilReset = data?.weekly?.resetsAt?.toEpochMilli()?.minus(nowMs),
+        sessionBinding = AccountRead.sessionBinding(data, AccountRead.sessionHitsLimitAtMs(data, history)),
+        sessionMsUntilReset = data?.session?.resetsAt?.toEpochMilli()?.minus(nowMs),
+    )
+
     /** [entries] in tab order; the result is display order. */
     fun rank(entries: List<Entry>): List<Ranked> {
         val read = entries.filter { it.usedPct != null }

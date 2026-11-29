@@ -135,6 +135,7 @@ import com.robin.claudeusage.data.CardId
 import com.robin.claudeusage.data.AccountRead
 import com.robin.claudeusage.data.Headline
 import com.robin.claudeusage.data.SummaryRank
+import com.robin.claudeusage.notify.PinnedTaps
 import com.robin.claudeusage.data.WeeklyFirstNotice
 import com.robin.claudeusage.ui.PaceText
 import com.robin.claudeusage.ui.ChartOrientation
@@ -151,7 +152,11 @@ class MainActivity : ComponentActivity() {
         // CCRM-24 (Share Card): the last share's snapshot never outlives the process.
         ShareCard.Files.clear(this)
         val startProfile =
-            ProfileRegistry(this).resolve(intent?.getStringExtra("profile") ?: LastAccount.get(this))
+            ProfileRegistry(this).resolve(intent?.getStringExtra(PinnedTaps.EXTRA_PROFILE) ?: LastAccount.get(this))
+        // CCRM-124 (Tap to All): a multi-account notification tap opens the All tab with All selected for that visit;
+        // the empty group's "Choose group" opens Settings › Alerts (CCRM-122 (Third Account)).
+        val summaryAll = intent?.getBooleanExtra(PinnedTaps.EXTRA_SUMMARY_ALL, false) == true
+        val openAlwaysOn = intent?.getStringExtra(PinnedTaps.EXTRA_SETTINGS) == PinnedTaps.SETTINGS_ALWAYS_ON
         // CCRM-33 (App Shortcuts): the "Refresh now" shortcut opens the app with
         // this extra — a manual poll of every signed-in account, the same path
         // the pinned notification's Refresh action takes.
@@ -165,12 +170,14 @@ class MainActivity : ComponentActivity() {
         // it re-measures on a fold/unfold without the activity being torn down.
         // CCRM-98 (Summary Tab): a launch that names an account (a notification or a
         // shortcut) opens that account; only a plain launch may open on the All tab.
-        val explicitProfile = intent?.getStringExtra("profile") != null
+        val explicitProfile = intent?.getStringExtra(PinnedTaps.EXTRA_PROFILE) != null
         // CCRM-113 (Sample Port): a real surface (the notification, a widget, a shortcut, a reset ping) never opens
         // made-up numbers — a launch that names an account, or asks for a refresh, leaves the sample first.
         // Only on a fresh launch: a recreation (dark mode, font scale, locale) keeps the sample, and keeps its intent.
-        if (savedInstanceState == null && (explicitProfile || intent?.getBooleanExtra("refresh", false) == true)) SampleMode.exit()
-        setContent { ProvideWidthClass { App(startProfile, explicitProfile) } }
+        if (savedInstanceState == null &&
+            (explicitProfile || summaryAll || openAlwaysOn || intent?.getBooleanExtra("refresh", false) == true)
+        ) SampleMode.exit()
+        setContent { ProvideWidthClass { App(startProfile, explicitProfile, summaryAll, openAlwaysOn) } }
     }
 }
 
@@ -197,7 +204,7 @@ internal object LastAccount {
  * (isolation rule C1-3). Anything the tree opens binds to the repository it was composed with, never to the flag.
  */
 @Composable
-private fun App(startProfile: Profile, explicitProfile: Boolean) {
+private fun App(startProfile: Profile, explicitProfile: Boolean, summaryAll: Boolean = false, openAlwaysOn: Boolean = false) {
     val context = LocalContext.current
     // CCBG-46 (Keystore Wedge): the one repository allowed to reset an unreadable
     // credential store — opening the app is the only path that may sign accounts out.
@@ -228,6 +235,7 @@ private fun App(startProfile: Profile, explicitProfile: Boolean) {
     key(sampleRepo != null) {
         AppBody(
             repo = repo, realRepo = realRepo, startProfile = start, explicitProfile = explicitProfile,
+            summaryAll = summaryAll, openAlwaysOn = openAlwaysOn,
             sample = sampleRepo != null, resumeKey = resumeKey,
             onEnterSample = { from -> SampleMode.enter(context, from) },
             onExitSample = { resumeKey = SampleMode.exit() },
@@ -246,10 +254,25 @@ private fun AppBody(
     resumeKey: String?,
     onEnterSample: (String?) -> Unit,
     onExitSample: () -> Unit,
+    summaryAll: Boolean = false,
+    openAlwaysOn: Boolean = false,
 ) {
     val context = LocalContext.current
     val cache = remember { repo.cacheSettings() }
-    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
+    var screen by rememberSaveable { mutableStateOf(if (openAlwaysOn) Screen.SETTINGS else Screen.MAIN) }
+    // CCRM-122 (Third Account): Settings opens on Alerts when the notification's "Choose group" asked for it.
+    val settingsTab = if (openAlwaysOn) 1 else 0
+    // CCRM-124 (Tap to All): All is in force on the All tab for this visit — until the user leaves the All tab or the
+    // app, or taps a segment. The remembered Summary filter is never rewritten by it.
+    var allVisit by rememberSaveable { mutableStateOf(summaryAll) }
+    val lifecycle = (context as? androidx.activity.ComponentActivity)?.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) allVisit = false
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
     // Deliberately not persisted: the debug easter egg re-locks on every launch.
     var debugUnlocked by remember { mutableStateOf(false) }
     var themeName by remember { mutableStateOf(cache.themeColorName()) }
@@ -265,6 +288,8 @@ private fun AppBody(
             // The sample has three accounts and opens on the All tab; Exit returns to the tab the user was on.
             sample -> true
             resumeKey != null -> resumeKey == ALL_KEY
+            // CCRM-124: the notification's All target; with no Summary (under two accounts) the first account opens.
+            summaryAll -> SummaryRank.tabShown(repo.configuredProfiles().size)
             else -> !explicitProfile && SummaryRank.opensOnSummary(repo.configuredProfiles().size, cache.openOnSummary())
         }
     }
@@ -354,9 +379,9 @@ private fun AppBody(
     val canShare = remember(selectedProfile, tick) { repo.snapshot(selectedProfile).data != null } && !onSummary
     // CCRM-112 (Summary Snapshot): the All tab's ⋮ returns with "Share snapshot", hidden when no account the filter
     // shows has a reading. Read at the tick, like the rest of the Summary.
-    val canShareSummary = onSummary && remember(tick, cache.summaryFilterStored()) {
+    val canShareSummary = onSummary && remember(tick, cache.summaryFilterStored(), allVisit) {
         val configured = repo.configuredProfiles()
-        val filter = cache.summaryFilter(configured)
+        val filter = if (allVisit) com.robin.claudeusage.data.SummaryFilter.ALL else cache.summaryFilter(configured)
         configured.any { filter.matches(cache.tag(it)) && repo.snapshot(it).data != null }
     }
 
@@ -517,10 +542,12 @@ private fun AppBody(
                                                     layoutMenuOpen = false
                                                     val profile = selectedProfile
                                                     val summary = onSummary
+                                                    val visit = allVisit
                                                     scope.launch {
                                                         shareCard = withContext(Dispatchers.Default) {
                                                             if (summary) renderSummaryCard(
                                                                 context, repo, cache, dark, usageMode, use24h, showOverPace,
+                                                                allVisit = visit,
                                                             ) else renderShareCard(
                                                                 context, repo, cache, profile, dark,
                                                                 usageMode == PaceText.Mode.LEFT, showOverPace,
@@ -565,7 +592,13 @@ private fun AppBody(
                                 if (!sample) LastAccount.set(context, it.key)
                             },
                             startOnSummary = startOnSummary,
-                            onSummaryChange = { onSummary = it },
+                            onSummaryChange = {
+                                onSummary = it
+                                // Leaving the All tab ends the notification's one-time All view.
+                                if (!it) allVisit = false
+                            },
+                            allVisit = allVisit,
+                            onVisitChoice = { allVisit = false },
                             onLayoutChanged = { layoutTick++ },
                         )
                     // CCRM-61 (Settings Diet): its own branch, not the shared
@@ -602,6 +635,7 @@ private fun AppBody(
                             sample = sample,
                             onEnterSample = enterSample,
                             onExitSample = onExitSample,
+                            initialTab = settingsTab,
                             modifier = Modifier.padding(innerPadding),
                         )
                     else -> ContentColumn(
@@ -671,6 +705,9 @@ private fun ProfileTabs(
     sample: Boolean = false,
     onEnterSample: () -> Unit = {},
     onExitSample: () -> Unit = {},
+    /** CCRM-124 (Tap to All): the Summary shows All for this visit. */
+    allVisit: Boolean = false,
+    onVisitChoice: () -> Unit = {},
 ) {
     // CCRM-6 (Multi-Account): only accounts with a token get a tab. Someone with one
     // account sees no strip at all and gains its ~48 dp; a new account appears the moment
@@ -857,6 +894,8 @@ private fun ProfileTabs(
                     SummaryScreen(
                         repo, profiles, mode, use24h, showOverPace, tick,
                         onOpen = { p -> pages.indexOf(p).takeIf { it >= 0 }?.let { goTo(it) } },
+                        allVisit = allVisit,
+                        onVisitChoice = onVisitChoice,
                     )
                 } else {
                     // A new store state is a new answer to "has this account a token".
@@ -1241,10 +1280,12 @@ private fun renderSummaryCard(
     mode: PaceText.Mode,
     use24h: Boolean,
     showOverPace: Boolean,
+    /** CCRM-124 (Tap to All): the notification's one-time All view is on screen, so the snapshot shows All. */
+    allVisit: Boolean = false,
 ): Bitmap? {
     ShareCard.Files.clear(context)
     val configured = repo.configuredProfiles()
-    val filter = cache.summaryFilter(configured)
+    val filter = if (allVisit) com.robin.claudeusage.data.SummaryFilter.ALL else cache.summaryFilter(configured)
     val shown = configured.filter { filter.matches(cache.tag(it)) }
     val histories = shown.associateWith { repo.history().points(it) }
     val rows = summaryRows(repo, shown, histories)

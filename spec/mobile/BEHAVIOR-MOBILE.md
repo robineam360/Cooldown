@@ -206,10 +206,14 @@ readers say "5-hour window, 34 percent").
   `weeklyBar`, set in the account's ⋮ › Headline… sheet. With the ring: the 5h ring; a full 5h (truncated
   100) is a red cross alone until it resets; a spent week (core §6.1) greys the ring, outranking the
   cross. With the Weekly bar, or on a plan with no 5h whatever is stored: the Weekly as a small bar with its
-  pace tick; a full Weekly, or a full 5h on a plan that has one, is the red cross. In a Duet the icon
-  belongs to the account the "Status-bar icon shows" setting picks, and that account's choice draws it;
-  "Whichever is higher" compares the window each account's glyph stands for (the 5h for the ring, the Weekly
-  for the bar or a plan with no 5h).
+  pace tick; a full Weekly, or a full 5h on a plan that has one, is the red cross. **Since CCRM-122 (Third
+  Account), 2026-11-29** there are no First / Second picks and no "Status-bar icon shows" setting: the
+  notification shows the chosen group's accounts (All · Personal · Work; the group filter applies first, so a
+  group with none is the "No Work accounts" message even over a single account) in the Summary order in force,
+  up to How many (1 · 2 · 3); the icon is always #1's (First's), and that account's choice draws it. Every tap
+  on the notification opens Cooldown (CCRM-124 (Tap to All); "Tapping a number opens" is gone): one account
+  shown opens that account, two or three open the All tab with All selected for that visit only, and each 5h
+  ring opens its own account. Layouts and targets: [surfaces/notification.md](surfaces/notification.md).
   Cases in [`fixtures/status-icon/cases.json`](fixtures/status-icon/cases.json). An absent or unknown value
   reads as `ring`; v1.9 does not read the key.
 
