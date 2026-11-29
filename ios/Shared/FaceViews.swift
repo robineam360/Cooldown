@@ -16,6 +16,8 @@ struct FaceEntry: TimelineEntry {
     let faces: [Face]
     let key: String?
     var window: WindowChoice = .fiveHour
+    /// CCRM-123 (Widget Group Filter): the Overview's Accounts choice; every other widget is All.
+    var group: SummaryFilter = .all
     var face: Face? { faces.first { $0.account.key == key } ?? faces.first }
 }
 
@@ -107,13 +109,100 @@ struct NoAccountView: View {
 /// Every widget's frame: the card colour, the palette, and the tap target.
 struct WidgetFrame<Content: View>: View {
     let key: String?
+    /// A tap target other than the account's (CCRM-123: the empty group face opens Settings › Accounts).
+    var url: URL? = nil
+    /// CCRM-123 (Widget Group Filter): a filtered Overview's group glyph, drawn in the background so it sits in the
+    /// system margin whatever its size on this device.
+    var mark: AccountTag? = nil
     @ViewBuilder var content: Content
     @Environment(\.colorScheme) private var scheme
     var body: some View {
+        let palette = Palette.current(scheme)
         content
-            .environment(\.palette, Palette.current(scheme))
-            .containerBackground(Palette.current(scheme).card, for: .widget)
-            .widgetURL(key.map(DeepLink.account))
+            .environment(\.palette, palette)
+            .containerBackground(for: .widget) {
+                ZStack(alignment: .topLeading) {
+                    palette.card
+                    if let mark { GroupMark(tag: mark, colour: palette.sub) }
+                }
+            }
+            .widgetURL(url ?? key.map(DeepLink.account))
+    }
+}
+
+// MARK: - CCRM-123 (Widget Group Filter)
+
+/// Wireframe `design/2026-11-29-beta-feedback-wireframes.html` §3c: which accounts an Overview shows for its group. The
+/// filter narrows the accounts (your order kept) before the grid plan; a group no account carries is the empty face —
+/// never a fall back to All (Q8); with no accounts at all it is the no-accounts face, as before.
+enum OverviewGroup {
+    enum Content: Equatable {
+        case noAccounts
+        case groupEmpty(AccountTag)
+        case faces([Face])
+    }
+
+    static func content(_ faces: [Face], group: SummaryFilter) -> Content {
+        guard !faces.isEmpty else { return .noAccounts }
+        guard let tag = group.tag else { return .faces(faces) }
+        let shown = faces.filter { $0.account.accountTag == tag }
+        return shown.isEmpty ? .groupEmpty(tag) : .faces(shown)
+    }
+
+    /// The corner glyph (Q9): only on a filtered face that shows accounts — never on All, never on the empty face (which
+    /// carries the glyph large in its message).
+    static func mark(_ faces: [Face], group: SummaryFilter) -> AccountTag? {
+        guard case .faces = content(faces, group: group) else { return nil }
+        return group.tag
+    }
+
+    /// The tap target the frame sets: the empty group opens Settings › Accounts; otherwise each card's own Link.
+    static func url(_ faces: [Face], group: SummaryFilter) -> URL? {
+        guard case .groupEmpty = content(faces, group: group) else { return nil }
+        return DeepLink.settingsAccounts
+    }
+
+    /// SF Symbols `person` / `briefcase`, the tag glyph CCRM-110 (Account Tags) uses in the app.
+    static func symbol(_ tag: AccountTag) -> String {
+        switch tag {
+        case .personal: "person"
+        case .work: "briefcase"
+        }
+    }
+
+    /// The glyph's centre, from the widget's top and leading edges (§3c: 11 pt).
+    static let markInset: CGFloat = 11
+    static let markSize: CGFloat = 10
+}
+
+/// §3c: the tag glyph, 10 pt in `sub`, centred 11 pt from the widget's top and leading edges. Hidden from VoiceOver; the
+/// face says "Work accounts".
+struct GroupMark: View {
+    let tag: AccountTag
+    let colour: Color
+    var body: some View {
+        Image(systemName: OverviewGroup.symbol(tag)).font(.system(size: OverviewGroup.markSize))
+            .foregroundStyle(colour)
+            .frame(width: OverviewGroup.markInset * 2, height: OverviewGroup.markInset * 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// §3c: a group with no accounts — the glyph 22 pt over "No Work accounts" (13 pt semibold) and "Tag one in Cooldown"
+/// (13 pt, `sub`), centred, as the no-accounts face. The frame's tap opens Settings › Accounts.
+struct GroupEmptyView: View {
+    let tag: AccountTag
+    @Environment(\.palette) private var p
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: OverviewGroup.symbol(tag)).font(.system(size: 22)).foregroundStyle(p.sub)
+                .accessibilityHidden(true)
+            Text("No \(tag.label) accounts").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.txt)
+            Text("Tag one in Cooldown").font(.system(size: 13)).foregroundStyle(p.sub)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -634,13 +723,33 @@ struct OverviewFace: View {
     @Environment(\.palette) private var p
 
     var body: some View {
-        let faces = entry.faces
-        if faces.isEmpty {
+        // CCRM-123 (Widget Group Filter): the group narrows the accounts first; the grid plan runs on what is left.
+        switch OverviewGroup.content(entry.faces, group: entry.group) {
+        case .noAccounts:
             NoAccountView()
-        } else if family == .systemMedium, faces.count == 1 {
-            StripFace(entry: entry)
-        } else {
-            GeometryReader { geo in grid(faces, geo.size) }
+        case .groupEmpty(let tag):
+            GroupEmptyView(tag: tag)
+        case .faces(let faces):
+            Group {
+                if family == .systemMedium, faces.count == 1 {
+                    StripFace(entry: FaceEntry(date: entry.date, faces: faces, key: nil))
+                } else {
+                    GeometryReader { geo in grid(faces, geo.size) }
+                }
+            }
+            .modifier(GroupLabel(tag: entry.group.tag))
+        }
+    }
+
+    /// VoiceOver opens a filtered face with "Work accounts"; All is read as before.
+    private struct GroupLabel: ViewModifier {
+        let tag: AccountTag?
+        func body(content: Content) -> some View {
+            if let tag {
+                content.accessibilityElement(children: .contain).accessibilityLabel("\(tag.label) accounts")
+            } else {
+                content
+            }
         }
     }
 

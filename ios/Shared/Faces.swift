@@ -425,6 +425,49 @@ struct AccountWindowWidgetIntent: WidgetConfigurationIntent {
     init() {}
 }
 
+/// CCRM-123 (Widget Group Filter), wireframe `design/2026-11-29-beta-feedback-wireframes.html` §3c: the Overview's one
+/// parameter, Accounts — All (default) · Personal · Work, the CCRM-110 (Account Tags) groups. An entity rather than an
+/// enum so a group no account carries can say "No accounts yet" (iOS's option list cannot dim a row); it can still be
+/// chosen, and gives the empty face.
+struct AccountGroupEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Accounts"
+    static let defaultQuery = AccountGroupQuery()
+    /// The `SummaryFilter` raw value: `all` / `personal` / `work`.
+    let id: String
+    var empty = false
+    var filter: SummaryFilter { SummaryFilter(remembered: id) }
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(filter.label)", subtitle: empty ? "No accounts yet" : nil,
+                              image: filter.tag.map { .init(systemName: OverviewGroup.symbol($0)) })
+    }
+
+    /// The three options, each group marked empty when no account carries its tag (All never is).
+    static func options(tags: [AccountTag]) -> [AccountGroupEntity] {
+        SummaryFilter.allCases.map { AccountGroupEntity(id: $0.rawValue, empty: $0.tag.map { !tags.contains($0) } ?? false) }
+    }
+}
+
+struct AccountGroupQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [AccountGroupEntity] {
+        try await suggestedEntities().filter { identifiers.contains($0.id) }
+    }
+    func suggestedEntities() async throws -> [AccountGroupEntity] {
+        AccountGroupEntity.options(tags: AccountsStore(storage: Shared.storage).load().map(\.accountTag))
+    }
+    func defaultResult() async -> AccountGroupEntity? { AccountGroupEntity(id: SummaryFilter.all.rawValue) }
+}
+
+struct OverviewWidgetIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Overview"
+    static let description = IntentDescription("Every account's Weekly and 5h — or only your Personal or Work ones.")
+    /// nil — an Overview placed while it was a static widget, which stored nothing — reads as All, so it is unchanged.
+    @Parameter(title: "Accounts") var group: AccountGroupEntity?
+    init() {}
+
+    var filter: SummaryFilter { group?.filter ?? .all }
+}
+
 /// Seeds a new widget's window from the default account's Headline (spec mobile §5, "a new widget's window choice").
 struct HeadlineWindowOptions: DynamicOptionsProvider {
     func results() async throws -> [WindowChoice] { [.weekly, .fiveHour] }
@@ -452,10 +495,14 @@ enum DeepLink {
     enum Route: Equatable {
         case account(String)
         case summary
+        /// CCRM-123 (Widget Group Filter): an Overview whose group has no accounts opens Settings, whose first section
+        /// is Accounts.
+        case settingsAccounts
     }
 
     static func account(_ key: String) -> URL { URL(string: "cooldown://account/\(key)")! }
     static let summary = URL(string: "cooldown://summary")!
+    static let settingsAccounts = URL(string: "cooldown://settings/accounts")!
 
     static func key(from url: URL) -> String? {
         guard case .account(let key) = route(from: url) else { return nil }
@@ -467,6 +514,7 @@ enum DeepLink {
         switch url.host {
         case "account": return url.pathComponents.dropFirst().first.map(Route.account)
         case "summary": return .summary
+        case "settings": return .settingsAccounts
         default: return nil
         }
     }

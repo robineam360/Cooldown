@@ -454,7 +454,7 @@ surfaces read, so they keep the real accounts and settings (BEHAVIOR-MOBILE §7)
 | Status | `fresh`; `aging` (older than 30 min: "as of" appears); `stale` (older than 6 h: dimmed numbers, orange "as of"); `signIn` (dimmed); `plan` (no usage); `noData` | `ios/Shared/Faces.swift:9,63,85` |
 | Window reset | A window whose reset has passed reads **0%** (its old figure belongs to the closed window) until the next fetch | `Faces.swift` (`build`) |
 | Weekly-only plan | Weekly moves into the main slot of every 5h-led surface ("Weekly" where "5h" would be), so nothing says "no 5h" | `Faces.swift:46` (`leading`) |
-| Account tap | Every widget opens the app on its account (`cooldown://account/<key>`); Overview cards each link to their own account | `Faces.swift` (`DeepLink`) |
+| Account tap | Every widget opens the app on its account (`cooldown://account/<key>`); Overview cards each link to their own account; an Overview whose group is empty opens Settings (`cooldown://settings/accounts`, CCRM-123 (Widget Group Filter)) | `Faces.swift` (`DeepLink`) |
 | Empty | No accounts: two provider marks (22 pt) over "Add an account in Cooldown", 13 pt, centred | `FaceViews.swift:80` |
 
 ### Footnote (the bottom line every face uses), in priority order
@@ -559,10 +559,29 @@ PM · in 1h 35m"); no reset: the footnote.
 
 ## 2.4 Overview (Medium, Large, Extra Large)
 
-Picker name "Overview" (static, no configuration). Description "Every account's 5h and Weekly — with the trend chart where
-there's room." Every account is a card; the card is drawn in one of five **tiers** chosen by the room it gets. Approved:
-`2026-10-24-ios-widgets.html` §2–§5 (rev C, layout by Fable, decisions D1 Ring goes, D2 chart on the roomiest cards, D3
-"+N more").
+Picker name "Overview". Description "Every account's Weekly and 5h — or only your Personal or Work ones." Every account is a
+card; the card is drawn in one of five **tiers** chosen by the room it gets. Approved: `2026-10-24-ios-widgets.html` §2–§5
+(rev C, layout by Fable, decisions D1 Ring goes, D2 chart on the roomiest cards, D3 "+N more").
+
+### Group filter (CCRM-123 (Widget Group Filter), since v2.1)
+
+Approved: `design/2026-11-29-beta-feedback-wireframes.html` §3c (rev C, Q8, Q9). Source: `Widgets.swift` (`OverviewWidget`),
+`Faces.swift` (`OverviewWidgetIntent`, `AccountGroupEntity`), `FaceViews.swift` (`OverviewGroup`, `GroupMark`,
+`GroupEmptyView`). Captures: `design/research/2026-11-29-ccrm123/ios/`.
+
+- **Configurable** (`AppIntentConfiguration`, kind still `Overview`): one parameter, **Accounts** — All (default) · Personal ·
+  Work, the CCRM-110 (Account Tags) groups read from the App Group. The edit sheet is the system's (touch and hold › Edit
+  Widget); Personal and Work carry their glyph (`person` / `briefcase`). A group no account carries has the subtitle "No
+  accounts yet" and can still be chosen. Nothing stored (an Overview placed while it was static) reads as All.
+- **Filter:** the group narrows the accounts, your order kept, **before** the grid plan below; a group of one on Medium is
+  the Strip. The filter applies whatever the account count (the parameter is always in the edit sheet).
+- **Group glyph:** a filtered face carries the tag glyph, 10 pt in `sub`, centred 11 pt from the widget's top and leading
+  edges — drawn in the container background, inside the system margin, so no card moves and no tier changes. Never on All.
+  VoiceOver opens with "Work accounts".
+- **Group empty** (its accounts retagged or removed, or a group chosen with none): the glyph 22 pt over "No Work accounts"
+  (13 pt semibold, ink) and "Tag one in Cooldown" (13 pt, `sub`), 4 pt apart, centred — no fall back to All. A tap opens
+  Cooldown on Settings (`cooldown://settings/accounts`; Accounts is its first section). The choice is kept, so the face
+  returns by itself once the group has an account. No accounts at all is the no-accounts face, as before.
 
 ### Grid plan (by family and account count)
 

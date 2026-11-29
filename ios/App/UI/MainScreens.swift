@@ -144,6 +144,12 @@ struct RootView: View {
             .modifier(PaletteProvider())
         }
         .onAppear(perform: openRequestedScreen)
+        // CCRM-123 (Widget Group Filter): the empty group Overview opens Settings › Accounts.
+        .onChange(of: model.settingsRequested, initial: true) { _, asked in
+            guard asked else { return }
+            sheet = .settings
+            model.settingsRequested = false
+        }
         // A chosen tag is only for the sign-in in progress: it is dropped when the sheets close.
         .onChange(of: sheet?.id) { _, new in if new == nil { model.pendingTag = .personal } }
     }

@@ -34,8 +34,14 @@ final class AppModel {
             let target = Self.validSelection(Self.summaryKey, accounts: accounts)
             selectedKey = target
             oneTimeAll = target == Self.summaryKey
+        case .settingsAccounts:
+            settingsRequested = true
         }
     }
+
+    /// CCRM-123 (Widget Group Filter): an Overview whose group has no accounts asks for Settings (Accounts is its first
+    /// section); the root view presents it and clears the request.
+    var settingsRequested = false
 
     /// A segment tapped on the All tab: remembered, and the one-time All view ends.
     func chooseSummaryFilter(_ filter: SummaryFilter) {

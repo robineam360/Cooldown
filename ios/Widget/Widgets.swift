@@ -30,13 +30,15 @@ struct CooldownWidgets: WidgetBundle {
 struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvider {
     let key: @Sendable (Intent) -> String?
     var window: @Sendable (Intent) -> WindowChoice = { _ in .fiveHour }
+    /// CCRM-123 (Widget Group Filter): the Overview's group; All for every other widget.
+    var group: @Sendable (Intent) -> SummaryFilter = { _ in .all }
 
     func placeholder(in context: Context) -> FaceEntry { FaceEntry(date: .now, faces: Demo.faces, key: nil) }
 
     func snapshot(for configuration: Intent, in context: Context) async -> FaceEntry {
         let faces = Faces.load()
         return FaceEntry(date: .now, faces: faces.isEmpty && context.isPreview ? Demo.faces : faces,
-                         key: key(configuration), window: window(configuration))
+                         key: key(configuration), window: window(configuration), group: group(configuration))
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<FaceEntry> {
@@ -47,7 +49,7 @@ struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvide
         if let reset = faces.compactMap(\.reset).filter({ $0 > now }).min() { dates.append(reset.addingTimeInterval(1)) }
         let entries = dates.map { date in
             FaceEntry(date: date, faces: date == now ? faces : Faces.load(nowMs: date.ms), key: key(configuration),
-                      window: window(configuration))
+                      window: window(configuration), group: group(configuration))
         }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60)))
     }
@@ -113,46 +115,19 @@ struct StripWidget: Widget {
 
 // MARK: - Overview (rev C): every account as a card, Medium to Extra Large
 
+/// CCRM-123 (Widget Group Filter) §3c: configurable since v2.1 — one parameter, Accounts (All · Personal · Work). The
+/// kind stays "Overview", so Overviews placed while it was static stay, reading as All (nothing stored).
 struct OverviewWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Overview", provider: StaticFaceProvider()) { entry in
-            WidgetFrame(key: nil) { OverviewFace(entry: entry) }
+        AppIntentConfiguration(kind: "Overview", intent: OverviewWidgetIntent.self,
+                               provider: FaceProvider<OverviewWidgetIntent>(key: { _ in nil }, group: { $0.filter })) { entry in
+            WidgetFrame(key: nil, url: OverviewGroup.url(entry.faces, group: entry.group),
+                        mark: OverviewGroup.mark(entry.faces, group: entry.group)) { OverviewFace(entry: entry) }
         }
         .configurationDisplayName("Overview")
-        .description("Every account's 5h and Weekly — with the trend chart where there's room.")
+        .description("Every account's Weekly and 5h — or only your Personal or Work ones.")
         .supportedFamilies([.systemMedium, .systemLarge, .systemExtraLarge])
     }
-}
-
-struct StaticFaceProvider: TimelineProvider {
-    func placeholder(in context: Context) -> FaceEntry { FaceEntry(date: .now, faces: Demo.faces, key: nil) }
-    func getSnapshot(in context: Context, completion: @escaping (FaceEntry) -> Void) {
-        let faces = Faces.load()
-        completion(FaceEntry(date: .now, faces: faces.isEmpty && context.isPreview ? Demo.faces : faces, key: nil))
-    }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
-        // As FaceProvider: fetch what is due (CCBG-109), then a second entry just after the next reset, so the live
-        // countdown never sits at 0:00:00 over a closed window.
-        let preview = context.isPreview
-        let done = Completion(completion)
-        Task {
-            if !preview { await WidgetFetch.refreshIfDue() }
-            let now = Date.now
-            let faces = Faces.load()
-            var entries = [FaceEntry(date: now, faces: faces, key: nil)]
-            if let reset = faces.compactMap(\.reset).filter({ $0 > now }).min() {
-                let at = reset.addingTimeInterval(1)
-                entries.append(FaceEntry(date: at, faces: Faces.load(nowMs: at.ms), key: nil))
-            }
-            done.call(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
-        }
-    }
-}
-
-/// WidgetKit's completion handler, carried into the fetch task; WidgetKit calls it from any thread.
-private struct Completion<T>: @unchecked Sendable {
-    let call: (T) -> Void
-    init(_ call: @escaping (T) -> Void) { self.call = call }
 }
 
 // MARK: - Lock screen (circular, rectangular, inline). iOS tints these itself, so colour can't carry severity.
