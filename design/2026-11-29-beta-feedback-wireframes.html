@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v2.1 beta-feedback wireframes — rev A (2026-11-29)</title>
+<style>
+:root{--bg:#F5EFE8;--card:#FCF8F4;--ink:#26211E;--ink2:#6B625C;--ink3:#9A918A;--line:#E2D9D0;--mink:38,33,30;--vg:#2E7D32;--vr:#C62828;--yel:#F9A825;--org:#F57C00;--red:#C62828;--claude:#D97757;--gpt:#10A37F;--gem:#4285F4;--pers:#8E5BB0;--lab:#2A9A8C;--rose:#C2478A;--fault:#B3402A;--shade:#ECECEE;--scard:#FFFFFF}
+.dk{--bg:#0D0D0D;--card:#1A1A1A;--ink:#EDE8E4;--ink2:#A39B94;--ink3:#6E6760;--line:#2E2A27;--mink:237,232,228;--vg:#9CCC65;--vr:#FF5252;--yel:#FDD663;--org:#FFA726;--red:#FF5252;--claude:#E59980;--gpt:#19C39A;--gem:#8AB4F8;--pers:#CE93D8;--lab:#4DB6AC;--rose:#F48FB1;--fault:#E0705A;--shade:#141416;--scard:#2A2A2C}
+.ios{--bg:#F2F2F7;--card:#FFFFFF;--ink:#000000;--ink2:#6C6C70;--ink3:#8E8E93;--line:#D1D1D6;--mink:0,0,0;--scard:#FFFFFF}
+.iosd{--bg:#0E0E0E;--card:#1C1C1E;--ink:#F2F2F2;--ink2:#98989F;--ink3:#6E6E73;--line:#38383A;--mink:242,242,242;--vg:#9CCC65;--vr:#FF5252;--yel:#FDD663;--org:#FFA726;--red:#FF5252;--claude:#E59980;--gpt:#19C39A;--gem:#8AB4F8;--pers:#CE93D8;--lab:#4DB6AC;--rose:#F48FB1;--scard:#2C2C2E}
+*{box-sizing:border-box}body{background:#f6f6f8;color:#1d1d1f;font:14px/1.45 Roboto,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 80px}main{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:38px 0 4px;border-top:1px solid #d9d9de;padding-top:16px}h3{font-size:13px;margin:16px 0 4px}
+p,.ann{font-size:13px;color:#444;max-width:960px}.ann{padding-left:18px;margin:6px 0}.ann li{margin:3px 0}
+.status{border:2px solid #c9a21a;background:#fff8e1;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;max-width:960px}
+.warn{border:2px solid #b3402a;background:#fdecea;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;max-width:960px}
+.spec{border:1px solid #9bb7d8;background:#eef4fb;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:10px 0;max-width:960px}
+.rec{border:1px solid #2a7d4f;background:#edf7f0;border-radius:8px;padding:8px 12px;font-size:12.5px;margin:10px 0;max-width:960px}
+.dev{font-weight:700;color:#fff;background:#b3402a;border-radius:4px;padding:0 5px;font-size:10.5px}.sug{font-weight:700;color:#fff;background:#2a7d4f;border-radius:4px;padding:0 5px;font-size:10.5px}.unv{font-weight:700;color:#fff;background:#6b5ca5;border-radius:4px;padding:0 5px;font-size:10.5px}
+.scope{background:var(--bg);color:var(--ink);padding:14px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;border-radius:10px;margin:8px 0}
+figure{margin:0}figcaption{font-size:11px;color:var(--ink2);font-weight:600;margin-bottom:5px;max-width:420px}figcaption em{font-style:normal;color:#b3402a}figcaption u{text-decoration:none;color:#2a7d4f}
+.g{color:var(--vg)}.r{color:var(--vr)}b.g,b.r{font-weight:600}.mut{color:var(--ink2)}
+.fg{font-weight:700;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;line-height:1}.fg small{font-size:58%;font-weight:700}
+.mk{flex:none;vertical-align:middle}
+.card{background:var(--card);color:var(--ink);border-radius:12px;padding:16px;font-size:13px}
+.bar{position:relative;border-radius:99px;background:color-mix(in srgb,var(--bc) 25%,transparent)}
+.bar>.fill{position:absolute;left:0;top:0;bottom:0;background:var(--bc);border-radius:99px 0 0 99px}
+.bar>.rz{position:absolute;top:0;bottom:0;background:var(--red)}
+.bar>.rm{position:absolute;top:0;bottom:0;border:1px dashed color-mix(in srgb,var(--bc) 60%,transparent);border-left:0;border-radius:0 3px 3px 0}
+.bar>.em{position:absolute;top:-1.5px;bottom:-1.5px;width:1.5px;background:var(--bc)}
+.bar>.tk{position:absolute;top:-3px;bottom:-3px;width:2.5px;margin-left:-1.25px;background:rgba(var(--mink),.6);border-radius:1px}
+.cap{font-size:11.5px;color:var(--ink2);margin-top:5px;white-space:nowrap}.cap b{color:var(--ink);font-weight:600}
+.shade{background:var(--shade);padding:8px;border-radius:12px;display:inline-block}.nc{background:var(--scard);color:var(--ink);border-radius:18px;padding:8px 16px 10px;font-size:12px}.nc .top{font-size:10.5px;color:var(--ink2);margin-bottom:5px}
+.dq{display:flex;align-items:center;height:52px}.rb{height:52px;display:flex;align-items:center;flex:none}.dw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dr{display:flex;align-items:center;gap:8px;height:24px}.dc{flex:1;min-width:0}
+.dn{display:flex;align-items:center;gap:4px;height:15px;font-size:12px;font-weight:600;white-space:nowrap}.nm{overflow:hidden;text-overflow:ellipsis;min-width:24px}.wd{margin-left:auto;font-size:11px;font-weight:400;flex:none;padding-left:6px}.cd{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}.df{width:42px;text-align:right;flex:none;line-height:1}
+.xh{display:flex;align-items:center}.xr{min-width:48px;padding-right:4px;margin-right:10px;text-align:center;font-size:11px;color:var(--ink2);flex:none;line-height:13px;white-space:nowrap}.xr svg{margin:0 auto 3px}.xs{font-size:12px;color:var(--ink2);margin-top:4px;white-space:nowrap;height:16px;overflow:hidden;text-overflow:ellipsis}.xf{margin-left:14px;line-height:1}
+.strip{display:flex;align-items:center;gap:7px;height:30px;padding:0 9px;border-radius:8px;background:color-mix(in srgb,var(--fault) 13%,transparent);font-size:13px;white-space:nowrap;overflow:hidden}.strip b{font-weight:700}.strip span{font-size:12px;color:var(--ink2)}
+.synb{background:#7C4DFF;color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-align:center;padding:2px 0;border-radius:4px;margin-bottom:2px;height:17px}
+.tall{background:rgba(47,93,154,.14);outline:1.5px dashed #2f5d9a;outline-offset:1px}.tacc{background:rgba(214,120,10,.26);outline:1.5px solid #c2620a}.tref{background:rgba(120,120,128,.2);outline:1.5px dotted #666}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;margin-right:14px}.lg i{display:inline-block;width:22px;height:14px;border-radius:3px}
+.srow{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.l1{display:flex;align-items:center;gap:6px;white-space:nowrap;height:22px;margin-bottom:4px}.l1 .nm{font-size:15px;font-weight:600}.pill{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--ink2);line-height:16px;flex:none}.l3{font-size:13px;color:var(--ink2);margin-top:4px;white-space:nowrap}
+.sh{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:6px;font-weight:600}.seg{display:inline-flex;border:1px solid var(--ink3);border-radius:8px;overflow:hidden;font-size:12px;height:28px;align-items:stretch;font-weight:400}.seg i{font-style:normal;padding:5px 9px;border-left:1px solid var(--ink3)}.seg i:first-child{border-left:0}.seg i.on{background:rgba(var(--mink),.13);font-weight:600}.seg i.off{opacity:.38}.sort{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;white-space:nowrap;margin-left:auto;font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{font-size:12.5px;height:32px;line-height:30px;padding:0 11px;border:1px solid var(--ink3);border-radius:8px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.chip.on{background:rgba(var(--mink),.13);font-weight:600;border-color:transparent}.chip.off{opacity:.38}.chip.new{box-shadow:0 0 0 2px #e8c66a}
+.wchip{font-size:12.5px;height:34px;padding:0 14px;border:1px solid var(--ink3);border-radius:17px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.wchip.on{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:600}.wchip.off{opacity:.38}
+.set{background:var(--scard);color:var(--ink);border-radius:12px;padding:16px;font-size:13px}.set h4{margin:0 0 8px;font-size:15px;font-weight:400}.set .lab{font-size:12px;color:var(--ink2);margin:10px 0 6px;font-weight:500}.set .note{font-size:12px;color:var(--ink2);margin-top:6px}.set hr{border:0;border-top:1px solid var(--line);margin:12px 0}.newrow{box-shadow:-3px 0 0 #e8c66a;padding-left:8px;margin-left:-8px}
+.rl{font-size:11px;letter-spacing:.06em;color:var(--ink2);text-transform:uppercase;padding:14px 0 8px;border-top:1px solid rgba(var(--mink),.08)}
+.wg{background:var(--card);color:var(--ink);border-radius:22px;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.sc{display:flex;flex-direction:column;align-items:center;flex:none}.sn{display:flex;align-items:center;gap:3px;font-size:10px;white-space:nowrap;margin-top:3px}
+.lock{background:linear-gradient(160deg,#41506f,#1f2434);padding:12px;border-radius:16px;display:inline-block}.la{background:rgba(28,28,30,.92);color:var(--ink);border-radius:24px;padding:12px 16px;font-family:-apple-system,"SF Pro Text",Roboto,sans-serif}.lr{display:flex;align-items:center}.lf{flex:none;text-align:right;line-height:1}.ll{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#D1D1D6}
+.isl{background:#000;color:#F2F2F2;border-radius:22px;height:37px;display:inline-flex;align-items:center;gap:60px;padding:0 8px;font-family:-apple-system,sans-serif}
+.sheet{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;font-family:-apple-system,"SF Pro Text",Roboto,sans-serif;font-size:15px;box-shadow:0 2px 12px rgba(0,0,0,.18)}.sheet .row{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:11px 14px;margin-top:12px}.menu{background:var(--card);color:var(--ink);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:15px;width:210px;font-family:-apple-system,sans-serif}.menu div{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}.menu div:first-child{border-top:0}.menu small{display:block;font-size:11.5px;color:var(--ink2)}
+table.t{border-collapse:collapse;font-size:12px;max-width:1160px;margin:8px 0}.t th,.t td{border:1px solid #d9d9de;padding:4px 7px;text-align:left;vertical-align:top}.t th{background:#f0f0f2}.ok{color:#2E7D32;font-weight:700}.chg{color:#9A6700;font-weight:700}.bad{color:#C23B30;font-weight:700}
+code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}.err{color:#C23B30;font-family:monospace;font-size:12px}
+nav a{margin-right:12px;font-size:13px}
+</style></head><body><main>
+<h1>v2.1 beta feedback — four items, rev A</h1>
+<div class="status"><b>Date:</b> 2026-11-29 · <b>Status:</b> <b>Draft rev A — awaiting Robin's approval.</b> Nothing is built from this page until it is approved (CLAUDE.md §2). <b>Tracker:</b> ROADMAP "v2.1 beta feedback — Robin's batch": CCRM-121 (No 5h Hidden), CCRM-122 (Third Account), CCRM-123 (Widget Group Filter), CCRM-124 (Tap to All). Mobile only. Base: <code>spec/mobile/surfaces/</code> as shipped in v2.0; only the delta is drawn, each "today" beside its "v2.1". 1 px = 1 dp (Android, text sp) or 1 pt (iOS). Drawn in Used mode unless a caption says otherwise; bars and rings carry their pace tick, red slice, dashed room and the Line end mark as shipped. Moment: Sun 29 Nov, 2:00 PM. Accounts: <b>Teams</b> (Claude, Work, 5h 34%, Weekly 52% against a 39% mark), <b>Personal</b> (Claude, Personal, 5h 12%, Weekly 50% against 68%), <b>ChatGPT</b> (Personal, <b>a plan with no 5-hour window</b>, Weekly 31% against 44%), <b>Gemini</b> (Work, 5h 40%, Weekly 61% against 55%). Chips: <span class="dev">flag</span> forced or contradicting, <span class="sug">suggestion</span> not in Robin's words, <span class="unv">unverified</span> needs a device.</div>
+<nav><a href="#i1">§1 No 5h hidden</a><a href="#i2">§2 Third account</a><a href="#i3">§3 Widget group filter</a><a href="#i4">§4 Tap to All</a><a href="#q">Open questions</a><a href="#u">Unverified</a></nav>
+
+<h2 id="i1">§1. CCRM-121 (No 5h Hidden) — a plan with no 5-hour window shows no 5h anywhere</h2>
+<p>Rule: where the account has no 5-hour window, the 5h shape is <b>absent</b> — no ring, no track with a cross, no empty slot, no greyed 5h-only control — and the neighbours close up into the room. "No 5h" is the plan's fact (the reading has no 5-hour window), not a missing reading: an account that has a 5h but no reading yet keeps its hairline ring and "—" as today. The inventory lists every surface; <span class="chg">CHANGE</span> rows are drawn below, <span class="ok">as shipped</span> rows already comply and are not redrawn.</p>
+<table class="t"><tr><th>#</th><th>Surface</th><th>Today, account with no 5h</th><th>v2.1</th><th>What takes the freed room</th><th></th></tr>
+<tr><td>1</td><td>Android notification, single (collapsed, expanded)</td><td>No ring, no time line (B1)</td><td>Same</td><td>The label / bar / sub column already starts at the left edge (+58 dp)</td><td class="ok">as shipped</td></tr>
+<tr><td>2</td><td>Android Duet, collapsed</td><td>The 36 dp slot stays: track and a cross</td><td>No slot. With §2 only First can have a ring; First with no 5h → no ring at all</td><td>Both bars: +48 dp (chrome 98 → 50)</td><td class="chg">CHANGE · §1a</td></tr>
+<tr><td>3</td><td>Android Duet / three, expanded header</td><td>No ring: a 58 dp header</td><td>Same</td><td>The sub line's column is 58 dp wider, so a longer pace-line form prints</td><td class="ok">as shipped</td></tr>
+<tr><td>4</td><td>Status-bar glyph</td><td>The Weekly bar capsule (N3)</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>5</td><td>Duet ring's TalkBack text</td><td>"No 5-hour window on this plan"</td><td>Gone with the slot; the row reads "ChatGPT, Weekly, 31 percent"</td><td>—</td><td class="chg">CHANGE (copy)</td></tr>
+<tr><td>6</td><td>App account tile, Android and iOS</td><td>The ring slot stays: grey track and a cross, "No 5-hour window"</td><td>No ring</td><td>The Weekly and model bars span the card (+86 dp/pt at the 72 ring; +68 at 56; +98 at 84)</td><td class="chg">CHANGE · §1b</td></tr>
+<tr><td>7</td><td>Tile lines and chips</td><td>No 5h line, no "5h" chip ("7d · Fable")</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>8</td><td>Summary full row, Android and iOS</td><td>The 48 dp/pt grey ring with a cross "so every row has the same frame"</td><td>No ring; the row closes up</td><td>Name line, bar and pace line: +60 dp/pt</td><td class="chg">CHANGE · §1c</td></tr>
+<tr><td>9</td><td>Summary one-line rows (six or more)</td><td>No ring on any row</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>10</td><td>iPad sidebar row</td><td>The 40 pt grey cross "so names align"</td><td>No ring</td><td>Name and the 4 pt Weekly bar: +50 pt</td><td class="chg">CHANGE · §1c</td></tr>
+<tr><td>11</td><td>Summary snapshot row (share)</td><td>The 32 dp/pt ring drawn as a cross</td><td>No ring</td><td>Name and bar: +40 dp/pt</td><td class="chg">CHANGE · §1c</td></tr>
+<tr><td>12</td><td>Account share card</td><td>One Weekly row; the header ring carries the Weekly</td><td>Same <span class="sug">suggestion</span> see Q2</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>13</td><td>History, Pace map, layout sheet</td><td>One pane, no 5-hour chip or picker; one "Usage" row</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>14</td><td>Android ⋮ › Headline… sheet</td><td>"Headline" group at 45% with "This plan has no 5-hour window, so Weekly is always the headline."; "Status-bar icon" group at 45% on "Weekly bar" with its caption</td><td>Both groups absent. The sheet keeps Model limits when the reading has a cap; with no cap the menu item is absent</td><td>—</td><td class="chg">CHANGE · §1e</td></tr>
+<tr><td>15</td><td>iOS account page, Headline control</td><td>Control greyed with the same footer</td><td>Control and footer absent</td><td>—</td><td class="chg">CHANGE · §1e</td></tr>
+<tr><td>16</td><td>Reset pings (Android) / Reset alerts (iOS)</td><td>A "5h reset" / "5h" row for every account</td><td>Only the "Weekly reset" / "Weekly" row. The stored 5h mode is kept (it could never fire) and returns if the plan gains a 5h</td><td>—</td><td class="chg">CHANGE · §1e</td></tr>
+<tr><td>17</td><td>Android Countdown widget config</td><td>In place of the Window chips: "ChatGPT has one window — no control needed."</td><td>No Window row (as the Ring and Number configs)</td><td>—</td><td class="chg">CHANGE · §1e</td></tr>
+<tr><td>18</td><td>Android widgets: Ring, Number, Countdown, Strip</td><td>No ring: the Weekly figure in the ring's place over its bar (Ring, Strip); the pre-grammar Weekly face (Number); the Weekly count (Countdown)</td><td>Same (a Strip cell is drawn in §3)</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>19</td><td>iOS home: Number, Countdown, Bars, Strip</td><td>No ring; the Weekly takes the width</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>20</td><td>iOS Overview T1–T3 tile</td><td>The greyed 64 / 72 pt ring with a cross; no 5h line</td><td>No ring</td><td>Title, figure and bar: +78 / +86 pt</td><td class="chg">CHANGE · §1d</td></tr>
+<tr><td>21</td><td>iOS Overview T4 Compact</td><td>Flush left</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>22</td><td>iOS Overview T5 Mini</td><td>An empty 30 pt slot</td><td>No slot</td><td>The 5 pt Weekly bar: +36 pt</td><td class="chg">CHANGE · §1d</td></tr>
+<tr><td>23</td><td>iOS lock screen: circular, rectangular, inline</td><td>Circular: the Weekly capsule under its figure; rectangular: no ring; inline: "ChatGPT Weekly 31%"</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>24</td><td>iOS Live Activity, one account</td><td>No ring</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr>
+<tr><td>25</td><td>iOS Live Activity, two rows (and §2's three)</td><td>An empty 36 pt slot "so bars line up"</td><td>No slot</td><td>Label and bar: +48 pt (+42 in a compact row)</td><td class="chg">CHANGE · §1d</td></tr>
+<tr><td>26</td><td>Dynamic Island; Control Center</td><td>The provider mark leads (compact, minimal); no ring expanded; "ChatGPT · Weekly"</td><td>Same</td><td>—</td><td class="ok">as shipped</td></tr></table>
+
+<h3>§1a · Android Duet, collapsed (drawn with §2's one-ring layout)</h3>
+<div class="scope" id="s1a"></div>
+<h3>§1b · Account tile, Android (iOS identical in structure: 72 pt ring, 14 pt gap, 8 pt lead bar)</h3>
+<div class="scope" id="s1b"></div>
+<h3>§1c · Summary rows, iPad sidebar, Summary snapshot</h3>
+<div class="scope" id="s1c"></div><div class="scope ios" id="s1c2"></div>
+<h3>§1d · iOS Overview tile and Mini, Live Activity row</h3>
+<div class="scope ios" id="s1d"></div><div class="scope" id="s1d2" style="background:#e9e9ee"></div>
+<h3>§1e · Settings and alert rows</h3>
+<div class="scope" id="s1e"></div>
+<ul class="ann">
+<li><span class="dev">flag</span> <b>Mixed lists lose their common left edge.</b> Today's cross exists to keep one frame per row. With the slot gone, a no-5h row in a list of ringed rows starts 60 dp (Summary), 50 pt (iPad sidebar), 48 pt (Live Activity) or 36 pt (Mini) further left, and its bar is that much longer. Drawn as the brief decides ("no slot, layout closes up"); a list whose rows all lack a 5h is flush. See Q1.</li>
+<li>States on a no-5h row are today's minus the ring: no reading "—" and a bare track; stale 50% / 45%; week spent "100%" in red, "Out until …"; sign-in broken per surface. No state adds a 5h mark back.</li>
+<li>Figure size in the tile without a ring: the Weekly figure keeps the width-class size it had beside the ring (18 sp; 14 under 360 dp of window; 21 from 700 dp).</li></ul>
+<div class="spec"><b>Spec changes this implies.</b> <code>notification.md</code> §2 intro, §2.2 (ring row: no slot), §2.4 ("No 5h window" row); <code>app.md</code> the Android and iOS account-tile States, Summary rows (both), iPad sidebar, §6.2 Headline sheet, §6.3 reset rows, §8.1 snapshot row; <code>widgets.md</code> §1.2 (Countdown Window row), "No 5h (B1)" on iOS (Overview T1–T3, T5, Live Activity Duet); <code>foundations.md</code> shape grammar ("not applicable … the track and a cross" retired on mobile). <code>GrammarRing.State.NOT_APPLICABLE</code> / <code>.notApplicable</code> has no caller left. No core change (mobile only; the desktop keeps its own rule).</div>
+
+<h2 id="i2">§2. CCRM-122 (Third Account) — a third account when expanded; one 5h ring collapsed</h2>
+<h3>§2a · Settings › Alerts › Always-on notification (Android)</h3>
+<div class="scope" id="s2set"></div>
+<ul class="ann">
+<li>"Third · optional" sits under "Second · optional": "None" plus one chip per account, First's and Second's chips disabled. Caption (bodySmall, muted): "Shown when the notification is expanded." The row exists only with three or more accounts; while Second is "None" it shows at 45% with "Choose a Second account first".</li>
+<li>Clearing rules: Second set to "None" → Third becomes "None"; Second or First changed to Third's account → Third becomes "None"; Third's account removed → "None". No silent promotion of Third into Second.</li>
+<li>"Status-bar icon shows" gains a "Third" chip while Third is set; "Whichever is higher" then compares all three (Q3).</li></ul>
+
+<h3>§2b · Collapsed: two rows, First's 5h ring only</h3>
+<p><b>Today</b> (<code>notification.md</code> §2.1): ring 36 · 6 · ring 36 · 8 · rows · 8 · figure slot 42 = <b>136 dp</b> of chrome. <b>v2.1:</b> First's ring in a 48 dp box (ring 36 at its left edge; the box is the ring's tap target, §4) · rows · 8 · figure slot 42 = <b>98 dp</b>; the bars gain 38 dp. Height 52 dp, unchanged (1 + 24 + 2 + 24 + 1). First with no 5h (§1): no ring box, chrome <b>50 dp</b>. Second's 5h is one expand away; while it binds, Second's row still says so ("Held · 3:40 PM"). The third account never shows collapsed.</p>
+<table class="t"><tr><th>Smallest width</th><th>Content (<code>Duet.contentDp</code>)</th><th>Bar today (− 136)</th><th>Bar v2.1 (− 98)</th><th>First with no 5h (− 50)</th></tr>
+<tr><td>360 dp phone</td><td>220</td><td>84</td><td><b>122</b></td><td>170</td></tr>
+<tr><td>411 dp (Fold 7 cover; One UI measured 267)</td><td>271</td><td>135 (measured 131)</td><td><b>173</b> (≈169)</td><td>221</td></tr>
+<tr><td>750 dp (Fold 7 inner; One UI measured 348)</td><td>352</td><td>216 (measured 212)</td><td><b>254</b> (≈250)</td><td>302</td></tr>
+<tr><td>Floor (bar never under 40)</td><td>today 176 · v2.1 <b>138</b> · no 5h 90</td><td>40</td><td>40</td><td>40</td></tr></table>
+<div class="scope" id="s2col"></div><div class="scope" id="s2colst"></div>
+<ul class="ann">
+<li>The drop order of §2.2 is unchanged; every rung keys on a bar 38 dp longer. Rung 4 (a figureless row gives its "—" to the state word) moves from under 256 dp of content to under <b>218 dp</b>, so a 360 dp phone (220) no longer fires it; rung 3's tail drops move the same 38 dp. <code>Duet.rowFit</code>'s table is re-pinned in the build.</li>
+<li>States per row are §2.4's: Sign in › No reading › Stale › Out · Thu › Held · 3:40 PM › Not started. The ring's own states are First's only: loud while its 5h binds, grey while its week is spent, hairline and "—" with no reading, 45% when stale.</li>
+<li>App-name accent and plain-string fallback unchanged ("Teams 52% · Personal 50%"; the third is not in the fallback title).</li>
+<li><span class="sug">suggestion</span> A fault on the third account shows nothing collapsed (as any unshown account today); its strip is in the expanded panel. See Q6.</li></ul>
+
+<h3>§2c · Expanded: three header blocks under the ~256 dp cap</h3>
+<table class="t"><tr><th>Piece (dp, font scale 1.0)</th><th>Two accounts — today, unchanged</th><th>Three accounts — v2.1</th></tr>
+<tr><td>Top padding</td><td>2</td><td>2</td></tr>
+<tr><td>Header blocks (60 with the 44 dp ring and its time line; 58 without)</td><td>60 + 60 = 120</td><td>60 × 3 = 180</td></tr>
+<tr><td>Between headers</td><td>10</td><td><b>6</b> + <b>6</b> = 12</td></tr>
+<tr><td>Before the panel</td><td>10</td><td><b>8</b></td></tr>
+<tr><td>One-line condition strip (30) and its bottom margin</td><td>30 + 8</td><td>30 + <b>0</b></td></tr>
+<tr><td>Bottom padding</td><td>4</td><td>4</td></tr>
+<tr><th>Total with a strip</th><th>184 of 256 (72 spare)</th><th><b>236 of 256 (20 spare)</b></th></tr>
+<tr><td>Total with no strip</td><td>136</td><td>198 (58 spare)</td></tr>
+<tr><td>Synthetic band (19, replaces the strip)</td><td>155</td><td>217</td></tr>
+<tr><td>With today's gaps kept (10 / 10 / 8)</td><td>—</td><td class="bad">254 of 256 — no margin</td></tr>
+<tr><td>Text at 1.1× (the proposed cap, below)</td><td>—</td><td>≈ 242 (14 spare)</td></tr>
+<tr><td>Text at 1.3×, uncapped</td><td>≈ 206</td><td class="bad">≈ 267 — the strip's last 11 dp are cut</td></tr></table>
+<div class="scope" id="s2xp"></div><div class="scope" id="s2xpst"></div>
+<ul class="ann">
+<li>Each header is §2.3's, untouched: ring 44 with the 5h's time left (11 dp) under it, 14 dp to the column (the ring box, at least 48 × 60 dp, is the ring's tap target, §4), mark 14, "<name> · Weekly" 14 sp, bar 13 dp, sub 12 sp in the form the derived Duet column holds, figure 24 sp. Only the three-account view tightens its gaps; two accounts keep 10 / 10.</li>
+<li><span class="dev">flag</span> <b>Large fonts.</b> The expanded view scales with the system font today. Three headers and a strip pass 256 dp from about 1.2×. Drawn rule: in the <b>three-account</b> expanded view the text is capped at 1.1× — label 15.5 dp, sub 13.5 dp, figure 26.5 dp, strip 14.5 dp — the same exception the collapsed Duet already has (foundations §2). Two accounts keep scaling. See Q4.</li>
+<li>Strip cap stays 1 with the "+N more" tail; prefixes as today ("Gemini: Stale — nothing since 6:00 AM"). Order: First, Second, Third, then every other account.</li>
+<li>A no-5h account's header is 58 dp with no ring (§1); the three-header total drops by 2 dp for each.</li></ul>
+
+<h3>§2d · iOS Live Activity: three compact rows inside the 160 pt cap</h3>
+<table class="t"><tr><th>Piece (pt)</th><th>Two rows — today, unchanged</th><th>Three rows of today's size</th><th>Three compact rows — v2.1</th></tr>
+<tr><td>Vertical padding</td><td>12 + 12</td><td>12 + 12</td><td>12 + 12</td></tr>
+<tr><td>Row</td><td>52.5 (label 15 pt → 18, 6, bar 8, 6, line 12 pt → 14.5; ring 36; figure 36)</td><td>52.5</td><td><b>34</b> (ring 32; label line 17, 5, bar 7 = 29; figure 28 in a 34 pt frame)</td></tr>
+<tr><td>Row gap</td><td>10</td><td>10 × 2</td><td><b>8</b> × 2</td></tr>
+<tr><th>Total</th><th>139</th><th class="bad">201.5 — over 160</th><th><b>142 (18 spare)</b></th></tr></table>
+<p>Compact row, left to right: ring <b>32</b> (band 0.10; the digits alone, 11 pt bold, no "%", as the Island's compact ring) · 10 · the column: one line of mark 13, name 14 pt semibold, then the row's words at 12 pt (the pace line in the form that fits, or the state), and under it the <b>7 pt</b> Weekly bar with its pace tick · 10 · the Weekly figure <b>28 pt</b> semibold, right-aligned in a fixed <b>62 pt</b> column so the three bars share one length. Sizes are fixed points (the Live Activity does not follow Dynamic Type today); iPhone and iPad use the same view, only the width differs. Two accounts keep today's rows; one account keeps today's panel.</p>
+<div class="scope" id="s2la" style="background:#e9e9ee"></div><div class="scope" id="s2last" style="background:#e9e9ee"></div>
+<ul class="ann">
+<li>Name floor 64 pt, then the words step down their forms ("· resets Sun 9:32 PM" → "· Sun 9:32 PM" → "· Sun" → the floor), then the name ellipsizes. State words never drop: "Sign in again", "as of 3:10 PM" (orange), "Out until Thu 8:00 AM" (red), "Weekly reset · 0%", "Weekly not started".</li>
+<li>Settings › Lock Screen › "Shows": up to <b>three</b> accounts (a fourth pick replaces the oldest); the default stays the first two, so three rows appear only once a third is picked. Footer: "Up to three accounts' Weekly and 5h on the lock screen while a window runs. iOS keeps it up to 8 hours and it updates when Cooldown checks." <span class="dev">flag</span> the third pick is implied by three rows, not in Robin's words (Q7).</li>
+<li><b>Dynamic Island:</b> the first account only, as today (compact ring 30 and the Weekly figure; minimal the bare ring; expanded ring 48). Three accounts do not fit the compact pill and the Island has never carried the second. iPad has no Island.</li>
+<li>Stale date: the earliest reset among every shown window, the third row's included.</li></ul>
+<div class="spec"><b>Spec changes.</b> <code>notification.md</code> §0 settings table (Third; the status-bar chips), §2.1 (chrome 98 / 50, the three-header budget, the 1.1× cap), §2.2 (one ring box; rung thresholds), §2.3 (three headers, gaps 6 / 8), §2.4, §2.6 (three-way higher); <code>app.md</code> §6.3 (Third row; iOS Shows up to three); <code>widgets.md</code> §2.7 and "Live Activity and Dynamic Island" (compact rows); <code>foundations.md</code> §2 (the cap's second exception), §2.2. Code: <code>Duet.kt</code>, <code>notif_duet.xml</code>, <code>notif_duet_expanded.xml</code>, <code>PinnedNotification.kt</code>, <code>UsageCache</code> (a third key, <code>RING_THIRD</code>), <code>SettingsScreen.kt</code>; <code>FaceViews.swift</code> (<code>LockPanel</code>), <code>Surfaces.swift</code> (<code>prefix(3)</code>), <code>SettingsHistory.swift</code>.</div>
+
+<h2 id="i3">§3. CCRM-123 (Widget Group Filter) — an all-accounts widget picks All, Personal or Work</h2>
+<h3>§3a · Android: the Strip's config activity (<code>widgets.md</code> §1.2)</h3>
+<div class="scope" id="s3cfg"></div>
+<ul class="ann">
+<li>The dead label "Account — not shown, the Strip carries every account" becomes a row: label "ACCOUNTS" (11 sp caps, as the other labels), then three chips of the activity's own kind (34 dp, radius 17, 14 dp padding, 8 dp gap): <b>All</b> · <b>Personal</b> · <b>Work</b>, the two tags led by their 12 dp glyph (outlined person / briefcase, CCRM-110 (Account Tags)). The Strip has no account accent, so the chosen chip fills with ink. Default All; stored as <code>w&lt;id&gt;.group</code> (<code>all</code> / <code>personal</code> / <code>work</code>; absent reads as All, so every placed Strip is unchanged).</li>
+<li>The live preview redraws on each tap. The filter narrows the accounts before the Strip's own rule: up to four in registry order, then "+N".</li>
+<li><b>A group with no accounts</b> is a dimmed chip (38%, as the Summary's control in <code>app.md</code> §2.8). A tap does not select it; "No Work accounts yet. Tag one in Settings." shows under the row for 3 s (12 sp, muted). TalkBack: "Work, dimmed".</li></ul>
+<h3>§3b · Android: the Strip face</h3>
+<div class="scope" id="s3strip"></div>
+<ul class="ann">
+<li><b>Which group:</b> All shows nothing new (today's face). A filtered Strip carries the tag's glyph, 10 dp at 55% ink, in the top-start corner inside the padding (5 dp from each edge; the debug synthetic dot keeps top-end); on 4×2 the stamp also leads with it: "Work · as of 6:29 PM". TalkBack opens with "Work accounts".</li>
+<li><b>A group that later becomes empty</b> (its last account retagged or removed): the face is the message, 11 sp full ink, as S9 — "No Work accounts · tag one in Cooldown" (4×2: two lines, the glyph 16 dp above). A tap opens Cooldown on Settings › Accounts. The stored group is kept, so the Strip returns by itself when a Work account exists again. In the config the chip then shows chosen and dimmed.</li></ul>
+<div class="rec"><b>Recommendation — the message, not a fall back to All.</b> A widget is a placed choice: a Work Strip that silently starts showing personal accounts says something its owner did not ask for, possibly on a screen others see. The in-app Summary does fall back to All (its memory rule), but that control is transient and in front of the user when it changes. The message costs nothing, names the fix, and matches S9 ("Account removed · tap to choose"). Q8.</div>
+<h3>§3c · iOS: the Overview becomes configurable</h3>
+<div class="scope ios" id="s3ios"></div>
+<ul class="ann">
+<li>The Overview moves from a static widget to a configurable one with one parameter, <b>Accounts</b>: All (default) · Personal · Work. The edit sheet is iOS's own (touch and hold › Edit Widget); drawn here approximately <span class="unv">unverified</span>. The widget kind is unchanged so placed Overviews stay, reading as All.</li>
+<li>iOS's option list cannot dim a row. A group with no accounts carries the subtitle "No accounts yet" and can still be chosen; choosing it gives the empty face. <span class="dev">flag</span> differs from Android's dimmed chip because the sheet is system-drawn.</li>
+<li><b>Which group:</b> the tag glyph, 10 pt in <code>sub</code>, centred 11 pt from the top and leading edges — inside the system margin, so no card moves and no tier changes (Q9). VoiceOver: "Work accounts". The filter narrows the accounts before the grid plan; a group of one on Medium draws the Strip face, as one account does today.</li>
+<li><b>Empty group:</b> the tag glyph 22 pt over "No Work accounts" (13 pt semibold) and "Tag one in Cooldown" (13 pt, <code>sub</code>), centred, as the no-accounts face. A tap opens Cooldown on Settings › Accounts. Gallery description: "Every account's Weekly and 5h — or only your Personal or Work ones."</li></ul>
+<div class="spec"><b>Spec changes.</b> <code>widgets.md</code> §1.2 (the Accounts row, the <code>.group</code> key), §1.5 (a new state "group empty"), §1.9 (filter, glyph, stamp), §2.4 (configurable; the glyph; the empty face). Code: <code>WidgetConfigActivity.kt</code>, <code>WidgetPrefs.kt</code>, <code>WidgetFace.kt</code> (<code>stripFace</code>), <code>data/AccountTag.kt</code> (reuse the filter rule); <code>Widgets.swift</code> (<code>AppIntentConfiguration</code>), <code>Faces.swift</code>, <code>FaceViews.swift</code>. No core change.</div>
+
+<h2 id="i4">§4. CCRM-124 (Tap to All) — a multi-account notification opens the All tab; a 5h ring opens its account</h2>
+<p><span class="lg"><i class="tall"></i>opens Cooldown on the <b>All</b> tab (the Summary, on its last filter)</span><span class="lg"><i class="tacc"></i>a 5h ring: opens <b>that account</b>, resolved by "Tapping a number opens"</span><span class="lg"><i class="tref"></i>Refresh, unchanged</span></p>
+<h3>§4a · Android (replaces <code>notification.md</code> §2.5)</h3>
+<div class="scope" id="s4a"></div>
+<table class="t"><tr><th>Region</th><th>Today</th><th>v2.1</th><th>Hit size</th></tr>
+<tr><td>Collapsed: First's ring</td><td>First's account</td><td>First's account</td><td><b>48 × 52 dp</b> (the ring box: ring 36, 12 dp to its right, the row's full height)</td></tr>
+<tr><td>Collapsed: First's row, Second's row, edges</td><td>each row its own account</td><td><b>the All tab</b></td><td>the rest of the content</td></tr>
+<tr><td>Expanded: each header's ring with its time line</td><td>that header's account</td><td>that account</td><td><b>at least 48 × 60 dp</b> (the ring box — the wider of the 44 dp ring and its time line, as today — plus 4 of its 14 dp gap; the header's height). 58 dp high where the time line is absent</td></tr>
+<tr><td>Expanded: header text, bar, figure, the gaps, the strip</td><td>that header's account; the panel First</td><td><b>the All tab</b></td><td>the rest</td></tr>
+<tr><td>"Refresh"</td><td>refreshes every account</td><td>same</td><td>system button</td></tr>
+<tr><td>Single account (Second = None)</td><td>one target, the account</td><td><b>unchanged</b></td><td>whole content</td></tr></table>
+<ul class="ann">
+<li>Ring targets meet Material's 48 dp without moving a pixel of the expanded view; collapsed, the 48 dp box is what sets the ring-to-row gap at 12 dp (§2b). Two ring boxes in the expanded view are 6 dp apart vertically (three accounts) or 10 (two); neither overlaps.</li>
+<li>"Tapping a number opens" keeps its two chips. With two or more accounts shown its caption adds: "With two or more accounts, this applies to a 5h ring. Anywhere else opens Cooldown on All." So "That service's app" sends a ring tap to the provider's app and everything else to Cooldown's All tab.</li>
+<li><span class="dev">flag</span> An account with no 5h has no ring (§1), so the notification has no direct route to it: every tap on its row or header opens All, one tap from its tab. Follows from the two decisions together (Q10).</li>
+<li>The All tab opens on the remembered Summary filter (<code>summaryFilter</code>), settled by its memory rule first. If the Summary does not exist when the tap lands (fewer than two signed-in accounts), the app opens on the first account.</li>
+<li>TalkBack: the content reads "Open all accounts" as its action; each ring keeps "5-hour window, 34 percent" with the action "Open Teams".</li></ul>
+<h3>§4b · iOS Live Activity and Dynamic Island</h3>
+<div class="scope" id="s4i" style="background:#e9e9ee"></div>
+<table class="t"><tr><th>Region</th><th>Today</th><th>v2.1</th><th>Hit size</th></tr>
+<tr><td>Lock screen, two or three rows: a ring</td><td>the whole activity opens the first account</td><td>a <code>Link</code> to that row's account</td><td>two rows <b>44 × 52 pt</b> (ring 36 padded 4 each side, the row's height); three rows <b>44 × 42 pt</b> (ring 32 padded 6 each side, 4 into each gap)</td></tr>
+<tr><td>Lock screen, anywhere else</td><td>the first account</td><td><b>the All tab</b> (<code>widgetURL</code>, a new <code>cooldown://summary</code>)</td><td>the rest</td></tr>
+<tr><td>Lock screen, one account</td><td>the account</td><td><b>unchanged</b></td><td>whole</td></tr>
+<tr><td>Island compact and minimal, two or more accounts shown</td><td>the first account</td><td><b>the All tab</b> — iOS gives these one target, and the rule's default is All (Q10)</td><td>the pill</td></tr>
+<tr><td>Island expanded, two or more accounts shown</td><td>the first account</td><td>the ring: the first account; elsewhere: the All tab</td><td>ring 48 pt</td></tr></table>
+<ul class="ann">
+<li>The three-row ring target is 2 pt short of 44 pt in height (rows are 34 pt, 8 apart); width is the full 44. <span class="unv">unverified</span> on the lock screen. A row with no 5h has no ring and no Link.</li>
+<li>iOS has no "Tapping a number opens" setting; a ring always opens Cooldown on that account. On iPad the Summary is the "All" entry of the sidebar / top bar.</li></ul>
+<div class="spec"><b>Spec changes.</b> <code>notification.md</code> §0 ("Tapping a number opens" caption), §1.5 (the Duet row), §2.5 (rewritten: the table above); <code>widgets.md</code> §2.1 "Account tap" and the Live Activity / Island sections; <code>app.md</code> §6.3. Code: <code>PinnedNotification.kt</code> (content intent → All; one <code>setOnClickPendingIntent</code> per ring box), <code>MainActivity</code> (an "open All" extra), <code>notif_duet*.xml</code>; <code>LiveAndControl.swift</code>, <code>FaceViews.swift</code>, <code>Faces.swift</code> (<code>DeepLink.summary</code>), the app's URL handler.</div>
+
+<h2 id="q">Open questions, each with a recommendation</h2>
+<table class="t"><tr><th>#</th><th>Question</th><th>Recommendation</th><th>Alternative</th></tr>
+<tr><td>Q1 · §1</td><td>Mixed lists (Summary rows, iPad sidebar, Live Activity rows, Overview Mini): a no-5h row closes up and no longer shares the left edge of ringed rows.</td><td><b>Close up, as drawn.</b> It is what "no slot, no exceptions" asks, and the longer bar is honest room.</td><td>Keep a blank slot only in mixed lists (aligned, but it is a slot).</td></tr>
+<tr><td>Q2 · §1</td><td>Account share card for a no-5h account: its 88 dp header ring carries the Weekly. Not a 5h mark, so left as shipped — but on every other surface a ring now means 5h.</td><td><b>Leave as shipped in v2.1</b>; revisit with the share card's next change.</td><td>Drop the header ring for a no-5h account and lead with the Weekly figure.</td></tr>
+<tr><td>Q3 · §2</td><td>Status-bar "Whichever is higher" with three accounts.</td><td><b>Compare all three</b>, ties to First, then Second; add a "Third" chip. The icon is the always-visible alarm; a third account at 95% should reach it even though its row needs an expand. The glyph's colour says whose it is.</td><td>Keep it to First and Second (the collapsed pair), no "Third" chip.</td></tr>
+<tr><td>Q4 · §2</td><td>Three headers plus a strip pass 256 dp from about 1.2× font scale.</td><td><b>Cap the three-account expanded text at 1.1×</b> (the collapsed Duet's existing exception). Two accounts keep scaling.</td><td>Let it scale and drop the strip to a "+1" tail on First's label line when it would be cut.</td></tr>
+<tr><td>Q5 · §2/§4</td><td>Collapsed ring box: 48 dp wide (chrome 98, a 12 dp ring-to-row gap) or 44 dp (chrome 94, today's 8 dp gap).</td><td><b>48 dp.</b> Costs each bar 4 dp and meets the 48 dp target.</td><td>44 × 52 dp, 4 dp more bar.</td></tr>
+<tr><td>Q6 · §2</td><td>A fault on the third account while collapsed.</td><td><b>Nothing collapsed</b>, as for any account not shown; its strip leads the expanded panel after First's and Second's.</td><td>The 6 dp fault dot after Second's name.</td></tr>
+<tr><td>Q7 · §2</td><td>iOS "Shows" grows to three picks. Should the default also grow to the first three accounts? Then an install with three accounts gets three compact rows without touching Settings.</td><td><b>Default stays the first two</b>; three rows only when the user picks a third. Nobody's lock screen changes on update.</td><td>Default to the first three.</td></tr>
+<tr><td>Q8 · §3</td><td>A widget whose group becomes empty.</td><td><b>The message</b> "No Work accounts · tag one in Cooldown"; the choice is kept.</td><td>Fall back to All.</td></tr>
+<tr><td>Q9 · §3</td><td>How a filtered widget says its group.</td><td><b>A corner glyph</b> (10 dp/pt, no layout cost); Android 4×2 also words it in the stamp.</td><td>A label row "Work" on top: clearer, but costs 18 pt and can push Overview cards down a tier.</td></tr>
+<tr><td>Q10 · §4</td><td>(a) The Island's single target with two or more accounts. (b) A no-5h account has no ring, so no direct route.</td><td><b>(a) All</b> — one rule everywhere: only a ring opens an account. <b>(b) Accept.</b></td><td>(a) The first account, since the Island shows only it. (b) Make a no-5h account's figure its target.</td></tr></table>
+
+<h2 id="u">Unverified until a device pass</h2>
+<ul class="ann">
+<li>Android: the 38 dp longer collapsed bars and the moved drop-order rungs on One UI (Fold 7 cover and inner) and at 360 dp; three headers plus a strip against the real expanded cap on One UI 8 (the cap is "about 256 dp"; the Fold 7 gave about 272); a second and third <code>PendingIntent</code> on views inside the custom content under <code>DecoratedCustomViewStyle</code> on One UI.</li>
+<li>iOS: the Live Activity's drawn widths (iPhone 361 pt, iPad about 400 pt) are estimates; three compact rows at 142 pt on an iPhone SE-class screen; <code>Link</code> hit areas on the lock screen; that a placed Overview survives the move to a configurable widget of the same kind; the corner glyph's place inside the system margin on each family; the system edit sheet's exact look.</li></ul>
+</main>
+<script>
+const ink=a=>'rgba(var(--mink),'+a+')';
+const put=(id,fn)=>{const el=document.getElementById(id);try{el.innerHTML=fn()}catch(e){el.innerHTML='<div class="err">'+id+': '+e.message+'</div>'}};
+const fig=(c,h)=>'<figure><figcaption>'+c+'</figcaption>'+h+'</figure>';
+const TODAY='<em>TODAY</em> · ',NEW='<u>v2.1</u> · ';
+function mk(k,c,s){let i='';if(k==='claude'){for(let r=0;r<10;r++)i+='<path d="M12 12L12 2.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" transform="rotate('+(r*36+(r%2?7:0))+' 12 12)"/>'}else if(k==='gpt'){for(let r=0;r<3;r++)i+='<ellipse cx="12" cy="7.2" rx="3.5" ry="5.8" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate('+r*120+' 12 12)"/>'}else i='<path d="M12 2C12.8 8 16 11.2 22 12C16 12.8 12.8 16 12 22C11.2 16 8 12.8 2 12C8 11.2 11.2 8 12 2Z" fill="currentColor"/>';
+ return '<svg class="mk" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="color:'+c+'">'+i+'</svg>'}
+function TG(k,sz,st){const i=k==='Work'?'<rect x="2.5" y="6.5" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 6.5V4.5h7v2M2.5 12h19" fill="none" stroke="currentColor" stroke-width="2"/>':'<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2"/>';return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" style="flex:none;'+(st||'')+'">'+i+'</svg>'}
+const F=(t,sz,col)=>'<span class="fg" style="font-size:'+sz+'px;color:'+col+'">'+t.replace('%','<small>%</small>')+'</span>';
+function ring(S,pct,tick,o){o=o||{};const c=S/2,sw=(S<=48?.1:.13)*S,R=.39*S,P=(r,f)=>(c+r*Math.sin(6.2832*f)).toFixed(1)+','+(c-r*Math.cos(6.2832*f)).toFixed(1),arc=(a,b)=>{if(b-a>=.9999)b=a+.9999;return 'M'+P(R,a)+'A'+R+','+R+' 0 '+(b-a>.5?1:0)+' 1 '+P(R,b)};
+ let s='<svg width="'+S+'" height="'+S+'" viewBox="0 0 '+S+' '+S+'" style="flex:none;display:block;opacity:'+(o.dim||1)+'"><circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="none" stroke="'+ink(o.grey||o.na?.22:.16)+'" stroke-width="'+sw+'"/>';
+ if(o.na){const k=.12*S;return s+'<path d="M'+(c-k)+','+(c-k)+'L'+(c+k)+','+(c+k)+'M'+(c+k)+','+(c-k)+'L'+(c-k)+','+(c+k)+'" stroke="'+ink(.45)+'" stroke-width="1.8" stroke-linecap="round"/></svg>'}
+ if(pct==null)return s+'<text x="'+c+'" y="'+(c+.1*S)+'" text-anchor="middle" font-size="'+(.29*S)+'" font-weight="700" fill="'+ink(.5)+'">—</text></svg>';
+ const col=pct>=100?'var(--red)':pct>90?'var(--org)':pct>80?'var(--yel)':o.col,f=Math.max(pct/100,.09);
+ if(!o.grey){s+='<path d="'+arc(0,f)+'" fill="none" stroke="'+col+'" stroke-width="'+sw+'"/>';
+  if(tick!=null){if(pct>tick+3)s+='<path d="'+arc(tick/100,pct/100)+'" fill="none" stroke="var(--red)" stroke-width="'+sw+'"/>';
+   else if(pct<tick-1&&S>=28)s+='<path d="'+arc(f,tick/100)+'" fill="none" stroke="'+o.col+'" stroke-opacity=".6" stroke-width="'+Math.max(1,S/60)+'" stroke-dasharray="'+Math.max(1.6,S/26)+'"/>'}
+  if(pct<100)s+='<path d="M'+P(R-sw*.85,f)+'L'+P(R+sw*.85,f)+'" stroke="'+(tick!=null&&pct>tick+3?'var(--red)':col)+'" stroke-width="'+Math.max(1.3,S/40)+'"/>';
+  if(tick!=null)s+='<path d="M'+P(R-sw,tick/100)+'L'+P(R+sw,tick/100)+'" stroke="'+ink(.9)+'" stroke-width="'+Math.max(1.5,S/32)+'" stroke-linecap="round"/>'}
+ const fc=o.grey?ink(.45):pct>90?col:'var(--ink)';
+ if(o.digits){const fs=o.fs||.34*S;return s+'<text x="'+c+'" y="'+(c+.36*fs).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+fc+'">'+pct+'</text></svg>'}
+ const txt=pct+'%',fs=(txt.length>=4?.24:.29)*S;
+ return s+'<text x="'+c+'" y="'+(c+.36*fs).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'" font-weight="700" fill="'+fc+'">'+pct+'<tspan font-size="'+(fs*.58).toFixed(1)+'">%</tspan></text></svg>'}
+function bar(p,t,h,col,o){o=o||{};const over=t!=null&&p>t+3,full=p>=100,w=Math.max(p,3);
+ return '<div class="bar" style="height:'+h+'px;--bc:'+col+';opacity:'+(o.op||1)+';margin-top:'+(o.mt==null?(h>8?4:1):o.mt)+'px">'
+ +(p>0?'<div class="fill" style="width:'+w+'%'+(full?';border-radius:99px':'')+'"></div>':'')
+ +(over?'<div class="rz" style="left:'+t+'%;width:'+(p-t)+'%'+(full?';border-radius:0 99px 99px 0':'')+'"></div>':'')
+ +(o.room&&t!=null&&p<t-1?'<div class="rm" style="left:'+w+'%;width:'+(t-w)+'%"></div>':'')
+ +(p>0&&!full?'<div class="em" style="left:'+w+'%'+(over?';background:var(--red)':'')+'"></div>':'')
+ +(t!=null?'<div class="tk" style="left:'+t+'%"></div>':'')+'</div>'}
+// the 12 dp/pt 5h glyph that leads a 5h line (status-bar ring geometry: hairline, band, needle)
+const g5=(col,p)=>{const a=6.2832*p/100,x=(12+9.2*Math.sin(a)).toFixed(1),y=(12-9.2*Math.cos(a)).toFixed(1);return '<svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:4px"><circle cx="12" cy="12" r="9.2" fill="none" stroke="'+ink(.5)+'" stroke-width="1.5"/><path d="M12,2.8A9.2,9.2 0 '+(p>50?1:0)+' 1 '+x+','+y+'" fill="none" stroke="'+col+'" stroke-width="4"/><path d="M12,12L18.6,4.5" stroke="'+ink(.85)+'" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="'+ink(.85)+'"/></svg>'};
+const SW=c=>'<span style="width:34px;height:20px;border-radius:10px;background:'+c+';display:inline-block;position:relative;flex:none"><i style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff"></i></span>';
+const AC={
+ T:{n:'Teams',mk:'claude',col:'var(--claude)',plan:'Max',r:[34,52],t5:'2h 20m',u:52,g:39,pl:'<b class="r">22h 3m ahead</b>',rs:'Sun 9:32 PM',rd:'Sun',cap:'<b>39%</b> pace mark · 13 over',tag:'Work'},
+ P:{n:'Personal',mk:'claude',col:'var(--pers)',plan:'Pro',r:[12,60],t5:'3h 15m',u:50,g:68,pl:'<b class="g">1d 6h behind</b>',rs:'Fri 9:00 AM',rd:'Fri',cap:'<b>68%</b> pace mark · 18 under',tag:'Personal'},
+ G:{n:'ChatGPT',mk:'gpt',col:'var(--gpt)',plan:'Plus',r:null,u:31,g:44,pl:'<b class="g">21h 50m behind</b>',rs:'Wed 12:30 PM',rd:'Wed',cap:'<b>44%</b> pace mark · 13 under',tag:'Personal'},
+ M:{n:'Gemini',mk:'gem',col:'var(--gem)',plan:'Pro',r:[40,55],t5:'1h 5m',u:61,g:55,pl:'<b class="r">10h 4m ahead</b>',rs:'Thu 8:00 AM',rd:'Thu',cap:'<b>55%</b> pace mark · 6 over',tag:'Work'},
+ held:{n:'Work',mk:'claude',col:'var(--claude)',plan:'Team',r:[93,83],t5:'50m',u:30,g:44,word:'Held · 3:40 PM',wc:'var(--org)',pl:'<b class="g">23h 31m behind</b>',rs:'Sat 8:00 AM',rd:'Sat'},
+ out:{n:'Atlas',mk:'claude',col:'var(--rose)',plan:'Max',r:[12,60],u:100,g:70,spent:1,word:'Out · Thu',wc:'var(--red)',rs:'Thu 8:00 AM',rd:'Thu'},
+ sign:{n:'Product',mk:'claude',col:'var(--pers)',r:'none',u:null,word:'Sign in',wc:'var(--fault)'},
+ none:{n:'Design',mk:'gpt',col:'var(--gpt)',r:'none',u:null,word:'No reading'},
+ stale:{n:'Studio',mk:'claude',col:'var(--lab)',r:[48,70],t5:'1h 40m',u:44,g:57,stale:1,word:'Stale',wc:'var(--fault)',pl:'<b class="g">21h 50m behind</b>',rs:'Sat 9:10 PM',rd:'Sat'}};
+const sev=a=>a.u>=100?'var(--red)':a.u>90?'var(--org)':a.u>80?'var(--yel)':a.col;
+const wf=a=>a.u==null?['—','var(--ink3)']:a.spent?['100%','var(--red)']:[a.u+'%',sev(a)];
+// the 5h ring of an account, or null where the plan has none (v2.1); today = the cross slot
+function dring(a,S,o){o=o||{};if(a.r==='none')return ring(S,null);if(a.r==null)return o.today?ring(S,null,null,{na:1}):null;
+ return ring(S,a.r[0],a.r[1],{col:a.col,grey:a.spent,dim:a.stale?.45:1,digits:o.digits,fs:o.fs})}
+const wbar=(a,h,o)=>a.u==null?bar(0,null,h,'var(--ink3)',o):bar(a.u,a.spent?null:a.g,h,sev(a),Object.assign({op:a.stale?.45:1},o||{}));
+function pline(a,f){if(a.u==null)return 'No reading yet';if(a.spent)return '<span class="r">Out until '+a.rs+'</span>';return a.pl+(f===0?' · resets '+a.rs:f===1?' · '+a.rs:f===2?' · '+a.rd:'')}
+function drow(a){const f=wf(a);return '<div class="dr"><div class="dc"><div class="dn">'+mk(a.mk,a.col,14)+'<span class="nm">'+a.n+'</span>'+(a.dot?'<i class="cd" style="background:'+a.dot+'"></i>':'')+(a.word?'<span class="wd" style="color:'+(a.wc||'var(--ink2)')+'">'+a.word+'</span>':'')+'</div>'+wbar(a,8)+'</div><div class="df" style="opacity:'+(a.stale?.5:1)+'">'+F(f[0],18,f[1])+'</div></div>'}
+const shade=(W,h,o)=>{o=o||{};return '<div class="shade'+(o.dk?' dk':'')+'"><div class="nc" style="width:'+(W+32)+'px"><div class="top">Cooldown · Pinned usage'+(o.x?' · expanded':'')+'</div>'+h+(o.ref?'<div style="margin-top:8px;font-size:12px;font-weight:600;color:var(--ink2)"><span class="'+(o.tap?'tref':'')+'" style="padding:3px 8px;border-radius:6px">Refresh</span></div>':'')+'</div></div>'};
+// collapsed, today: two ring slots (136 dp chrome)
+function duoOld(W,a,b,cap,o){return fig(cap,shade(W,'<div class="dq">'+dring(a,36,{today:1})+'<span style="width:6px;flex:none"></span>'+dring(b,36,{today:1})+'<span style="width:8px;flex:none"></span><div class="dw">'+drow(a)+drow(b)+'</div></div>',o))}
+// collapsed, v2.1: First's ring only, in a 48 dp box (98 dp chrome); none where First has no 5h (50 dp)
+function duo(W,a,b,cap,o){o=o||{};const r=dring(a,36);return fig(cap,shade(W,'<div class="dq'+(o.tap?' tall':'')+'">'+(r?'<div class="rb'+(o.tap?' tacc':'')+'" style="width:48px">'+r+'</div>':'')+'<div class="dw">'+drow(a)+drow(b)+'</div></div>',o))}
+function xh(a,f,o){o=o||{};const g=wf(a),r=dring(a,44),t=r&&a.t5&&!a.spent&&a.r!=='none';
+ return '<div class="xh" style="height:'+(r?60:58)+'px">'+(r?'<div class="xr'+(o.tap?' tacc':'')+'" style="'+(o.tap?'height:'+(t?60:58)+'px;display:flex;flex-direction:column;justify-content:center':'')+'">'+r+(t?'<div>in '+a.t5+'</div>':'')+'</div>':'')
+ +'<div class="dc"><div class="dn" style="font-size:14px;height:19px">'+mk(a.mk,a.col,14)+'<span class="nm">'+a.n+(o.short&&a.n.length>6?'':' · Weekly')+'</span>'+(a.dot?'<i class="cd" style="background:'+a.dot+'"></i>':'')+'</div>'+wbar(a,13)+'<div class="xs">'+pline(a,f)+'</div></div><div class="xf" style="opacity:'+(a.stale?.5:1)+'">'+F(g[0],24,g[1])+'</div></div>'}
+function xp(W,list,f,cap,o){o=o||{};const three=list.length>2,g=three?6:10;
+ let h=(o.synth?'<div class="synb">SYNTHETIC DATA</div>':'')+list.map((a,i)=>(i?'<div style="height:'+g+'px"></div>':'')+xh(a,f,o)).join('');
+ if(o.strip)h+='<div class="strip" style="margin-top:'+(three?8:10)+'px'+(three?'':';margin-bottom:8px')+'"><i class="cd" style="background:var(--fault)"></i><b>'+o.strip+'</b>'+(o.more?'<span>'+o.more+'</span>':'')+'</div>';
+ return fig(cap,shade(W,'<div class="'+(o.tap?'tall':'')+'" style="padding:2px 0 4px">'+h+'</div>',Object.assign({x:1},o)))}
+const {T,P,G,M}=AC;
+
+// ---------- §1 ----------
+put('s1a',()=>duoOld(271,T,G,TODAY+'Fold 7 cover (271): Second has no 5h → its slot keeps a track and a cross; bar 135')
+ +duo(271,T,G,NEW+'Second has no 5h: nothing to remove (Second never has a ring, §2); bar 173')
+ +duoOld(271,G,T,TODAY+'First has no 5h: the cross leads the block')
+ +duo(271,G,T,NEW+'First has no 5h: no ring, rows start at the content edge; chrome 50, bar 221')
+ +duo(220,G,P,NEW+'360 dp phone (220): bar 170')
+ +duo(352,G,AC.out,NEW+'Fold 7 inner (352): bar 302 · Second out for the week')
+ +fig('Single notification, no 5h — as shipped (B1): no ring, the Weekly owns the row','<div class="shade"><div class="nc" style="width:303px"><div class="top">Cooldown · Pinned usage</div><div style="display:flex;align-items:center;height:53px"><div class="dc"><div class="dn" style="font-size:13px;height:19px">'+mk('gpt',G.col,14)+'<span class="nm">ChatGPT · Weekly</span></div>'+bar(G.u,G.g,13,G.col,{mt:3})+'<div class="xs">'+pline(G,2)+'</div></div><div class="xf">'+F('31%',32,G.col)+'</div></div></div></div>'));
+
+function tile(W,a,o){o=o||{};const r=o.today?ring(72,null,null,{na:1}):dring(a,72),f=wf(a);
+ return '<div class="card" style="width:'+W+'px"><div style="display:flex;align-items:center;gap:14px">'+(r||'')+'<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;height:20px;font-size:13.5px"><span>Weekly</span>'+F(f[0],18,f[1])+'</div>'+wbar(a,10,{mt:5,room:1})+'<div class="cap">'+(a.cap||'')+'</div></div></div><div style="font-size:13.5px;font-weight:600;margin-top:10px">'+pline(a,0)+'</div>'+(a.r&&a.r!=='none'?'<div style="font-size:13.5px;color:var(--ink2);margin-top:2px">'+g5(a.col,a.r[0])+'resets in '+a.t5+' · on track for ~69%</div>':'')+'</div>'}
+put('s1b',()=>fig(TODAY+'360 dp phone, closed tile: the ring slot keeps a grey track and a cross ("No 5-hour window"); bars 210 dp',tile(328,G,{today:1}))
+ +fig(NEW+'no ring: the Weekly bar spans the card, 296 dp (+86). Pace line under it; no 5h line, no 5h chip (as shipped)',tile(328,G))
+ +fig('For comparison, an account with a 5h — unchanged',tile(328,T)));
+
+function srow(a,o){o=o||{};const r=dring(a,48,o),f=wf(a);
+ return '<div class="srow">'+(r||'')+'<div class="dc"><div class="l1">'+TG(a.tag,14,'color:var(--ink2)')+mk(a.mk,a.col,18)+'<span class="nm">'+a.n+'</span><span class="pill">'+a.plan+'</span><span style="margin-left:auto">'+F(f[0],17,f[1])+'</span></div>'+wbar(a,10,{mt:0,room:1})+'<div class="cap">'+(a.cap||'')+'</div><div class="l3">'+pline(a,0)+'</div></div></div>'}
+const shead='<div class="sh">Weekly <span class="seg"><i class="on">All</i><i>Personal</i><i>Work</i></span><span class="sort">your order ▾</span></div>';
+put('s1c',()=>fig(TODAY+'Summary, 360 dp: every row has the 48 dp frame; ChatGPT\'s is a grey ring with a cross','<div class="card" style="width:328px">'+shead+srow(T)+srow(G,{today:1})+srow(P)+'</div>')
+ +fig(NEW+'ChatGPT\'s row has no ring and closes up: mark, name, bar and pace line start 60 dp further left (bar 296 against 236). The other rows are untouched','<div class="card" style="width:328px">'+shead+srow(T)+srow(G)+srow(P)+'</div>')
+ +fig(NEW+'filter Personal where only no-5h accounts show: the list is flush','<div class="card" style="width:328px"><div class="sh">Weekly <span class="seg"><i>All</i><i class="on">Personal</i><i>Work</i></span><span class="sort">your order ▾</span></div>'+srow(G)+srow(Object.assign({},G,{n:'Side',u:8,g:20,cap:'<b>20%</b> pace mark · 12 under',pl:'<b class="g">20h 9m behind</b>',rs:'Sat 6:00 PM',plan:'Go'}))+'</div>'));
+function side(a,o){o=o||{};const r=dring(a,40,o),f=wf(a);return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)">'+(r||'')+'<div class="dc"><div style="display:flex;align-items:center;gap:6px;font-size:16px;height:21px">'+mk(a.mk,a.col,16)+'<span class="nm">'+a.n+'</span><span class="pill">'+a.plan+'</span></div>'+wbar(a,4,{mt:5})+'</div><span style="min-width:40px;text-align:right">'+F(f[0],16,f[1])+'</span></div>'}
+function snap(a,o){o=o||{};const r=dring(a,32,o),f=wf(a);return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)">'+(r||'')+'<div class="dc"><div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;height:18px">'+mk(a.mk,a.col,14)+'<span class="nm">'+a.n+'</span><span style="margin-left:auto">'+F(f[0],17,f[1])+'</span></div>'+wbar(a,8,{mt:3})+'<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink2);margin-top:4px"><span>'+a.pl+'</span><span>Resets '+a.rs+'</span></div></div></div>'}
+put('s1c2',()=>fig(TODAY+'iPad sidebar (280 pt): the 40 pt grey cross "so names align"','<div class="card" style="width:280px;border-radius:14px">'+side(T)+side(G,{today:1})+side(P)+'</div>')
+ +fig(NEW+'no ring on ChatGPT\'s row; name and the 4 pt bar gain 50 pt','<div class="card" style="width:280px;border-radius:14px">'+side(T)+side(G)+side(P)+'</div>')
+ +fig(TODAY+'Summary snapshot rows (300 pt card): the 32 pt ring drawn as a cross','<div class="card" style="width:300px;border-radius:0;background:var(--bg)">'+snap(T)+snap(G,{today:1})+'</div>')
+ +fig(NEW+'no ring; the row closes up (+40 pt). Android\'s 360 dp card the same','<div class="card" style="width:300px;border-radius:0;background:var(--bg)">'+snap(T)+snap(G)+'</div>'));
+
+function otile(a,o){o=o||{};const r=dring(a,64,o),f=wf(a);return '<div style="width:306px"><div style="display:flex;align-items:center;gap:14px">'+(r||'')+'<div class="dc"><div style="display:flex;align-items:center;gap:6px;font-size:15px;height:20px">'+mk(a.mk,a.col,16)+'<span class="nm">'+a.n+' · Weekly</span><span style="margin-left:auto">'+F(f[0],16,f[1])+'</span></div>'+wbar(a,8,{mt:6})+'</div></div><div style="font-size:14.5px;font-weight:600;margin-top:8px">'+pline(a,0)+'</div>'+(a.r&&a.r!=='none'?'<div style="font-size:14.5px;color:var(--ink2);margin-top:2px">'+g5(a.col,a.r[0])+'resets in '+a.t5+' · on track for ~69%</div>':'')+'</div>'}
+function mini(a,o){o=o||{};const f=wf(a);const r=a.r==null?(o.today?'<span style="width:30px;height:30px;flex:none;outline:1px dashed rgba(0,0,0,.25)"></span>':''):dring(a,30,{digits:1,fs:11});
+ return '<div style="display:flex;align-items:center;gap:6px;height:42px">'+r+mk(a.mk,a.col,13)+'<span class="nm" style="width:58px;font-size:13px;flex:none">'+a.n+'</span><div class="dc">'+wbar(a,5,{mt:0})+'</div><span style="width:30px;text-align:right;flex:none">'+F(f[0],12,f[1])+'</span></div>'}
+const wgI=(w,h,inner,g)=>'<div class="wg" style="width:'+w+'px;height:'+h+'px;padding:16px;display:block;border-radius:22px">'+(g?TG(g,10,'position:absolute;left:6px;top:6px;color:var(--ink2)'):'')+inner+'</div>';
+put('s1d',()=>fig(TODAY+'Overview T3 Regular tile (Large, 306 pt cell): the greyed 64 pt ring with a cross',wgI(338,132,otile(G,{today:1})))
+ +fig(NEW+'no ring: title, figure and the 8 pt bar span the cell (+78 pt); pace line under; no 5h line',wgI(338,132,otile(G)))
+ +fig(TODAY+'Overview Medium, two Mini rows: ChatGPT keeps an empty 30 pt slot (outlined here only to show it)',wgI(338,158,'<div style="display:flex;flex-direction:column;gap:6px;justify-content:center;height:100%">'+mini(T)+mini(G,{today:1})+'</div>'))
+ +fig(NEW+'no slot: ChatGPT\'s mark starts at the leading edge, its 5 pt bar gains 36 pt',wgI(338,158,'<div style="display:flex;flex-direction:column;gap:6px;justify-content:center;height:100%">'+mini(T)+mini(G)+'</div>')));
+// iOS Live Activity rows
+const laLine=(a,f)=>a.u==null?'<span style="color:var(--org)">Sign in again</span>':a.stale?'<span style="color:var(--org)">as of 3:10 PM</span>':a.spent?'<span class="r">Out until '+a.rs+'</span>':pline(a,f);
+function la2(a,o){o=o||{};const f=wf(a),r=a.r==null?(o.today?'<span style="width:36px;height:36px;flex:none;outline:1px dashed rgba(255,255,255,.3)"></span>':''):dring(a,36);
+ return '<div class="lr" style="gap:12px;height:52.5px">'+(r?(o.tap&&a.r!=null?'<div class="tacc" style="margin:0 -4px;padding:8.25px 4px;border-radius:6px">'+r+'</div>':r):'')+'<div class="dc"><div class="dn" style="font-size:15px;height:18px;gap:5px">'+mk(a.mk,a.col,15)+'<span class="nm">'+a.n+' · Weekly</span></div>'+wbar(a,8,{mt:6})+'<div class="ll" style="font-size:12px;height:14.5px;margin-top:6px">'+laLine(a,o.f==null?1:o.f)+'</div></div><div class="lf" style="opacity:'+(a.stale?.5:1)+'">'+F(f[0],36,a.u==null||a.stale?'var(--ink2)':f[1])+'</div></div>'}
+function la3(a,o){o=o||{};const f=wf(a),r=a.r==null?'':dring(a,32,{digits:1,fs:11});
+ return '<div class="lr" style="gap:10px;height:34px">'+(r?(o.tap?'<div class="tacc" style="margin:-4px -6px;padding:5px 6px;border-radius:6px">'+r+'</div>':r):'')+'<div class="dc"><div class="dn" style="font-size:14px;height:17px;gap:4px">'+mk(a.mk,a.col,13)+'<span class="nm" style="flex:0 1 auto;min-width:'+(a.n.length>8?64:0)+'px">'+a.n+'</span><span class="ll" style="font-size:12px;font-weight:400;margin-left:4px;flex:none">'+laLine(a,o.f==null?2:o.f)+'</span></div>'+wbar(a,7,{mt:5})+'</div><div class="lf" style="width:62px;height:34px;display:flex;align-items:center;justify-content:flex-end;opacity:'+(a.stale?.5:1)+'">'+F(f[0],28,a.u==null||a.stale?'var(--ink2)':f[1])+'</div></div>'}
+const la=(W,rows,gap,cap,o)=>fig(cap,'<div class="lock"><div class="la iosd'+(o&&o.tap?' tall':'')+'" style="width:'+W+'px'+(o&&o.tap?';background:linear-gradient(rgba(47,93,154,.4),rgba(47,93,154,.4)),rgba(28,28,30,.92)':'')+'">'+rows.join('<div style="height:'+gap+'px"></div>')+'</div></div>');
+// one account, as shipped: ring 48, "Teams · Weekly" 15 pt, bar 8, two 12.5 pt lines, figure 44
+function la1(a){const f=wf(a);return '<div class="lr" style="gap:12px">'+dring(a,48)+'<div class="dc"><div class="dn" style="font-size:15px;height:18px;gap:5px">'+mk(a.mk,a.col,15)+'<span class="nm">'+a.n+' · Weekly</span></div>'+wbar(a,8,{mt:6})+'<div class="ll" style="font-size:12.5px;height:15px;margin-top:6px">'+pline(a,2)+'</div><div class="ll" style="font-size:12.5px;height:15px;margin-top:2px">'+g5(a.col,a.r[0])+'resets in '+a.t5+'</div></div><div class="lf">'+F(f[0],44,f[1])+'</div></div>'}
+put('s1d2',()=>la(361,[la2(T),la2(G,{today:1})],10,TODAY+'Live Activity, two rows: ChatGPT keeps an empty 36 pt slot so the bars line up')
+ +la(361,[la2(T),la2(G)],10,NEW+'no slot: ChatGPT\'s label and bar start at the leading edge (+48 pt)'));
+
+const chip=(t,c)=>'<span class="chip '+(c||'')+'">'+t+'</span>';
+put('s1e',()=>fig(TODAY+'Android ⋮ › Headline… for ChatGPT: two groups greyed at 45% with their captions','<div class="set" style="width:328px"><h4>'+mk('gpt',G.col,20)+' ChatGPT</h4><div style="opacity:.45"><div class="lab">HEADLINE</div><span class="seg"><i class="on">Weekly</i><i>5-hour</i><i>Auto</i></span></div><div class="note">This plan has no 5-hour window, so Weekly is always the headline.</div><div style="opacity:.45"><div class="lab">STATUS-BAR ICON</div><span class="seg"><i>5h ring</i><i class="on">Weekly bar</i></span></div><div class="note">This plan has no 5-hour window, so the status bar always shows the Weekly bar.</div><hr><div class="lab">MODEL LIMITS</div><div style="display:flex;justify-content:space-between"><span>Show model limits<br><span class="mut" style="font-size:12px">Codex · 12% this week</span></span>'+SW('var(--gpt)')+'</div></div>')
+ +fig(NEW+'both groups absent; the sheet is its Model limits group. With no model cap the ⋮ has no "Headline…" item. iOS account page: the Headline control and its footer absent','<div class="set" style="width:328px"><h4>'+mk('gpt',G.col,20)+' ChatGPT</h4><div class="lab">MODEL LIMITS</div><div style="display:flex;justify-content:space-between"><span>Show model limits<br><span class="mut" style="font-size:12px">Codex · 12% this week</span></span>'+SW('var(--gpt)')+'</div></div>')
+ +fig(TODAY+'Reset pings (Android): every account has both rows. iOS Reset alerts the same ("5h", "Weekly")','<div class="set" style="width:328px"><div style="font-size:15px">ChatGPT</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>5h reset</span><span class="seg"><i class="on">Off</i><i>If busy</i><i>Always</i></span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span>Weekly reset</span><span class="seg"><i>Off</i><i class="on">If busy</i><i>Always</i></span></div></div>')
+ +fig(NEW+'no "5h reset" row for a no-5h account','<div class="set" style="width:328px"><div style="font-size:15px">ChatGPT</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>Weekly reset</span><span class="seg"><i>Off</i><i class="on">If busy</i><i>Always</i></span></div></div>')
+ +fig(TODAY+'Countdown widget config, WINDOW row','<div class="set" style="width:328px"><div class="rl" style="border:0;padding-top:0">Window</div><div class="note" style="margin:0">ChatGPT has one window — no control needed.</div><div class="rl">Background</div><div class="chips"><span class="wchip on">Solid</span><span class="wchip">Gradient</span><span class="wchip">Transparent</span></div></div>')
+ +fig(NEW+'no Window row','<div class="set" style="width:328px"><div class="rl" style="border:0;padding-top:0">Background</div><div class="chips"><span class="wchip on">Solid</span><span class="wchip">Gradient</span><span class="wchip">Transparent</span></div></div>'));
+
+// ---------- §2 ----------
+const ach=(a,c)=>chip(mk(a.mk,a.col,14)+a.n,c);
+const setCard=(rows)=>'<div class="set" style="width:328px"><div style="font-size:15px">Show accounts</div>'+rows+'</div>';
+const rowF='<div class="lab">First</div><div class="chips">'+ach(T,'on')+ach(P)+ach(G)+ach(M)+'</div>';
+put('s2set',()=>fig(NEW+'four accounts, all three set. The new row is marked; First\'s and Second\'s chips are disabled in it',setCard(rowF+'<div class="lab">Second · optional</div><div class="chips">'+chip('None')+ach(T,'off')+ach(P,'on')+ach(G)+ach(M)+'</div><div class="newrow"><div class="lab">Third · optional</div><div class="chips">'+chip('None')+ach(T,'off')+ach(P,'off')+ach(G)+ach(M,'on')+'</div><div class="note">Shown when the notification is expanded.</div></div>'))
+ +fig(NEW+'Second is "None": the Third row at 45%, chips disabled',setCard(rowF+'<div class="lab">Second · optional</div><div class="chips">'+chip('None','on')+ach(T,'off')+ach(P)+ach(G)+ach(M)+'</div><div class="newrow" style="opacity:.45"><div class="lab">Third · optional</div><div class="chips">'+chip('None','on')+ach(T)+ach(P)+ach(G)+ach(M)+'</div></div><div class="note newrow">Choose a Second account first.</div>'))
+ +fig(NEW+'two accounts only: no Third row (today\'s card)',setCard('<div class="lab">First</div><div class="chips">'+ach(T,'on')+ach(P)+'</div><div class="lab">Second · optional</div><div class="chips">'+chip('None')+ach(T,'off')+ach(P,'on')+'</div>'))
+ +fig(NEW+'"Status-bar icon shows" with a Third set (Q3): a "Third" chip; the chips wrap on a 360 dp phone','<div class="set" style="width:328px"><div style="font-size:15px">Status-bar icon shows</div><div class="chips" style="margin-top:8px">'+chip('First')+chip('Second')+chip('Third','new')+chip('Whichever is higher','on')+'</div><div class="note">The 5h ring, or the Weekly bar where the account has no 5h or picks it, in that account\'s own colour.</div></div>'));
+put('s2col',()=>duoOld(220,T,P,TODAY+'360 dp phone (220): two rings, chrome 136, bar 84')
+ +duo(220,T,P,NEW+'360 dp phone: First\'s ring only, chrome 98, bar 122')
+ +duoOld(271,T,P,TODAY+'Fold 7 cover (271): bar 135')
+ +duo(271,T,P,NEW+'Fold 7 cover: bar 173')
+ +duoOld(352,T,P,TODAY+'Fold 7 inner (352): bar 216')
+ +duo(352,T,P,NEW+'Fold 7 inner: bar 254'));
+put('s2colst',()=>duo(271,AC.held,AC.out,NEW+'First held by a binding 5h (loud ring, "Held · 3:40 PM") · Second out for the week (100%, full red bar, no tick)')
+ +duo(271,AC.out,AC.held,NEW+'First\'s week spent: grey ring, its figure at 45% · Second\'s 5h binds: only its word says so collapsed')
+ +duo(271,AC.sign,AC.none,NEW+'Sign-in broken (hairline ring, "—") · no reading yet')
+ +duo(271,AC.stale,M,NEW+'First stale (ring and bar 45%, figure 50%) · Second quiet, over pace')
+ +duo(271,G,T,NEW+'First has no 5h (§1): no ring, chrome 50')
+ +duo(220,Object.assign({},AC.held,{n:'Personal Max 20x',word:'Held'}),AC.out,NEW+'NARROWEST · 360 dp phone, long name: the name ellipsizes, "Held · 3:40 PM" has dropped its tail (rung 3); "Out · Thu" still fits')
+ +duo(271,T,P,NEW+'dark shade',{dk:1}));
+put('s2xp',()=>xp(295,[T,P],1,TODAY+'two accounts, Fold 7 cover (expanded content 295): 2 + 60 + 10 + 60 + 4 = 136 dp. Unchanged in v2.1')
+ +xp(295,[T,P,M],1,NEW+'three accounts, Fold 7 cover: 2 + 60 + 6 + 60 + 6 + 60 + 4 = 198 dp')
+ +xp(295,[T,P,Object.assign({},AC.stale,{dot:'var(--fault)'})],1,NEW+'with the condition strip (third account stale, dimmed): 198 + 8 + 30 = <b>236 dp</b> of 256',{strip:'Studio: Stale — nothing since 6:00 AM'})
+ +xp(244,[T,P,M],2,NEW+'360 dp phone (expanded content 244): the sub lines end on their weekday; "Personal · Weekly" does not fit, so the name alone (N1-Q7, as shipped)',{short:1})
+ +xp(376,[T,P,M],0,NEW+'Fold 7 inner (expanded content 376): the full pace line'));
+put('s2xpst',()=>xp(295,[G,T,P],1,NEW+'First has no 5h (§1): a 58 dp header with no ring; its sub line gets the wider column. Total 196 dp')
+ +xp(295,[Object.assign({},AC.sign,{dot:'var(--fault)'}),AC.out,AC.held],1,NEW+'sign-in broken ("—", bare track, strip) · week spent (grey ring, no time line, "Out until …") · 5h binding (loud ring). 234 dp',{strip:'Product: Sign-in stopped working',more:'+1 more'})
+ +xp(295,[T,P,M],1,NEW+'synthetic series on: the band (19 dp), no strip — 217 dp',{synth:1})
+ +xp(295,[T,P,M],1,NEW+'dark shade',{dk:1}));
+put('s2la',()=>la(361,[la2(T),la2(P)],10,TODAY+'iPhone (≈361 pt wide), two rows: 12 + 52.5 + 10 + 52.5 + 12 = 139 pt. Unchanged in v2.1 for two accounts')
+ +la(361,[la3(T),la3(P),la3(M)],8,NEW+'iPhone, three compact rows: 12 + 34 + 8 + 34 + 8 + 34 + 12 = <b>142 pt</b> of 160. Ring 32, name 14 pt, words 12 pt, bar 7 pt, figure 28 pt')
+ +la(400,[la3(T,{f:1}),la3(P,{f:1}),la3(M,{f:1})],8,NEW+'iPad lock screen (≈400 pt wide, unverified): the same rows; the words keep the reset clock'));
+put('s2last',()=>la(361,[la3(AC.sign),la3(AC.out),la3(AC.stale)],8,NEW+'states: sign-in ("—" ring and figure, orange words) · week spent (grey ring, 100% red, full red bar) · stale ("as of", dimmed)')
+ +la(361,[la3(AC.held),la3(G),la3(P)],8,NEW+'5h binding (loud ring) · a plan with no 5h (§1: no ring, the row closes up, +42 pt) · quiet')
+ +la(343,[la3(Object.assign({},T,{n:'Personal Max 20x'}),{f:3}),la3(P),la3(M)],8,NEW+'NARROWEST · iPhone SE-class (≈343 pt), long name: the words fall to their floor ("22h 3m ahead", never cut), then the name ellipsizes')
+ +fig('Dynamic Island compact — first account only, as today (ring 30 with "34", the Weekly figure 15 pt)','<div class="iosd" style="padding:8px;background:#333;border-radius:12px;display:inline-block"><div class="isl">'+ring(30,34,52,{col:'var(--claude)',digits:1,fs:11})+F('52%',15,'var(--claude)')+'</div></div>'));
+
+// ---------- §3 ----------
+function scell(a,D,two){const r=dring(a,D),f=wf(a);const top=r||'<div style="width:'+D+'px;height:'+D+'px;display:flex;align-items:center;justify-content:center">'+F(f[0],Math.round(.4*D),f[1])+'</div>';
+ return '<div class="sc" style="width:84px">'+top+(two?'<div style="display:flex;align-items:center;gap:4px;width:76px;margin-top:3px"><div class="dc">'+wbar(a,5,{mt:0})+'</div>'+F(f[0],11,f[1])+'</div>':'<div style="width:'+D+'px;margin-top:3px">'+wbar(a,4,{mt:0})+'</div>')+'<div class="sn" style="font-size:'+(two?11:10)+'px">'+mk(a.mk,a.col,two?11:10)+a.n+'</div>'+(two?'<div style="font-size:10px;color:var(--ink2)">'+(a.r?'9:10 PM':a.rs)+'</div>':'')+'</div>'}
+const strip41=(list,g)=>'<div class="wg" style="width:363px;height:84px;padding:8px 12px">'+(g?TG(g,10,'position:absolute;left:5px;top:5px;color:'+ink(.55)):'')+list.map(a=>scell(a,42)).join('')+'</div>';
+const strip42=(list,g)=>'<div class="wg" style="width:363px;height:168px;padding:12px;flex-direction:column;gap:6px">'+(g?TG(g,10,'position:absolute;left:5px;top:5px;color:'+ink(.55)):'')+'<div style="display:flex">'+list.map(a=>scell(a,64,1)).join('')+'</div><div style="font-size:10px;color:'+ink(.55)+';display:flex;align-items:center;gap:3px">'+(g?TG(g,10)+g+' · ':'')+'as of 6:29 PM</div></div>';
+const msg41=g=>'<div class="wg" style="width:363px;height:84px;padding:8px 12px;font-size:11px;gap:5px">'+TG(g,12)+'No '+g+' accounts · tag one in Cooldown</div>';
+const msg42=g=>'<div class="wg" style="width:363px;height:168px;padding:12px;font-size:11px;flex-direction:column;gap:4px">'+TG(g,16)+'<div>No '+g+' accounts</div><div style="opacity:.75">tag one in Cooldown</div></div>';
+function cfg(sel,o){o=o||{};const wc=(t,g)=>'<span class="wchip'+(sel===t?' on':'')+(o.empty===t?' off':'')+'">'+(g?TG(t,12):'')+t+'</span>';
+ return '<div style="width:360px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0 16px 16px"><div style="font-size:17px;font-weight:600;padding:14px 0">←&nbsp;&nbsp;Widget settings</div><div style="height:76px;overflow:hidden"><div style="transform:scale(.9);transform-origin:0 0;width:363px">'+o.pv+'</div></div>'
+ +'<div class="newrow"><div class="rl">Accounts</div><div class="chips">'+wc('All')+wc('Personal',1)+wc('Work',1)+'</div>'+(o.line?'<div style="font-size:12px;color:var(--ink2);margin-top:8px">'+o.line+'</div>':'')+'</div>'
+ +'<div class="rl" style="margin-top:14px">Window</div><div style="font-size:12px;color:var(--ink2)">Fixed to each account\'s headline window — no control here.</div>'
+ +'<div class="rl" style="margin-top:14px">Background</div><div class="chips"><span class="wchip on">Solid</span><span class="wchip">Gradient</span><span class="wchip">Transparent</span></div>'
+ +'<div style="height:44px;border-radius:22px;background:var(--ink);color:var(--card);font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:18px">Save changes</div></div>'}
+put('s3cfg',()=>fig(NEW+'default: All chosen, the preview is today\'s Strip (four accounts; ChatGPT has no 5h, so its Weekly figure stands in the ring\'s place — as shipped)',cfg('All',{pv:strip41([T,P,G,M])}))
+ +fig(NEW+'Work chosen: the preview redraws to Teams and Gemini with the corner glyph',cfg('Work',{pv:strip41([T,M],'Work')}))
+ +fig(NEW+'no Work accounts yet: the chip is dimmed (38%); a tap shows the line for 3 s and selects nothing',cfg('All',{pv:strip41([P,G]),empty:'Work',line:'No Work accounts yet. Tag one in Settings.'}))
+ +fig(NEW+'stored Work, group now empty: the chip chosen and dimmed, the preview is the message',cfg('Work',{pv:msg41('Work'),empty:'Work'})));
+put('s3strip',()=>fig('All — today\'s face, unchanged (4×1, 363 × 84)',strip41([T,P,G,M]))
+ +fig(NEW+'Personal, 4×1: the person glyph top-start; the cells stay a centred group',strip41([P,G],'Personal'))
+ +fig(NEW+'Work, 4×2 (363 × 168): corner glyph, and the stamp leads with the group',strip42([T,M],'Work'))
+ +fig(NEW+'a group of one: one centred cell',strip41([Object.assign({},AC.out,{tag:'Work'})],'Work'))
+ +fig(NEW+'group now empty, 4×1',msg41('Work'))
+ +fig(NEW+'group now empty, 4×2',msg42('Work'))
+ +fig(NEW+'dark, Work, with a stale account (dimmed) — states inside a group are the Strip\'s own','<div class="dk">'+strip41([T,AC.stale],'Work')+'</div>'));
+const ov=(list,g)=>wgI(338,158,'<div style="display:flex;flex-direction:column;gap:'+(list.length>2?0:6)+'px;justify-content:center;height:100%">'+list.map(a=>mini(a)).join('')+'</div>',g);
+put('s3ios',()=>fig(NEW+'Edit Widget (system sheet, approximate): one row, "Accounts"','<div class="sheet" style="width:338px"><b style="font-size:20px">Overview</b><div style="font-size:13px;color:var(--ink2);margin-top:4px">Every account\'s Weekly and 5h — or only your Personal or Work ones.</div><div class="row"><span>Accounts</span><span style="color:#0A84FF">Work ⌃⌄</span></div></div>')
+ +fig(NEW+'its options; a group with no accounts carries a subtitle (iOS cannot dim a row)','<div class="menu"><div>✓&nbsp;All</div><div>'+TG('Personal',15)+'Personal</div><div>'+TG('Work',15)+'<span>Work<small>No accounts yet</small></span></div></div>')
+ +fig('All — today\'s Medium, three Mini rows (ChatGPT closes up, §1)',ov([T,P,G]))
+ +fig(NEW+'Work: Teams and Gemini; the briefcase sits in the top-leading margin, 10 pt',ov([T,M],'Work'))
+ +fig(NEW+'group empty: glyph 22 pt, "No Work accounts" 13 pt semibold, "Tag one in Cooldown" 13 pt',wgI(338,158,'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:4px;font-size:13px">'+TG('Work',22,'color:var(--ink2)')+'<b style="font-weight:600">No Work accounts</b><span style="color:var(--ink2)">Tag one in Cooldown</span></div>'))
+ +fig(NEW+'iPad Extra Large (724 × 346) follows the same rule: the glyph in the same corner, the grid plan run on the group\'s accounts. Small-size check: the glyph on a dark card','<div class="iosd">'+ov([T,M],'Work')+'</div>'));
+
+// ---------- §4 ----------
+put('s4a',()=>duo(271,T,P,NEW+'collapsed, two accounts (Fold 7 cover): the ring box 48 × 52 dp → Teams; everything else → All',{tap:1,ref:1})
+ +duo(220,T,P,NEW+'collapsed, 360 dp phone: the same box',{tap:1})
+ +duo(271,G,T,NEW+'collapsed, First has no 5h: no ring, so one target → All',{tap:1})
+ +xp(295,[T,P],1,NEW+'expanded, two accounts: each ring box (at least 48 × 60 dp) → its account; header text, bars, figures, gaps → All',{tap:1,ref:1})
+ +xp(295,[T,G,Object.assign({},AC.stale,{dot:'var(--fault)'})],1,NEW+'expanded, three accounts with a strip: three ring targets at most; ChatGPT (no 5h) has none; the strip → All',{tap:1,strip:'Studio: Stale — nothing since 6:00 AM',ref:1})
+ +fig('Single account — unchanged: one target, the account ("Tapping a number opens")','<div class="shade"><div class="nc" style="width:303px"><div class="top">Cooldown · Pinned usage</div><div class="tacc" style="display:flex;align-items:center;height:53px">'+ring(44,34,52,{col:'var(--claude)'})+'<div class="dc" style="margin-left:14px"><div class="dn" style="font-size:13px;height:19px">'+mk('claude','var(--claude)',14)+'<span class="nm">Teams · Weekly</span></div>'+bar(52,39,13,'var(--claude)',{mt:3})+'<div class="xs">'+pline(T,2)+'</div></div><div class="xf">'+F('52%',32,'var(--claude)')+'</div></div></div></div>'));
+put('s4i',()=>la(361,[la2(T,{tap:1}),la2(P,{tap:1})],10,NEW+'lock screen, two rows: a Link on each ring, 44 × 52 pt → that account; the rest → All',{tap:1})
+ +la(361,[la3(T,{tap:1}),la3(G,{tap:1}),la3(M,{tap:1})],8,NEW+'three compact rows: ring Links 44 × 42 pt; ChatGPT (no 5h) has none',{tap:1})
+ +fig(NEW+'Dynamic Island compact, two or more accounts shown: one target → All','<div class="iosd" style="padding:8px;background:#333;border-radius:12px;display:inline-block"><div class="isl tall">'+ring(30,34,52,{col:'var(--claude)',digits:1,fs:11})+F('52%',15,'var(--claude)')+'</div></div>')
+ +fig(NEW+'Island expanded: the ring 48 pt → the first account; elsewhere → All','<div class="iosd" style="padding:8px;background:#333;border-radius:12px;display:inline-block"><div class="tall" style="background-color:#000;color:#F2F2F2;border-radius:36px;padding:16px 18px;width:340px;font-family:-apple-system,sans-serif"><div style="display:flex;align-items:center;gap:14px;background:rgba(47,93,154,.25);border-radius:20px"><div class="tacc" style="border-radius:8px">'+ring(48,34,52,{col:'var(--claude)'})+'</div><div class="dc"><div style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600">'+mk('claude','var(--claude)',18)+'Teams · Weekly<span style="margin-left:auto">'+F('52%',34,'var(--claude)')+'</span></div>'+bar(52,39,8,'var(--claude)',{mt:4})+'<div class="ll" style="font-size:13px;margin-top:5px">'+pline(T,1)+'</div></div></div></div></div>')
+ +la(361,['<div class="tacc" style="border-radius:8px">'+la1(T)+'</div>'],0,'One account — unchanged: the whole panel (ring 48, two lines, figure 44 pt, as shipped) opens the account'));
+</script></body></html>
