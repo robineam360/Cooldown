@@ -23,19 +23,14 @@
            SettingsScreen.kt probes this exact intent). If the Fold 7 pass shows One UI
            under-reporting, the github flavor alone may get the permission back, in
            src/github/AndroidManifest.xml, decided on evidence (RUNBOOK Step 7).
-         - The three providers' own apps, which the pinned notification's tap can open
-           (CCRM-56 (Provider Identity)). getLaunchIntentForPackage returns null for a
-           package the app cannot see, so without these the option would vanish. They
-           mirror Provider.appPackage; a new provider adds its line here. -->
+         - No provider app: CCRM-124 (Tap to All) removed "Tapping a number opens", so no
+           tap opens a provider's app and the three <package> lines went with it. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
-        <package android:name="com.anthropic.claude" />
-        <package android:name="com.openai.chatgpt" />
-        <package android:name="com.google.android.apps.bard" />
     </queries>
 
     <application

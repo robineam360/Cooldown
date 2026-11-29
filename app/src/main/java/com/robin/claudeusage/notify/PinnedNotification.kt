@@ -32,9 +32,10 @@ import com.robin.claudeusage.data.StatusIconChoice
 import com.robin.claudeusage.data.StatusIconRule
 import com.robin.claudeusage.data.HistoryStore
 import com.robin.claudeusage.data.Pace
+import com.robin.claudeusage.data.PinnedPick
 import com.robin.claudeusage.data.Profile
 import com.robin.claudeusage.data.Projection
-import com.robin.claudeusage.data.Provider
+import com.robin.claudeusage.data.SummaryRank
 import com.robin.claudeusage.data.SyntheticSeries
 import com.robin.claudeusage.data.UsageCache
 import com.robin.claudeusage.data.UsageData
@@ -71,19 +72,17 @@ import kotlin.math.ceil
  * drawing logic below is unchanged; only who calls it and when the result gets
  * posted is new. See [PinnedService] for the poll loop this unlocks.
  *
- * Since CCRM-62 (Duet Notification) it can carry **two** accounts. Which layout it
- * renders is decided by one setting and nothing else: with no Second account
- * ([UsageCache.pinnedSecondProfile] null, "None") it is the single layout; with
- * one, it is the Duet — two halves collapsed,
- * two header blocks expanded, each half its own tap target. An install that never
- * sets Second never sees any of it.
+ * Since CCRM-62 (Duet Notification) it can carry more than one account, and since CCRM-122 (Third Account) rev C
+ * which ones is a rule, not a pick: a group (All · Personal · Work), the Summary order and How many 1 · 2 · 3
+ * ([PinnedPick]). One account shown is the single layout; two or three are the Duet — two rows collapsed with First's
+ * ring only, two or three header blocks expanded. First, Second and Third are ranks, recomputed on every build.
  *
  * The colored surfaces (the numbers, the panel bars) follow the theme and the
  * warning ladder — and since CCRM-49 (Glyph Legibility) the status-bar icon does
  * too, drawn with the very same [Palette.barColor] value so the glyph and the
- * number can never disagree. On a Duet that colour carries a second meaning: below
- * 80% it is the shown account's own accent, so the hue says *whose* number the one
- * glyph is showing.
+ * number can never disagree. That colour carries a second meaning: below 80% it is the
+ * account's own accent, so the hue says *whose* number the one glyph is showing — always
+ * First's, the top of the order in force (CCRM-122 (Third Account)).
  */
 object PinnedNotification {
 
@@ -111,21 +110,6 @@ object PinnedNotification {
     // startForeground survives our own nm.notify() re-renders.
     const val NOTIF_ID = 9100
     const val ACTION_REFRESH = "com.robin.claudeusage.PINNED_REFRESH"
-
-    /** The official Claude Android app — the optional tap target (CCRM-2). */
-    val CLAUDE_PACKAGE = Provider.CLAUDE.appPackage
-
-    /** Resolves Claude's launcher intent, or null when it isn't installed. */
-    fun claudeLaunchIntent(context: Context): Intent? =
-        context.packageManager.getLaunchIntentForPackage(CLAUDE_PACKAGE)
-
-    /**
-     * Resolves any provider's launcher intent, or null when it isn't installed
-     * (CCRM-56 (Provider Identity) — the "app"/"provider" tap target generalises
-     * from Claude-only to whichever provider owns the pinned profile).
-     */
-    fun providerLaunchIntent(context: Context, provider: Provider): Intent? =
-        context.packageManager.getLaunchIntentForPackage(provider.appPackage)
 
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -197,23 +181,37 @@ object PinnedNotification {
         // past it is optional.
         val showOverPace = cache.showOverPace()
 
-        // CCRM-62 (Duet Notification): First is the account this notification has
-        // always carried. Second is optional and null means "None" — the whole of the
-        // Duet hangs off that one value, so an install that never sets it keeps today's
-        // notification unchanged.
-        val first = cache.pinnedProfile()
-        val second = cache.pinnedSecondProfile()
+        // CCRM-122 (Third Account), rev C §2a′: the group's accounts, ranked as the All tab ranks them, the first
+        // How many. Recomputed on every build — a refresh, a change of group, count, order or tag — so a usage-based
+        // order reorders the rows in the same silent update; the tap targets are posted with the views (§4a).
+        val (shown, profiles) = shown(context, cache)
+        val plan = PinnedTaps.plan(shown)
 
-        val builder =
-            if (second == null) {
-                singleNotification(context, cache, first, dark, left, mode, use24h, resetClock, showOverPace)
-            } else {
-                duetNotification(
-                    context, cache, first, second, dark, left, mode, use24h, resetClock, showOverPace,
-                )
-            }
+        val builder = when {
+            shown.empty -> emptyNotification(context, cache, cache.pinnedGroup(), dark, plan)
+            profiles.size == 1 ->
+                singleNotification(context, cache, profiles[0], dark, left, mode, use24h, resetClock, showOverPace, plan)
+            else -> duetNotification(context, cache, profiles, dark, left, mode, use24h, resetClock, showOverPace, plan)
+        }
 
         return builder.build()
+    }
+
+    /**
+     * CCRM-122 (Third Account): what this build shows, from the signed-in accounts (the Summary's set, in your order)
+     * — with none signed in, the registry's first, as the app's own tabs fall back. The ranking is the Summary's own
+     * ([SummaryRank.entry], [SummaryRank.ordered]); the pick is [PinnedPick.shown].
+     */
+    private fun shown(context: Context, cache: UsageCache): Pair<PinnedPick.Shown, List<Profile>> {
+        val accounts = com.robin.claudeusage.data.UsageRepository(context).configuredProfiles()
+            .ifEmpty { listOf(cache.registry().first()) }
+        val now = System.currentTimeMillis()
+        val history = HistoryStore(context)
+        val entries = accounts.map { p ->
+            SummaryRank.entry(p.key, cache.snapshot(p).data, history.points(p), now) to cache.tag(p)
+        }
+        val shown = PinnedPick.shown(entries, cache.pinnedGroup(), cache.summaryOrder(), cache.pinnedCount())
+        return shown to shown.keys.map { k -> accounts.first { it.key == k } }
     }
 
     /** Everything both layouts set on the builder: silence, ongoing, and Refresh. */
@@ -223,8 +221,8 @@ object PinnedNotification {
         title: String,
         text: CharSequence,
         contentIntent: PendingIntent,
-        /** Drives the accent the shade uses for the app name. */
-        accent: Color,
+        /** Drives the accent the shade uses for the app name; null = none (the empty group, §2a″). */
+        accent: Color?,
     ): NotificationCompat.Builder {
         val refresh = PendingIntent.getBroadcast(
             context, NOTIF_ID,
@@ -240,7 +238,7 @@ object PinnedNotification {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setColor(accent.toArgb())
+            .setColor(accent?.toArgb() ?: NotificationCompat.COLOR_DEFAULT)
             // One button for both accounts on a Duet: it already refreshes every
             // account, so there is nothing to split.
             .addAction(0, "Refresh", refresh)
@@ -258,6 +256,7 @@ object PinnedNotification {
         use24h: Boolean,
         resetClock: Boolean,
         showOverPace: Boolean,
+        plan: PinnedTaps.Plan,
     ): NotificationCompat.Builder {
         val h = half(context, cache, profile, dark, mode, use24h, resetClock, duet = false)
         // CCRM-103 (Hybrid Notification), rev D §1e: Appearance › Usage end mark, on the bars and the ring.
@@ -296,7 +295,8 @@ object PinnedNotification {
 
         val builder = baseBuilder(
             context, smallIcon, h.title, collapsedLine(panelState, h.collapsedSub.text, h.accent, dark),
-            tapIntent(context, cache, profile, slot = 0), h.fill,
+            // CCRM-124 (Tap to All): one target, the account, in Cooldown — never a provider's app any more.
+            tapIntent(context, plan.content), h.fill,
         )
 
         // Not gated on data any more: a condition is worth showing even before the first
@@ -329,66 +329,50 @@ object PinnedNotification {
         return builder
     }
 
-    // --- two accounts: the Duet (CCRM-62) ------------------------------------------
+    // --- two or three accounts: the Duet (CCRM-62, CCRM-122 (Third Account)) -------------------------
 
     private fun duetNotification(
         context: Context,
         cache: UsageCache,
-        firstProfile: Profile,
-        secondProfile: Profile,
+        profiles: List<Profile>,
         dark: Boolean,
         left: Boolean,
         mode: PaceText.Mode,
         use24h: Boolean,
         resetClock: Boolean,
         showOverPace: Boolean,
+        plan: PinnedTaps.Plan,
     ): NotificationCompat.Builder {
-        val first = half(context, cache, firstProfile, dark, mode, use24h, resetClock, duet = true)
-        val second = half(context, cache, secondProfile, dark, mode, use24h, resetClock, duet = true)
-        val panelState = Conditions.panelFor(context, cache, firstProfile, secondProfile)
+        // Ranks, not picks (rev C): First, Second and, expanded only, Third.
+        val halves = profiles.take(PinnedPick.MAX_COUNT).map { half(context, cache, it, dark, mode, use24h, resetClock, duet = true) }
+        val first = halves[0]
+        val second = halves[1]
+        val panelState = Conditions.panelFor(context, cache, halves.map { it.profile })
         val endMark = cache.usageEndMark()
 
-        // One glyph, two accounts: "Status-bar ring shows" picks which. Its colour is
-        // now the account identity as much as the severity, which is the whole reason a
-        // single glyph works here — and why "Whichever is higher" is allowed to switch
-        // during the day, the colour change being the tell.
-        val ring = when (Duet.ringAccount(cache.statusRingShows(), first.gaugePct, second.gaugePct)) {
-            Duet.Slot.FIRST -> first
-            Duet.Slot.SECOND -> second
-        }
-        // That account's own Status-bar icon draws it (rev D §4b).
+        // One glyph: always First's, the top of the order in force (Robin 2026-11-29, §2a) — its colour says whose it
+        // is, so under a usage-based order the colour change is the tell.
         val smallIcon = drawStatusIcon(
-            context, ring.gaugeGlyph, ring.gaugePct, left, ring.gaugeElapsed, ring.gaugeFill.toArgb(), dark, showOverPace,
+            context, first.gaugeGlyph, first.gaugePct, left, first.gaugeElapsed, first.gaugeFill.toArgb(), dark, showOverPace,
         )
 
-        // The plain strings still matter: the lock screen, TalkBack, and any skin that
-        // ignores the custom view read these and nothing else. Both accounts, both
-        // numbers, in the order the halves are drawn.
+        // The plain strings still matter: the lock screen, TalkBack, and any skin that ignores the custom view read
+        // these and nothing else. The collapsed two, in rank order; the third is not in the fallback title (§2b).
         val title = "${first.label} ${first.pctText} · ${second.label} ${second.pctText}"
         val collapsedText = collapsedLine(panelState, first.collapsedSub.text, first.accent, dark)
 
-        val firstTap = tapIntent(context, cache, firstProfile, slot = 0)
-        val secondTap = tapIntent(context, cache, secondProfile, slot = 1)
-        // The shade's app-name accent follows the *ring's* account, so the glyph in the
-        // status bar and the chrome under it are one colour rather than two.
-        val builder = baseBuilder(
-            context, smallIcon, title, collapsedText,
-            // Taps that miss a half — the row's edges, the expanded panel — belong to
-            // First, which is also the account the ring defaults to.
-            contentIntent = firstTap, accent = ring.fill,
-        )
+        // CCRM-124 (Tap to All): anywhere opens the All tab; each ring its own account, posted with the views.
+        val allTap = tapIntent(context, plan.content)
+        val ringTaps = plan.rings.mapIndexed { rank, target -> tapIntent(context, target, rank) }
+        // The shade's app-name accent is First's, as the status-bar icon is (§2b).
+        val builder = baseBuilder(context, smallIcon, title, collapsedText, contentIntent = allTap, accent = first.fill)
 
-        // CCRM-103 (Hybrid Notification), rev D §3 D4: the companion rows are gone — each 5h
-        // is its header's ring with its time left, each Weekly its header — so the panel
-        // carries only the condition strip. Still no model caps on a Duet (CCBG-26 (Panel
-        // Scaling)).
+        // CCRM-103 (Hybrid Notification), rev D §3 D4: the panel carries only the condition strip.
         val panel = PanelSpec(
             bars = emptyList(),
             theme = first.accent, dark = dark, mode = mode, showOverPace = showOverPace,
             endMark = endMark,
-            // CCRM-15 (Above-Pace Verification), rev E §9c: the synthetic band spends
-            // ~19 dp of the cap the one strip was priced against, so under synthetic the
-            // expanded Duet draws no strip. The collapsed halves keep their condition dots.
+            // CCRM-15 (Above-Pace Verification), rev E §9c: under synthetic the band replaces the strip.
             conditions = if (SyntheticSeries.isOn) emptyList() else panelState.strips,
             overflow = if (SyntheticSeries.isOn) 0 else panelState.overflow,
             compact = true,
@@ -397,55 +381,79 @@ object PinnedNotification {
         val update = Conditions.hasUpdate(context, cache)
         builder.setCustomContentView(
             duetView(
-                context, R.layout.notif_duet, first, second, dark, showOverPace, endMark,
-                update, panel = null, expanded = false, firstTap = firstTap, secondTap = secondTap,
+                context, R.layout.notif_duet, halves.take(PinnedPick.MAX_COLLAPSED), dark, showOverPace, endMark,
+                update, panel = null, expanded = false, allTap = allTap, ringTaps = ringTaps,
             )
         )
         builder.setCustomBigContentView(synthetic(context,
             duetView(
-                context, R.layout.notif_duet_expanded, first, second, dark, showOverPace, endMark,
-                update, panel = panel, expanded = true, firstTap = firstTap, secondTap = secondTap,
+                context, R.layout.notif_duet_expanded, halves, dark, showOverPace, endMark,
+                update, panel = panel, expanded = true, allTap = allTap, ringTaps = ringTaps,
             )
         ))
         builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
         return builder
     }
 
+    // --- a group with no accounts (CCRM-122 (Third Account), §2a″) -----------------------------------
+
     /**
-     * Where a tap goes (CCRM-2). "provider" jumps straight into that account's own
-     * provider app; anything else — including "provider" when that app isn't installed —
-     * opens our own breakdown on that account. (CCRM-56 (Provider Identity): the stored
-     * value "claude" from pre-multi-provider installs reads as "provider".) The setting
-     * is one choice applied per half, each half resolving it against its own provider.
-     *
-     * [slot] is 0 for First, 1 for Second, and it is in the request code because
-     * **`PendingIntent` identity ignores the extras**: two `getActivity` intents that
-     * differ only in their `"profile"` extra and share a request code are the *same*
-     * PendingIntent, so `FLAG_UPDATE_CURRENT` would rewrite the first half's extra with
-     * the second's and both halves would open the same account. `NOTIF_ID` and
-     * `NOTIF_ID + 1` were the old single-layout codes and `NOTIF_ID` is still the refresh
-     * broadcast's, so the per-half codes start clear of them at `NOTIF_ID + 10`.
+     * The chosen group has no accounts left. Android must keep a notification up while the switch is on (it is the
+     * foreground service's), so the notification is the message: the tag's glyph and "No Work accounts", one 52 dp
+     * block collapsed and expanded alike, the fault strips under it expanded. The body keeps the multi-account target;
+     * the labelled "Choose group" action opens the notification's group setting (Astra delta 2). Status-bar icon: the
+     * hairline ring, no band, uncoloured; no app-name accent. The stored group is kept, so the notification returns by
+     * itself once the group has an account again.
      */
-    private fun tapIntent(
+    private fun emptyNotification(
         context: Context,
         cache: UsageCache,
-        profile: Profile,
-        slot: Int,
-    ): PendingIntent {
-        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        val target = cache.pinnedTapTarget()
-        if (target == "provider" || target == "claude") {
-            val launch = providerLaunchIntent(context, profile.provider)
-            if (launch != null) {
-                // Launched from a notification, so it needs its own task.
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                return PendingIntent.getActivity(context, NOTIF_ID + 20 + slot, launch, flags)
+        group: com.robin.claudeusage.data.SummaryFilter,
+        dark: Boolean,
+        plan: PinnedTaps.Plan,
+    ): NotificationCompat.Builder {
+        val title = PinnedPick.emptyTitle(group)
+        val smallIcon = drawStatusIcon(context, StatusGlyph.RING, null, false, null, null, dark, cache.showOverPace())
+        val builder = baseBuilder(context, smallIcon, title, "", tapIntent(context, plan.content), accent = null)
+        plan.action?.let { builder.addAction(0, PinnedTaps.CHOOSE_GROUP, tapIntent(context, it)) }
+        val panelState = Conditions.panelFor(context, cache, emptyList())
+        val panel = PanelSpec(
+            bars = emptyList(),
+            theme = Grammar.ink(dark), dark = dark, mode = cache.usageMode(), showOverPace = cache.showOverPace(),
+            conditions = if (SyntheticSeries.isOn) emptyList() else panelState.strips,
+            overflow = if (SyntheticSeries.isOn) 0 else panelState.overflow,
+            compact = true,
+        )
+        fun view(layout: Int, withPanel: Boolean) = RemoteViews(context.packageName, layout).apply {
+            group.tag?.let { setImageViewResource(R.id.empty_glyph, com.robin.claudeusage.ui.tagGlyphRes(it)) }
+            setInt(R.id.empty_glyph, "setColorFilter", Grammar.ink(dark).copy(alpha = 0.6f).toArgb())
+            setTextViewText(R.id.empty_title, title)
+            if (withPanel) {
+                fillPanel(context, panel)
+                setViewLayoutMargin(R.id.panel_root, RemoteViews.MARGIN_TOP, 8f, TypedValue.COMPLEX_UNIT_DIP)
             }
         }
+        builder.setCustomContentView(view(R.layout.notif_group_empty, withPanel = false))
+        builder.setCustomBigContentView(synthetic(context, view(R.layout.notif_group_empty_expanded, withPanel = true)))
+        builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        return builder
+    }
+
+    /**
+     * Where a tap goes (CCRM-124 (Tap to All)): always Cooldown. An account opens its tab ("profile"), All opens the
+     * All tab with All selected for that visit, the group setting opens Settings › Alerts › Always-on notification.
+     * The request codes are [PinnedTaps.requestCode]'s, one per rank, because PendingIntent identity ignores extras.
+     */
+    private fun tapIntent(context: Context, target: PinnedTaps.Target, rank: Int = 0): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+        when (target) {
+            is PinnedTaps.Target.Account -> intent.putExtra(PinnedTaps.EXTRA_PROFILE, target.key)
+            PinnedTaps.Target.All -> intent.putExtra(PinnedTaps.EXTRA_SUMMARY_ALL, true)
+            PinnedTaps.Target.GroupSetting -> intent.putExtra(PinnedTaps.EXTRA_SETTINGS, PinnedTaps.SETTINGS_ALWAYS_ON)
+        }
         return PendingIntent.getActivity(
-            context, NOTIF_ID + 10 + slot,
-            Intent(context, MainActivity::class.java).putExtra("profile", profile.key),
-            flags,
+            context, PinnedTaps.requestCode(target, rank), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
@@ -1004,6 +1012,7 @@ object PinnedNotification {
         ringTime = R.id.duet_ring_time_first, word = R.id.duet_word_first, line = R.id.duet_line_first,
     )
 
+    /** Second: collapsed it is a row with no ring (§2b) — its ring views exist in the expanded layout only. */
     private val SECOND_IDS = HalfIds(
         root = R.id.duet_half_second, mark = R.id.duet_mark_second,
         label = R.id.duet_label_second, dot = R.id.duet_dot_second,
@@ -1013,17 +1022,27 @@ object PinnedNotification {
         ringTime = R.id.duet_ring_time_second, word = R.id.duet_word_second, line = R.id.duet_line_second,
     )
 
+    /** CCRM-122 (Third Account): the third header, expanded only — it never shows collapsed, so no word or line. */
+    private val THIRD_IDS = HalfIds(
+        root = R.id.duet_half_third, mark = R.id.duet_mark_third,
+        label = R.id.duet_label_third, dot = R.id.duet_dot_third,
+        bar = R.id.duet_bar_third, pct = R.id.duet_pct_third,
+        sub = R.id.duet_sub_third, caption = R.id.duet_caption_third,
+        ringBox = R.id.duet_ring_box_third, ring = R.id.duet_ring_third, ringFig = R.id.duet_ring_fig_third,
+        ringTime = R.id.duet_ring_time_third, word = 0, line = 0,
+    )
+
+    private val RANK_IDS = listOf(FIRST_IDS, SECOND_IDS, THIRD_IDS)
+
     /**
-     * Fills either Duet layout: [expanded] false is the collapsed stack (CCRM-105 (Duet Stack):
-     * two rings, two rows), true the two header blocks (window name, pace line, "LEFT" caption)
-     * plus the panel. One function for both, so the two views cannot disagree about an
-     * account's number, colour, dot or tap target.
+     * Fills either Duet layout: [expanded] false is the collapsed stack (two rows, First's 5h ring only — CCRM-122
+     * (Third Account) §2b), true the two or three header blocks plus the panel (§2c). One function for both, so the two
+     * views cannot disagree about an account's number, colour, dot or tap target. [halves] are in rank order.
      */
     private fun duetView(
         context: Context,
         layout: Int,
-        first: Half,
-        second: Half,
+        halves: List<Half>,
         dark: Boolean,
         showOverPace: Boolean,
         endMark: UsageEndMark,
@@ -1031,8 +1050,10 @@ object PinnedNotification {
         updateAvailable: Boolean,
         panel: PanelSpec?,
         expanded: Boolean,
-        firstTap: PendingIntent,
-        secondTap: PendingIntent,
+        /** CCRM-124 (Tap to All): every row, header and edge. */
+        allTap: PendingIntent,
+        /** CCRM-124: each rank's ring, opening the account drawn on it. */
+        ringTaps: List<PendingIntent>,
     ): RemoteViews = RemoteViews(context.packageName, layout).apply {
         // The dot is a pointer, not a message: red for this account's own fault, the
         // accent for the app-global update strip. Either way it means "there is a strip
@@ -1043,27 +1064,47 @@ object PinnedNotification {
             update -> conditionHue(error = false, theme = h.accent, dark = dark)
             else -> null
         }
-        val firstDot = dotHue(first, updateAvailable)
-        val secondDot = dotHue(second, update = false)
         if (expanded) {
-            fillHalf(context, FIRST_IDS, first, dark, showOverPace, endMark, firstTap, firstDot)
-            fillHalf(context, SECOND_IDS, second, dark, showOverPace, endMark, secondTap, secondDot)
+            // §2c: three headers tighten their gaps to 6 / 8 / 0 and, at large font scales, yield sub lines (Third's,
+            // Second's, First's), then the gaps to 4 / 4. Two keep 10 / 10 / 8 and never yield.
+            val metrics = context.resources.displayMetrics
+            val spDp = TextFit.SpToDp { sp -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics) / metrics.density }
+            val panelKind = when {
+                SyntheticSeries.isOn -> Duet.PanelKind.SYNTHETIC
+                panel != null && panel.conditions.isNotEmpty() -> Duet.PanelKind.STRIP
+                else -> Duet.PanelKind.NONE
+            }
+            val y = Duet.yieldFor(halves.map { it.ring != null }, panelKind, spDp)
+            RANK_IDS.forEachIndexed { rank, ids ->
+                val h = halves.getOrNull(rank)
+                // Set both ways, so a re-apply after a three-account build never keeps a third header (CCBG-83).
+                setViewVisibility(ids.root, if (h == null) android.view.View.GONE else android.view.View.VISIBLE)
+                if (h == null) return@forEachIndexed
+                fillHalf(
+                    context, ids, h, dark, showOverPace, endMark, allTap, ringTaps.getOrNull(rank),
+                    dotHue(h, updateAvailable && rank == 0), subShown = y.subShown[rank],
+                )
+                if (rank > 0) setViewLayoutMargin(ids.root, RemoteViews.MARGIN_TOP, y.gaps.between, TypedValue.COMPLEX_UNIT_DIP)
+            }
+            setViewLayoutMargin(R.id.panel_root, RemoteViews.MARGIN_TOP, y.gaps.beforePanel, TypedValue.COMPLEX_UNIT_DIP)
+            setViewLayoutMargin(R.id.panel_strip_1, RemoteViews.MARGIN_BOTTOM, y.gaps.afterStrip, TypedValue.COMPLEX_UNIT_DIP)
         } else {
+            val first = halves[0]
             val fontScale = context.resources.configuration.fontScale
             val contentDp = Duet.contentDp(context.resources.configuration.smallestScreenWidthDp)
-            // CCRM-121 (No 5h Hidden): a plan with no 5h has no ring slot; the bars take its room.
-            val rings = listOfNotNull(first.ring, second.ring).size
-            val barDp = Duet.barDp(contentDp, rings)
-            setViewLayoutMargin(
-                SECOND_IDS.ringBox, RemoteViews.MARGIN_START,
-                Duet.secondRingMarginDp(first.ring != null), TypedValue.COMPLEX_UNIT_DIP,
-            )
-            setViewLayoutMargin(R.id.duet_rows, RemoteViews.MARGIN_START, Duet.rowsMarginDp(rings), TypedValue.COMPLEX_UNIT_DIP)
+            // §2b: only First's ring, in its 48 dp box; CCRM-121 (No 5h Hidden): none for a plan with no 5h, and the
+            // bars take its room.
+            val barDp = Duet.barDp(contentDp, firstHasRing = first.ring != null)
             // Rev E §9c: app-global like the update dot, so First only.
             val synth = SyntheticSeries.isOn
-            fillRow(context, FIRST_IDS, first, dark, showOverPace, endMark, firstTap, firstDot, synth, contentDp, barDp, fontScale)
+            halves.take(PinnedPick.MAX_COLLAPSED).forEachIndexed { rank, h ->
+                fillRow(
+                    context, RANK_IDS[rank], h, dark, showOverPace, endMark, allTap,
+                    ringTap = if (rank == 0) ringTaps.getOrNull(0) else null,
+                    dotHue(h, updateAvailable && rank == 0), synth && rank == 0, barDp, fontScale,
+                )
+            }
             showSyntheticDot(R.id.duet_synth_dot)
-            fillRow(context, SECOND_IDS, second, dark, showOverPace, endMark, secondTap, secondDot, false, contentDp, barDp, fontScale)
         }
         if (panel != null) fillPanel(context, panel)
     }
@@ -1082,13 +1123,15 @@ object PinnedNotification {
         dark: Boolean,
         showOverPace: Boolean,
         endMark: UsageEndMark,
-        tap: PendingIntent,
+        allTap: PendingIntent,
+        ringTap: PendingIntent?,
         dotHue: Int?,
+        /** §2c: false when the large-font yield took this header's sub line. */
+        subShown: Boolean,
     ) {
-        // Per-view PendingIntents: the one thing a custom RemoteViews layout can do that
-        // the styles CCRM-61 (Settings Diet) removed could not, and the reason each account
-        // can be its own tap target rather than sharing one content intent.
-        setOnClickPendingIntent(ids.root, tap)
+        // Per-view PendingIntents (CCRM-124 (Tap to All), §4a): the header's text, bar and figure open the All tab;
+        // its ring box (at least 48 × 60 dp) opens the account drawn on it.
+        setOnClickPendingIntent(ids.root, allTap)
         setImageViewResource(ids.mark, providerMarkRes(h.profile.provider))
         setInt(ids.mark, "setColorFilter", h.accent.toArgb())
         setTextViewText(ids.label, h.headerTitle)
@@ -1099,6 +1142,11 @@ object PinnedNotification {
                 context, RingIds(ids.ringBox, ids.ring, ids.ringFig, ids.ringTime),
                 h.ring, HEADER_RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
             )
+            if (ringTap != null) {
+                setOnClickPendingIntent(ids.ringBox, ringTap)
+                // TalkBack: "5-hour window, 34 percent", action "Open Teams" (§4a).
+                setContentDescription(ids.ringBox, "${h.ring.description}. Open ${h.label}")
+            }
             // The layout's 200 dp label bound assumed the full 328 dp row; the ring and
             // its 14 dp gap take 58 of it, so the dot after the label stays on screen.
             setInt(ids.label, "setMaxWidth", dp(context, TextFit.duetLabelMaxDp(hasRing = true)).toInt())
@@ -1121,6 +1169,8 @@ object PinnedNotification {
         // CCRM-104 (Pace Line Parity): the pace line in the form the header's column holds.
         setTextViewText(ids.sub, h.sub.text)
         setTextViewTextSize(ids.sub, TypedValue.COMPLEX_UNIT_SP, h.sub.sp)
+        // §2c's yield: a sub line goes whole, whatever it says; set both ways (CCBG-83 (Duet Reapply Residue)).
+        setViewVisibility(ids.sub, if (subShown) android.view.View.VISIBLE else android.view.View.GONE)
         setViewVisibility(ids.caption, if (h.caption != null) android.view.View.VISIBLE else android.view.View.GONE)
         if (h.caption != null) setTextViewText(ids.caption, h.caption)
         fillDot(ids, dotHue)
@@ -1143,30 +1193,37 @@ object PinnedNotification {
         dark: Boolean,
         showOverPace: Boolean,
         endMark: UsageEndMark,
-        tap: PendingIntent,
+        allTap: PendingIntent,
+        /** First's ring box only (§2b); null for Second, whose row has no ring collapsed. */
+        ringTap: PendingIntent?,
         dotHue: Int?,
         synthDot: Boolean,
-        contentDp: Float,
         barDp: Float,
         fontScale: Float,
     ) {
-        setOnClickPendingIntent(ids.root, tap)
-        setOnClickPendingIntent(ids.ringBox, tap)
+        // CCRM-124 (Tap to All), §4a: the row opens the All tab; First's ring box (48 × 52 dp) opens First.
+        setOnClickPendingIntent(ids.root, allTap)
         setImageViewResource(ids.mark, providerMarkRes(h.profile.provider))
         setInt(ids.mark, "setColorFilter", h.accent.toArgb())
         setTextViewText(ids.label, h.label)
         setTextViewTextSize(ids.label, TypedValue.COMPLEX_UNIT_DIP, Duet.cappedDp(Duet.NAME_SP, fontScale, Duet.NAME_CAP_DP))
 
-        // The ring: the 5h as everywhere (rev D §3). CCRM-121 (No 5h Hidden): a plan with no 5h
-        // has no ring and no slot (the caller closes the margins up); set both ways, so a
-        // re-apply never keeps a ring the plan lost (CCBG-83 (Duet Reapply Residue)).
-        if (h.ring != null) {
-            fillRing(
-                context, RingIds(ids.ringBox, ids.ring, ids.ringFig, null),
-                h.ring, Duet.RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
-            )
-        } else {
-            setViewVisibility(ids.ringBox, android.view.View.GONE)
+        // The ring: First's 5h only (CCRM-122 (Third Account) §2b; Second's is one expand away). CCRM-121 (No 5h
+        // Hidden): a plan with no 5h has no ring box at all; set both ways, so a re-apply never keeps a ring the plan
+        // lost (CCBG-83 (Duet Reapply Residue)). Second's row has no ring views in this layout.
+        if (ids === FIRST_IDS) {
+            if (h.ring != null) {
+                fillRing(
+                    context, RingIds(ids.ringBox, ids.ring, ids.ringFig, null),
+                    h.ring, Duet.RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
+                )
+                ringTap?.let {
+                    setOnClickPendingIntent(ids.ringBox, it)
+                    setContentDescription(ids.ringBox, "${h.ring.description}. Open ${h.label}")
+                }
+            } else {
+                setViewVisibility(ids.ringBox, android.view.View.GONE)
+            }
         }
 
         // The state word, by precedence, through the narrow drop order (Duet.rowFit, CCRM-114 (Narrow Duet)): its
@@ -1174,7 +1231,7 @@ object PinnedNotification {
         // figure's slot; a bare word that would leave the name under 32 dp goes ("Stale" leaving its dot).
         val dots = (if (dotHue != null) 1 else 0) + (if (synthDot) 1 else 0)
         val fit = Duet.rowFit(
-            contentDp, barDp, dots, h.label, h.word, h.wordFull, h.wordShort, h.dash, fontScale,
+            barDp, dots, h.label, h.word, h.wordFull, h.wordShort, h.dash, fontScale,
             dotShown = dotHue != null,
         )
         if (fit.word == null) {

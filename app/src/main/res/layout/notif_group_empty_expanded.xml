@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CCRM-122 (Third Account), §2a″ expanded: the same 52 dp message block as notif_group_empty.xml,
+    then the fault strips (they are not narrowed by the group, §2c Q15) in the Duet's one-line
+    panel. Same view ids as the collapsed view.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <include layout="@layout/notif_group_empty" />
+
+    <include layout="@layout/notif_panel_duet" />
+</LinearLayout>

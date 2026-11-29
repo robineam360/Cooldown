@@ -463,7 +463,7 @@ Dialogs (`A/SettingsScreen.kt:1165-1430`):
 
 | Section | Rows |
 |---|---|
-| Always-on notification (Android only; details in the notification file) | switch "Always-on usage notification" / "Silent and ongoing, with a status-bar icon. Nothing else posts on its own except the reset pings below."; when on: "Show accounts" (First: chip per account with its mark; Second · optional: "None" plus chips, the first account disabled), "Tapping a number opens" (chips "Cooldown", "That service's app"; note "The <Provider> app isn't installed — taps open Cooldown instead."), "Status-bar icon shows" (chips "First", "Second", "Whichever is higher"; with one account "One account, so there is nothing to choose" and a disabled "First" chip), a link row "System notification settings" / "The two channels left" |
+| Always-on notification (Android only; details in the notification file) | switch "Always-on usage notification" / "Silent and ongoing, with a status-bar icon. Nothing else posts on its own except the reset pings below."; when on, with two or more signed-in accounts (CCRM-122 (Third Account), rev C §2a): "Show accounts" (chips "All" · "Personal" · "Work", the tags led by their 13 dp outlined glyph; an empty group's chip at 38%, a tap on it shows "No Work accounts yet. Tag one in Accounts." for 3 s, TalkBack "Work, dimmed"; a stored group that emptied shows chosen and dimmed over "No Work accounts, so the notification has nothing to show. Tag one in Accounts, or choose All or Personal."), the order line "In Summary order: most used · Change" (bodySmall muted, "Change" in the accent in a 48 dp high target, opening Appearance at Summary order), "How many" (labelMedium; chips "1" · "2" · "3"; caption "Up to this many, from the top of the order. The third shows when the notification is expanded."); with one account none of these. Then the link row "System notification settings" / "The two channels left". Gone: the First / Second pickers, "Status-bar icon shows" and, CCRM-124 (Tap to All), "Tapping a number opens". The notification's "Choose group" action opens Settings on this tab |
 | Reset pings | intro "The one notification that still posts on its own. "If busy" pings only when that window had reached 80% before it reset."; per account its name and two rows "5h reset" and "Weekly reset", each a three-segment control "Off" / "If busy" / "Always"; **a plan with no 5h has only "Weekly reset"** (CCRM-121 (No 5h Hidden), §1e: the stored 5h mode is kept — it could never fire — and the row returns if the plan gains a 5h; an account not read yet keeps both) |
 | iOS Reset alerts | per account a header row (mark 18 pt + name 15 pt semibold, a VoiceOver header) and two rows "5h" and "Weekly" (17 pt, indented 28 pt under the name), each a segmented "Off" / "If busy" / "Always" read as "<name>, 5h reset alert" — since CCBG-85 (Reset Alert Labels), option A, Robin 2026-11-12 (was one row "<name> · 5h", which truncated to "Teams ·…" on narrow iPhones); footer "“If busy” only alerts when the window that closed peaked at 80% or more. Alerts are set ahead from the reset times Cooldown last saw." Turning one on asks for notification permission |
 | iOS Lock Screen | switch "Live Activity"; a "Shows" row listing the selected accounts (up to two; a third replaces the oldest); footer "Two accounts’ 5h and Weekly on the lock screen while a window runs. iOS keeps it up to 8 hours and it updates when Cooldown checks." or "Live Activities are switched off for Cooldown in the iOS Settings app." |
@@ -717,9 +717,13 @@ As built on the v2.0 branch; each entry names the section it amends, which still
 Android: with two or more signed-in accounts an **"All"** tab comes first (a three-bar glyph, 20 dp, in ink, then
 "All"); its label is measured like the others for the fixed/scrollable rule (§2.3 Fit).
 While All is showing the shell takes Settings' neutral scheme (global accent, no room tint) and the top bar's ⋮
-carries only "Share snapshot" (§8.1). Launch: a notification or shortcut naming an account opens that account; otherwise All
-when Open on the summary is on and 2+ accounts; otherwise the last account looked at (stored `lastAccount` in its
-own `main_ui` preferences file), else the first. `MainActivity.kt` (`ProfileTabs`, `LastAccount`).
+carries only "Share snapshot" (§8.1). Launch: a notification or shortcut naming an account opens that account; a
+multi-account notification tap (CCRM-124 (Tap to All), extra `summaryAll`) opens All with **All selected for that visit**
+— the remembered filter is not rewritten, All stays until the user leaves the All tab or the app (or taps a segment, an
+ordinary remembered choice), and the snapshot shares what is on screen; with under two accounts it opens the account.
+Otherwise All when Open on the summary is on and 2+ accounts; otherwise the last account looked at (stored
+`lastAccount` in its own `main_ui` preferences file), else the first. The empty-group notification's "Choose group"
+(extra `settings` = `alwaysOn`) opens Settings on its Alerts tab. `MainActivity.kt` (`ProfileTabs`, `LastAccount`).
 
 #### §2.4 Cards, in order — Android row
 **Shape grammar (CCRM-103 (Hybrid Notification), Step 6d):** the account page has one window card, the account
@@ -1024,7 +1028,10 @@ The All tab's list header names the choice in lower case on its sort menu at the
 "resets soonest", "most used". Rows keep their group's words and styling (held, spent, no reading) in every order;
 the rank number on a one-line row and the Pace map's labels follow the list's order. The Pace map's dots are
 unaffected; widgets that list accounts (Android Strip, iOS Overview) keep their own order (`SummaryRank.ordered`,
-BEHAVIOR-MOBILE §6).
+BEHAVIOR-MOBILE §6). Android, CCRM-122 (Third Account): the always-on notification follows this order too (its group's
+accounts ranked as the All tab ranks them); a change here or in the sort menu rebuilds it at once. Its Alerts card
+names the order and links here with "Change", which brings this row into view. The suggested caption "Also the order of
+the always-on notification." (rev C §2a) is not built.
 
 ### Native tabs on iPhone and iPad (Robin, 2026-11-02, "Native everywhere"; `ios/App/UI/MainScreens.swift`)
 

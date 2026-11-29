@@ -112,8 +112,16 @@ internal fun SummaryScreen(
     showOverPace: Boolean,
     tick: Int,
     onOpen: (Profile) -> Unit,
+    /**
+     * CCRM-124 (Tap to All): opened from the always-on notification — All is in force for this visit whatever the
+     * remembered filter says, and the remembered value is not rewritten. A segment tapped during the visit is an
+     * ordinary choice ([onVisitChoice] ends the visit and the choice is remembered as always).
+     */
+    allVisit: Boolean = false,
+    onVisitChoice: () -> Unit = {},
 ) {
     val cache = remember { repo.cacheSettings() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val dark = appDark()
     // CCRM-110 (Account Tags): the filter in force — the remembered value when it names an enabled segment, else All.
     // The memory rule runs when the Summary comes on screen and whenever the tags change (BEHAVIOR-MOBILE §6).
@@ -123,7 +131,7 @@ internal fun SummaryScreen(
         cache.settleSummaryFilter(profiles)
         stored = cache.summaryFilterStored()
     }
-    val filter = SummaryFilters.inForce(stored, tags)
+    val filter = if (allVisit) SummaryFilter.ALL else SummaryFilters.inForce(stored, tags)
     val shown = profiles.filterIndexed { i, _ -> filter.matches(tags[i]) }
     var note by remember { mutableStateOf<SummaryFilter?>(null) }
     LaunchedEffect(note) {
@@ -165,9 +173,15 @@ internal fun SummaryScreen(
                         cache.setSummaryFilter(f)
                         stored = f.key
                         note = null
+                        onVisitChoice()
                     },
                     onDisabledTap = { note = it },
-                    onOrder = { o -> cache.setSummaryOrder(o); order = o },
+                    onOrder = { o ->
+                        cache.setSummaryOrder(o)
+                        order = o
+                        // CCRM-122 (Third Account): the always-on notification follows the Summary order.
+                        com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
+                    },
                 )
                 note?.let {
                     Text(
@@ -280,15 +294,8 @@ internal fun summaryRows(
         val data = repo.snapshot(p).data
         val history: List<HistoryPoint> = histories[p].orEmpty()
         val elapsed = elapsedPercent(data?.weekly, Projection.WEEKLY_MS)
-        val binding = AccountRead.sessionBinding(data, AccountRead.sessionHitsLimitAtMs(data, history))
-        val entry = SummaryRank.Entry(
-            key = p.key,
-            usedPct = data?.weekly?.percent,
-            elapsedPct = elapsed,
-            msUntilReset = data?.weekly?.resetsAt?.toEpochMilli()?.minus(now),
-            sessionBinding = binding,
-            sessionMsUntilReset = data?.session?.resetsAt?.toEpochMilli()?.minus(now),
-        )
+        // The one construction the notification ranks by too (CCRM-122 (Third Account)).
+        val entry = SummaryRank.entry(p.key, data, history, now)
         val samples = data?.weekly?.resetsAt?.let {
             Projection.weeklySamples(history, it.toEpochMilli(), Projection.WEEKLY_MS)
         } ?: emptyList()

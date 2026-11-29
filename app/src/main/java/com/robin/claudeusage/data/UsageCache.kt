@@ -112,15 +112,6 @@ class UsageCache private constructor(
         const val RESET_SMART = "smart"
         const val RESET_ALWAYS = "always"
 
-        /**
-         * CCRM-62 (Duet Notification): who the status-bar ring's fill follows when a
-         * second account is pinned — the first account, the second, or whichever of
-         * the two is closer to running out.
-         */
-        const val RING_FIRST = "first"
-        const val RING_SECOND = "second"
-        const val RING_HIGHER = "higher"
-
         /** In smart mode a reset ping fires only if the window had reached this. */
         const val SMART_RESET_MIN_PCT = 80.0
 
@@ -368,41 +359,37 @@ class UsageCache private constructor(
         prefs.edit().putBoolean("pinnedEnabled", enabled).apply()
     }
 
-    fun pinnedProfile(): Profile = registry.resolve(prefs.getString("pinnedProfile", null))
-
-    fun setPinnedProfile(profile: Profile) {
-        prefs.edit().putString("pinnedProfile", profile.key).apply()
-    }
-
     /**
-     * CCRM-62 (Duet Notification): the optional second account the pinned
-     * notification carries alongside [pinnedProfile] ("First"). Null means
-     * "None" — absent, an unknown/removed key, or (defensively) the same
-     * account as First, which the Alerts tab's chips already refuse to select
-     * in the first place.
+     * CCRM-122 (Third Account), rev C §2a: the v2.0 First / Second picks are no longer written (no pickers). Both stay
+     * stored, untouched, so a downgrade to v2.0 finds its picks; Second is read only for [pinnedCount]'s default. The
+     * retired `statusRingShows` (the status-bar icon always shows First now) and `pinnedTapTarget` (every tap opens
+     * Cooldown, CCRM-124 (Tap to All)) are never read again and never rewritten.
      */
-    fun pinnedSecondProfile(): Profile? {
-        val key = prefs.getString("pinnedSecondProfile", null) ?: return null
-        val profile = registry.byKey(key) ?: return null
-        return profile.takeIf { it != pinnedProfile() }
+    private fun pinnedFirstKey(): Profile = registry.resolve(prefs.getString("pinnedProfile", null))
+
+    /** v2.0's Second, if it is still stored, still exists and is not First: only [pinnedCount]'s default reads it. */
+    private fun pinnedSecondResolves(): Boolean {
+        val key = prefs.getString("pinnedSecondProfile", null) ?: return false
+        val profile = registry.byKey(key) ?: return false
+        return profile != pinnedFirstKey()
     }
 
-    fun setPinnedSecondProfile(profile: Profile?) {
-        prefs.edit().apply {
-            if (profile == null) remove("pinnedSecondProfile") else putString("pinnedSecondProfile", profile.key)
-        }.apply()
+    /** CCRM-122 (Third Account): the notification's own group, `pinnedGroup` — never the Summary's `summaryFilter`. */
+    fun pinnedGroup(): SummaryFilter = PinnedPick.group(prefs.getString("pinnedGroup", null))
+
+    /** Written only when its chip is tapped; never by the Summary's fallback, and kept when its group empties. */
+    fun setPinnedGroup(group: SummaryFilter) {
+        prefs.edit().putString("pinnedGroup", group.key).apply()
     }
 
-    /**
-     * CCRM-62 (Duet Notification): which account the status-bar ring's fill
-     * follows — [RING_FIRST] (default), [RING_SECOND], or [RING_HIGHER]. Only
-     * meaningful once a second account is pinned; the Alerts tab shows a
-     * read-only "First" chip otherwise.
-     */
-    fun statusRingShows(): String = prefs.getString("statusRingShows", RING_FIRST) ?: RING_FIRST
+    /** CCRM-122 (Third Account): How many, 1 · 2 · 3 — absent reads 2 where v2.0's Second still resolves, else 1. */
+    fun pinnedCount(): Int = PinnedPick.count(
+        if (prefs.contains("pinnedCount")) prefs.getInt("pinnedCount", 1) else null,
+        pinnedSecondResolves(),
+    )
 
-    fun setStatusRingShows(value: String) {
-        prefs.edit().putString("statusRingShows", value).apply()
+    fun setPinnedCount(count: Int) {
+        prefs.edit().putInt("pinnedCount", count.coerceIn(1, PinnedPick.MAX_COUNT)).apply()
     }
 
     /**
@@ -425,16 +412,6 @@ class UsageCache private constructor(
 
     /** The flag render sites actually branch on. */
     fun resetClock(): Boolean = resetDisplay() == "clock"
-
-    /**
-     * Where tapping the notification body goes: "app" (this app's breakdown, the
-     * default) or "claude" (the Claude app, falling back to us if it isn't there).
-     */
-    fun pinnedTapTarget(): String = prefs.getString("pinnedTapTarget", "app") ?: "app"
-
-    fun setPinnedTapTarget(target: String) {
-        prefs.edit().putString("pinnedTapTarget", target).apply()
-    }
 
     // --- usage credits (CCRM-1) ---
 

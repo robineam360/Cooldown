@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Collapsed row for the Duet — the always-on notification carrying two accounts — in the
-    stacked layout of CCRM-105 (Duet Stack), design/2026-11-10-v20-feedback-wireframes.html §1
-    (rev B, approved 2026-11-10). Only rendered when a Second account is set; with Second =
-    None the notification keeps notif_big_number.xml.
+    Collapsed row for the Duet — the always-on notification carrying two or three accounts —
+    in the stacked layout of CCRM-105 (Duet Stack), redrawn by CCRM-122 (Third Account),
+    design/2026-11-29-beta-feedback-wireframes.html §2b (rev C, approved 2026-11-29). Only
+    rendered with two or more accounts shown; one account keeps notif_big_number.xml.
 
-    52 dp high, as the halves were. Left to right: First's 5h ring (36) · 6 · Second's (36) ·
-    8 · two stacked rows · each row's figure in a fixed 42 dp slot, 8 dp after its bar. The
-    chrome is 136 dp; the bars take the rest, and both share one left edge and one length.
-    Each row is 24 dp: the name line (mark 14, 4, name 12 sp, the state word 11 sp at the
-    right), 1 dp, the 8 dp Weekly bar; rows 2 dp apart, 1 dp padding top and bottom.
+    52 dp high. Left to right: First's 5h ring box (48: the ring 36 at its left edge, 12 dp to
+    its right, the row's full height — the ring's tap target, CCRM-124 (Tap to All) §4a) · two
+    stacked rows (First, Second; a third account never shows collapsed) · each row's figure in a
+    fixed 42 dp slot, 8 dp after its bar. The chrome is 98 dp (50 with no ring, CCRM-121 (No 5h
+    Hidden)); the bars take the rest, and both share one left edge and one length. Second's 5h
+    ring is one expand away. Each row is 24 dp: the name line (mark 14, 4, name 12 sp, the
+    state word 11 sp at the right), 1 dp, the 8 dp Weekly bar; rows 2 dp apart, 1 dp padding
+    top and bottom.
 
     Narrow drop order (one order everywhere): the bar absorbs (weight), the name ellipsizes
     to its 24 dp floor, then the state word drops its tail ("Held · 3:40 PM" → "Held"), which
-    code decides (Duet.keepsTail) since a RemoteViews cannot measure. Rings and the figure
-    slot never shrink. The collapsed text is sized in dp from code, capped (Duet.*_CAP_DP).
+    code decides (Duet.keepsTail) since a RemoteViews cannot measure. The ring box and the
+    figure slot never shrink. The collapsed text is sized in dp from code, capped (Duet.*_CAP_DP).
 
     Text colours come from the platform's own notification appearances, never from
     ?android:attr/textColorPrimary: that resolves against Theme.ClaudeUsage, not the shade.
@@ -23,75 +26,52 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingTop="1dp"
-    android:paddingBottom="1dp">
+    android:gravity="center_vertical">
 
-    <!-- First's 5h ring: tap opens First. -->
+    <!-- First's 5h ring box: 48 dp wide, the row's full height; a tap opens First. -->
     <FrameLayout
         android:id="@+id/duet_ring_box_first"
-        android:layout_width="36dp"
-        android:layout_height="36dp">
+        android:layout_width="48dp"
+        android:layout_height="match_parent">
 
-        <ImageView
-            android:id="@+id/duet_ring_first"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no" />
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="start|center_vertical">
 
-        <TextView
-            android:id="@+id/duet_ring_fig_first"
-            style="@android:style/TextAppearance.Material.Notification.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:textStyle="bold"
-            android:letterSpacing="-0.02"
-            android:fontFeatureSettings="tnum,lnum"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/duet_ring_first"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/duet_ring_fig_first"
+                style="@android:style/TextAppearance.Material.Notification.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:textStyle="bold"
+                android:letterSpacing="-0.02"
+                android:fontFeatureSettings="tnum,lnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
     </FrameLayout>
 
-    <!-- Second's 5h ring: tap opens Second. -->
-    <FrameLayout
-        android:id="@+id/duet_ring_box_second"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginStart="6dp">
-
-        <ImageView
-            android:id="@+id/duet_ring_second"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:id="@+id/duet_ring_fig_second"
-            style="@android:style/TextAppearance.Material.Notification.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:textStyle="bold"
-            android:letterSpacing="-0.02"
-            android:fontFeatureSettings="tnum,lnum"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:importantForAccessibility="no" />
-    </FrameLayout>
-
-    <!-- The rows. CCRM-121 (No 5h Hidden): an account with no 5h has no ring slot; code sets
-         this start margin (8 dp after a ring, 0 with none) and Second's ring's 6 dp (0 when
-         First has no ring), so the rows close up into the room (Duet.chromeDp). -->
+    <!-- The rows: the ring box's 12 dp is the gap, so no start margin; with no ring (CCRM-121
+         (No 5h Hidden)) the box is gone and the rows start at the content edge (Duet.chromeDp). -->
     <LinearLayout
         android:id="@+id/duet_rows"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="8dp"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
         android:orientation="vertical">
 
-        <!-- First's row: its own tap target, as its ring is. -->
+        <!-- First's row: opens the All tab (CCRM-124 (Tap to All)). -->
         <LinearLayout
             android:id="@+id/duet_half_first"
             android:layout_width="match_parent"
@@ -201,7 +181,7 @@
                 android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Second's row: its own tap target, as its ring is. -->
+        <!-- Second's row: opens the All tab, as First's row does. -->
         <LinearLayout
             android:id="@+id/duet_half_second"
             android:layout_width="match_parent"

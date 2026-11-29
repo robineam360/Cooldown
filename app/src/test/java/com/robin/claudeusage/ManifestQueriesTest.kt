@@ -1,6 +1,5 @@
 package com.robin.claudeusage
 
-import com.robin.claudeusage.data.Provider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -10,9 +9,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * CCRM-88 (Scoped Queries): the main manifest asks for no broad package visibility, and
- * its `<queries>` names exactly the apps the code opens — the browsers the sign-in
- * picker probes for, and every provider's own app. A fourth provider that forgets its
- * `<package>` line fails here, not silently on a phone.
+ * its `<queries>` names exactly what the code probes — the browsers the sign-in picker
+ * looks for. CCRM-124 (Tap to All) removed the provider apps: no notification tap opens
+ * one any more, so no `<package>` line may come back.
  */
 class ManifestQueriesTest {
 
@@ -37,10 +36,9 @@ class ManifestQueriesTest {
     }
 
     @Test
-    fun `every provider app is visible, and nothing else by name`() {
+    fun `CCRM-124 no package is visible by name - the provider apps went with the tap setting`() {
         val queries = manifest.all("queries").single()
-        val packages = queries.all("package").map { it.getAttributeNS(android, "name") }.toSet()
-        assertEquals(Provider.entries.map { it.appPackage }.toSet(), packages)
+        assertEquals(emptyList<String>(), queries.all("package").map { it.getAttributeNS(android, "name") })
     }
 
     @Test

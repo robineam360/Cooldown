@@ -24,9 +24,9 @@ import kotlin.math.min
  * reads "how much" and "how far ahead" as lengths rather than as a filled band.
  *
  * It shows **one window — the 5h one — and nothing else** (CCRM-62 (Duet Notification)).
- * Which account's 5h window is the "Status-bar ring shows" setting's answer, resolved by
- * [com.robin.claudeusage.notify.Duet.ringAccount]; the *colour* is how the glyph says
- * whose it is, so identity and severity share one hue and identity yields above 80%.
+ * Whose 5h window: always First's, the top of the notification's group in the Summary order
+ * (CCRM-122 (Third Account) retired the "Status-bar icon shows" setting); the *colour* is how the
+ * glyph says whose it is, so identity and severity share one hue and identity yields above 80%.
  *
  * The status bar reproduces a bitmap's colours exactly, so [draw]'s `fillArgb`
  * carries the resolved severity colour straight through — pass

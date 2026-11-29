@@ -58,6 +58,10 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import com.robin.claudeusage.data.Headline
 import com.robin.claudeusage.data.SummaryRank
+import com.robin.claudeusage.data.PinnedPick
+import com.robin.claudeusage.data.SummaryFilter
+import com.robin.claudeusage.data.SummaryFilters
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.robin.claudeusage.ui.PaceText
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -250,10 +254,17 @@ fun SettingsScreen(
     sample: Boolean = false,
     onEnterSample: () -> Unit = {},
     onExitSample: () -> Unit = {},
+    /** The tab Settings opens on: 0 Accounts (the default), 1 Alerts — the notification's "Choose group" opens there. */
+    initialTab: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val cacheSettings = repo.cacheSettings()
+    // Declared up here so the Alerts tab's "Change" (CCRM-122 (Third Account)) can turn to Appearance.
+    val pagerState = rememberPagerState(initialPage = initialTab.coerceIn(0, 3), pageCount = { 4 })
+    val tabScope = rememberCoroutineScope()
+    // Set by "Change": Appearance brings Summary order into view once, then clears it.
+    var focusSummaryOrder by remember { mutableStateOf(false) }
     // Bumped when an account is added, renamed or removed, so the list and every label
     // elsewhere on this screen refresh. CCRM-6 (Multi-Account) made the account list itself
     // mutable, so this now gates the list too, not only the labels.
@@ -451,10 +462,17 @@ fun SettingsScreen(
         SectionLabel("Always-on notification")
         SectionCard {
             var pinned by remember { mutableStateOf(cacheSettings.pinnedEnabled()) }
-            var first by remember { mutableStateOf(cacheSettings.pinnedProfile()) }
-            var second by remember { mutableStateOf(cacheSettings.pinnedSecondProfile()) }
-            var tapTarget by remember { mutableStateOf(cacheSettings.pinnedTapTarget()) }
-            var ringShows by remember { mutableStateOf(cacheSettings.statusRingShows()) }
+            // CCRM-122 (Third Account), rev C §2a: a group, the Summary order and a count — no pickers, no "Status-bar
+            // icon shows" (it always shows First), and since CCRM-124 (Tap to All) no "Tapping a number opens".
+            var group by remember { mutableStateOf(cacheSettings.pinnedGroup()) }
+            var count by remember { mutableStateOf(cacheSettings.pinnedCount()) }
+            var groupNote by remember { mutableStateOf<SummaryFilter?>(null) }
+            LaunchedEffect(groupNote) {
+                if (groupNote != null) {
+                    delay(SummaryFilters.NOTE_MS)
+                    groupNote = null
+                }
+            }
             fun refreshPinned() {
                 com.robin.claudeusage.notify.Surfaces.refresh(context, cacheSettings)
             }
@@ -469,164 +487,109 @@ fun SettingsScreen(
                 cacheSettings.setPinnedEnabled(it)
                 refreshPinned()
             }
-            if (pinned) {
+            // The gate: two or more signed-in accounts, the gate of the Summary and of Summary order (§2a).
+            val signedIn = repo.configuredProfiles()
+            if (pinned && PinnedPick.blockShown(signedIn.size)) {
+                val tags = signedIn.map { cacheSettings.tag(it) }
                 RowDivider()
                 Text("Show accounts", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
-                // FlowRow, not Row: labels do not fit one line at any phone width, and
-                // a plain Row would clip the last chip out of reach entirely. Lists
-                // every registered account, signed in or not — this is Settings,
-                // where accounts live, so the setting stays visible while an account
-                // is signed out.
-                val pinnedPickerDark = appDark()
-                Text(
-                    "First",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (p in profiles) {
+                    for (f in SummaryFilter.entries) {
+                        val empty = PinnedPick.groupEmpty(f, tags)
                         FilterChip(
-                            selected = first == p,
+                            selected = group == f,
+                            // A group with no accounts is dimmed (38%); a tap selects nothing and shows the note.
                             onClick = {
-                                first = p
-                                cacheSettings.setPinnedProfile(p)
-                                // CCRM-62 (Duet Notification): the same account can't
-                                // be both halves — if First just became what Second
-                                // already was, Second collapses back to None.
-                                if (second == p) {
-                                    second = null
-                                    cacheSettings.setPinnedSecondProfile(null)
-                                }
-                                refreshPinned()
-                            },
-                            label = { Text(labels.getValue(p)) },
-                            leadingIcon = {
-                                ProviderMark(
-                                    p.provider,
-                                    size = 14.dp,
-                                    tint = Palette.color(Palette.accentName(cacheSettings, p), pinnedPickerDark),
-                                )
-                            },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Second · optional",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = second == null,
-                        onClick = {
-                            second = null
-                            cacheSettings.setPinnedSecondProfile(null)
-                            refreshPinned()
-                        },
-                        label = { Text("None") },
-                    )
-                    for (p in profiles) {
-                        FilterChip(
-                            selected = second == p,
-                            // Picking the same account as First is refused outright —
-                            // a Duet of one account said twice would say nothing.
-                            enabled = p != first,
-                            onClick = {
-                                second = p
-                                cacheSettings.setPinnedSecondProfile(p)
-                                refreshPinned()
-                            },
-                            label = { Text(labels.getValue(p)) },
-                            leadingIcon = {
-                                ProviderMark(
-                                    p.provider,
-                                    size = 14.dp,
-                                    tint = Palette.color(Palette.accentName(cacheSettings, p), pinnedPickerDark),
-                                )
-                            },
-                        )
-                    }
-                }
-                RowDivider()
-                Text("Tapping a number opens", style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(8.dp))
-                val firstProviderApp = first.provider
-                val providerAppInstalled = remember(firstProviderApp) {
-                    com.robin.claudeusage.notify.PinnedNotification.providerLaunchIntent(context, firstProviderApp) != null
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // The stored value "claude" from pre-multi-provider installs is
-                    // read as "provider" (PinnedNotification.tapIntent).
-                    for ((value, text) in listOf("app" to "Cooldown", "provider" to "That service's app")) {
-                        FilterChip(
-                            selected = tapTarget == value || (value == "provider" && tapTarget == "claude"),
-                            onClick = {
-                                tapTarget = value
-                                cacheSettings.setPinnedTapTarget(value)
-                                refreshPinned()
-                            },
-                            label = { Text(text) },
-                        )
-                    }
-                }
-                if ((tapTarget == "provider" || tapTarget == "claude") && !providerAppInstalled) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "The ${firstProviderApp.displayName} app isn't installed — taps " +
-                            "open Cooldown instead.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                RowDivider()
-                Text("Status-bar icon shows", style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(4.dp))
-                if (second == null) {
-                    Text(
-                        "One account, so there is nothing to choose",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    FilterChip(
-                        selected = true,
-                        enabled = false,
-                        onClick = {},
-                        label = { Text("First") },
-                    )
-                } else {
-                    Spacer(Modifier.height(4.dp))
-                    // FlowRow: three chips wrap rather than clip, and nothing inside a
-                    // page may scroll horizontally against the pager.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((value, text) in listOf(
-                            UsageCache.RING_FIRST to "First",
-                            UsageCache.RING_SECOND to "Second",
-                            UsageCache.RING_HIGHER to "Whichever is higher",
-                        )) {
-                            FilterChip(
-                                selected = ringShows == value,
-                                onClick = {
-                                    ringShows = value
-                                    cacheSettings.setStatusRingShows(value)
+                                if (empty) {
+                                    groupNote = f
+                                } else {
+                                    group = f
+                                    groupNote = null
+                                    cacheSettings.setPinnedGroup(f)
                                     refreshPinned()
-                                },
-                                label = { Text(text) },
-                            )
-                        }
+                                }
+                            },
+                            label = { Text(f.label) },
+                            leadingIcon = f.tag?.let { tag ->
+                                { com.robin.claudeusage.ui.TagGlyph(tag, 13.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+                            },
+                            modifier = Modifier
+                                .alpha(if (empty) 0.38f else 1f)
+                                .semantics { if (empty) contentDescription = "${f.label}, dimmed" },
+                        )
                     }
-                    Spacer(Modifier.height(6.dp))
+                }
+                groupNote?.let {
                     Text(
-                        "The 5h ring, or the Weekly bar where the account has no 5h or picks it, " +
-                            "in that account's own colour.",
+                        PinnedPick.disabledNote(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                // §2a″: the stored group emptied — chosen and dimmed, over the line that names the fix.
+                if (PinnedPick.groupEmpty(group, tags)) {
+                    Text(
+                        PinnedPick.emptyLine(group),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                // The order line, read-only: the one Summary order setting; "Change" opens it in Appearance.
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        PinnedPick.orderLine(cacheSettings.summaryOrder()) + " \u00b7 ",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Box(
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button) {
+                                focusSummaryOrder = true
+                                tabScope.launch {
+                                    if (Motion.reduced(Motion.scale(context))) pagerState.scrollToPage(2)
+                                    else pagerState.animateScrollToPage(2)
+                                }
+                            },
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            "Change",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
+                Text(
+                    "How many",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in 1..PinnedPick.MAX_COUNT) {
+                        FilterChip(
+                            selected = count == n,
+                            onClick = {
+                                count = n
+                                cacheSettings.setPinnedCount(n)
+                                refreshPinned()
+                            },
+                            label = { Text("$n") },
+                        )
+                    }
+                }
+                Text(
+                    PinnedPick.COUNT_CAPTION,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             RowDivider()
             // Always shown, not gated on the toggle above: two channels are left —
@@ -795,7 +758,7 @@ fun SettingsScreen(
             }
             RowDivider()
             // Robin, 2026-11-02: the All tab's order, beside Open on the summary and shown with it.
-            SummaryOrderGroup(cacheSettings)
+            SummaryOrderGroup(cacheSettings, bringIntoView = focusSummaryOrder) { focusSummaryOrder = false }
             RowDivider()
             // CCRM-118 (Header Glyphs): per tag, beside Summary order and behind the same gate.
             TagMarksGroup(cacheSettings) {
@@ -1068,8 +1031,6 @@ fun SettingsScreen(
     // Accounts tab, including the Settings → Guide → back trip — that trip leaves
     // this composable's branch of MainActivity's screen `when` entirely, so its
     // remembered state (this pager included) is gone by the time it's rebuilt.
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
-    val tabScope = rememberCoroutineScope()
     // Read inside the click, never captured at composition — see ProfileTabs'
     // own motionContext for why.
     val motionContext = LocalContext.current
@@ -4368,9 +4329,28 @@ internal fun UsageEndMarkGroup(selected: UsageEndMark, onChange: (UsageEndMark) 
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun SummaryOrderGroup(cache: com.robin.claudeusage.data.UsageCache) {
+internal fun SummaryOrderGroup(
+    cache: com.robin.claudeusage.data.UsageCache,
+    /** CCRM-122 (Third Account): the Alerts tab's "Change" landed here — bring the group into view once. */
+    bringIntoView: Boolean = false,
+    onBroughtIntoView: () -> Unit = {},
+) {
+    val context = LocalContext.current
     var order by remember { mutableStateOf(cache.summaryOrder()) }
-    Text("Summary order", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(bringIntoView) {
+        if (bringIntoView) {
+            delay(350) // after the page turn
+            requester.bringIntoView()
+            onBroughtIntoView()
+        }
+    }
+    Text(
+        "Summary order",
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.bringIntoViewRequester(requester),
+    )
     Spacer(Modifier.height(6.dp))
     androidx.compose.foundation.layout.FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -4381,6 +4361,8 @@ internal fun SummaryOrderGroup(cache: com.robin.claudeusage.data.UsageCache) {
                 onClick = {
                     order = value
                     cache.setSummaryOrder(value)
+                    // CCRM-122 (Third Account): the always-on notification follows the Summary order.
+                    com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
                 },
                 label = { Text(value.label) },
             )
