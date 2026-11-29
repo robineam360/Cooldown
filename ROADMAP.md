@@ -2125,8 +2125,18 @@ follow later on Robin's word (2026-11-29, "keep it on mobile side and later if i
 The fifth item (iOS home widgets not refreshing) is CCBG-109 (Widget Refresh Stall). Every item below changes what
 the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
 
+**Decisions for the build (2026-11-29; the wireframe's rev C page and Review record are the layout source):**
+- Status-bar icon: always the top account shown; the "Status-bar icon shows" setting is removed (Robin: "just show the first account for simplicity sake as that's how desktop apps work").
+- CCRM-122 (Third Account) is now group-based (Robin): the notification and the iOS Live Activity pick **All · Personal · Work** plus **How many 1 · 2 · 3**, ranked by **the Summary order** (Robin: "Follow Summary order"), so a usage-based order reorders them live. First/Second/Third pickers are gone. Own stored key per surface (Android `pinnedGroup`, iOS `liveActivityGroup`); count defaults: existing install 2 if a Second was set else 1, fresh install 1; old picks not carried.
+- The count limits both views: collapsed shows min(count, 2) rows with only #1's 5h ring; expanded min(count, 3) (Astra delta 4).
+- Empty group: the notification shows "No Work accounts" with a labelled **Choose group** action that opens the notification group setting; the body tap keeps its target (Astra delta 2). iOS ends the Live Activity and starts it again the next time Cooldown runs once the group has accounts (Astra delta 3; test one → empty → one account).
+- Large fonts: no text cap; the condition strip never drops; sub lines yield Third's, then Second's, then First's; then gaps to 4 dp.
+- iOS Live Activity: three compact rows, 44 × 44 pt ring targets, 146 of 160 pt.
+- CCRM-124 (Tap to All): a multi-account tap opens the Summary with **All selected** for that visit (the remembered filter is not rewritten); a 5h ring opens that account **in Cooldown**. **"Tapping a number opens" is removed** (Robin 2026-11-29: "drop it and make that on tap it opens only Cooldown"): every notification tap, single-account included, opens Cooldown; the manifest `<queries>` for the three provider packages and `Provider.appPackage`'s tap use go.
+- Disputed, kept: the status-bar icon's account accent shows whose number it is (Astra said Android strips it; on the Fold 7 the colour survives in the status bar, only the QS tile strips it).
+
 ### CCRM-121 · No 5h Hidden — a plan with no 5-hour window shows no 5h anywhere
-- **Status:** **Needs wireframe** · Android and iOS · mobile only
+- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android and iOS · mobile only
 - **Why:** Robin: "If 5h limit is not applicable, can we pls hide it everywhere than just showing a big X? … No
   exceptions." Today a no-5h account keeps the slot as a track with a cross (shape grammar, CCRM-103 (Hybrid
   Notification) B1) on the Duet's collapsed ring, and dims/omits it unevenly elsewhere.
@@ -2136,7 +2146,7 @@ the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
   lists every surface and its no-5h layout.
 
 ### CCRM-122 · Third Account — a third account in the expanded notification; one 5h ring collapsed
-- **Status:** **Needs wireframe** · Android notification; iOS Live Activity
+- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android notification; iOS Live Activity
 - **Why:** Robin: a third account "but it shows only on expanded view of the notification"; and "in collapse dual
   account view, only show the 5h ring of the first one", since the second's ring is one expand away.
 - **What:** Android: a "Third · optional" account choice under Second; the expanded Duet gains a third header block
@@ -2146,13 +2156,13 @@ the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
   Island with three.
 
 ### CCRM-123 · Widget Group Filter — an all-accounts widget picks All, Personal or Work
-- **Status:** **Needs wireframe** · Android Strip, iOS Overview
+- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android Strip, iOS Overview
 - **Why:** Robin: "When selecting the widget with all accounts, give option to choose All or Personal or Work."
 - **What:** Android: a filter row in the Strip's config activity. iOS: the Overview becomes configurable (it is static
   today). Uses CCRM-110 (Account Tags)'s groups; an empty group's state is decided in the wireframe.
 
 ### CCRM-124 · Tap to All — a multi-account notification opens the All tab; a 5h ring opens its account
-- **Status:** **Needs wireframe** · Android notification (Duet and three); iOS Live Activity
+- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android notification (Duet and three); iOS Live Activity
 - **Why:** Robin: "tapping should take to the All tab unless I tap on the 5h rings which means I want to go to that
   specific account."
 - **What:** replaces the Duet tap targets (notification.md §2.5: each row opens its own account). Anywhere but a ring
