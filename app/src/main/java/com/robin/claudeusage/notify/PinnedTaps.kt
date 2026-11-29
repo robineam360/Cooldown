@@ -67,4 +67,15 @@ object PinnedTaps {
         Target.All -> PinnedNotification.NOTIF_ID + 30
         Target.GroupSetting -> PinnedNotification.NOTIF_ID + 40
     }
+
+    /**
+     * The Intent's `data` for a target, `cooldown://account/<key>` for an account, else null. Unlike the extras,
+     * `Intent.filterEquals` compares the data, so the account is part of the PendingIntent's identity: after a reorder
+     * rank 0's code with the new account's Uri is a different PendingIntent, never the old one rewritten in place
+     * (an in-flight tap cannot land on the account newly at that rank). The request codes stay the rank's.
+     */
+    fun dataUri(target: Target): String? = when (target) {
+        is Target.Account -> "cooldown://account/" + java.net.URLEncoder.encode(target.key, "UTF-8")
+        Target.All, Target.GroupSetting -> null
+    }
 }

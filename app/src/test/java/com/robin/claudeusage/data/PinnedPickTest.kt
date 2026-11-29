@@ -85,12 +85,29 @@ class PinnedPickTest {
     }
 
     @Test
-    fun `one signed-in account is the single layout whatever the group says`() {
-        // §2a's gate: no block, so no choice, with fewer than two accounts — even a stored Work over a Personal account.
-        val alone = PinnedPick.shown(sample.subList(1, 2), SummaryFilter.WORK, SummaryOrder.MOST_USED, 3)
-        assertTrue(alone.single)
-        assertFalse(alone.empty)
-        assertEquals(listOf("personal"), alone.keys)
+    fun `the group filter applies before the layout - even with one signed-in account`() {
+        // Work chosen, only a Personal account left: the empty-group message, never the Personal account.
+        val personalOnly = PinnedPick.shown(sample.subList(1, 2), SummaryFilter.WORK, SummaryOrder.MOST_USED, 3)
+        assertTrue(personalOnly.empty)
+        assertEquals(emptyList<String>(), personalOnly.keys)
+        // Two accounts (Work + Personal), the Work one removed: one left after removal, so the group is empty too.
+        val twoAccounts = listOf(sample[0], sample[1])
+        assertEquals(listOf("teams"), PinnedPick.shown(twoAccounts, SummaryFilter.WORK, SummaryOrder.YOURS, 3).keys)
+        val afterRemoval = PinnedPick.shown(twoAccounts.drop(1), SummaryFilter.WORK, SummaryOrder.YOURS, 3)
+        assertTrue(afterRemoval.empty)
+        // Two Work accounts, one removed: the one left is the single layout.
+        val twoWork = listOf(sample[0], sample[3])
+        assertEquals(listOf("teams", "gemini"), PinnedPick.shown(twoWork, SummaryFilter.WORK, SummaryOrder.YOURS, 3).keys)
+        val oneLeft = PinnedPick.shown(twoWork.drop(1), SummaryFilter.WORK, SummaryOrder.YOURS, 3)
+        assertTrue(oneLeft.single)
+        assertEquals(listOf("gemini"), oneLeft.keys)
+        // One account that matches the group: the single layout on it.
+        val workAlone = PinnedPick.shown(sample.subList(0, 1), SummaryFilter.WORK, SummaryOrder.YOURS, 3)
+        assertTrue(workAlone.single)
+        assertFalse(workAlone.empty)
+        assertEquals(listOf("teams"), workAlone.keys)
+        // All over one account is always that account.
+        assertEquals(listOf("personal"), PinnedPick.shown(sample.subList(1, 2), SummaryFilter.ALL, SummaryOrder.YOURS, 3).keys)
         assertFalse(PinnedPick.blockShown(1))
         assertTrue(PinnedPick.blockShown(2))
     }

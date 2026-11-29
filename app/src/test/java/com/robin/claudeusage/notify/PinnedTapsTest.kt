@@ -51,6 +51,29 @@ class PinnedTapsTest {
     }
 
     @Test
+    fun `a ring intent's identity carries its account, so a reorder never reuses another account's intent`() {
+        // PendingIntent identity = request code + Intent.filterEquals (data included, extras not).
+        fun identities(keys: List<String>) = PinnedTaps.plan(PinnedPick.Shown(keys, empty = false)).rings
+            .mapIndexed { rank, t -> PinnedTaps.requestCode(t, rank) to PinnedTaps.dataUri(t) }
+        val before = identities(listOf("gemini", "teams"))
+        val after = identities(listOf("teams", "gemini"))
+        // Two accounts' ring intents differ.
+        assertNotEquals(before[0], before[1])
+        assertNotEquals(before[0].second, before[1].second)
+        // Rank 0 keeps its stable code across the reorder, but the identity follows the account drawn there.
+        assertEquals(before[0].first, after[0].first)
+        assertNotEquals(before[0], after[0])
+        assertEquals("cooldown://account/gemini", before[0].second)
+        assertEquals("cooldown://account/teams", after[0].second)
+        // Each account keeps its own Uri wherever it ranks.
+        assertEquals(before[0].second, after[1].second)
+        assertEquals(before[1].second, after[0].second)
+        // Non-account targets carry no data.
+        assertNull(PinnedTaps.dataUri(Target.All))
+        assertNull(PinnedTaps.dataUri(Target.GroupSetting))
+    }
+
+    @Test
     fun `empty group - the body keeps its target and Choose group opens the setting`() {
         val plan = PinnedTaps.plan(PinnedPick.Shown(emptyList(), empty = true))
         assertEquals(Target.All, plan.content)

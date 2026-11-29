@@ -370,6 +370,7 @@ class UsageCache private constructor(
     /** v2.0's Second, if it is still stored, still exists and is not First: only [pinnedCount]'s default reads it. */
     private fun pinnedSecondResolves(): Boolean {
         val key = prefs.getString("pinnedSecondProfile", null) ?: return false
+        // Deliberate (kept as built, 2026-11-29): a stored Second whose account was deleted counts as none, so the count reads 1.
         val profile = registry.byKey(key) ?: return false
         return profile != pinnedFirstKey()
     }

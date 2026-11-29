@@ -46,8 +46,9 @@ object PinnedPick {
     }
 
     /**
-     * What the notification is this build, from the signed-in accounts: with fewer than two there is no choice and the
-     * single layout shows the one account ([single] true); otherwise the [pick], or [empty] for a group with none.
+     * What the notification is this build, from the signed-in accounts: the group filter applies first, whatever the
+     * account count — [empty] for a group with none (so a stored Work over one Personal account is the message, not
+     * Personal) — then the [pick]; one account left after the filter is the single layout ([single] true).
      */
     data class Shown(val keys: List<String>, val empty: Boolean) {
         /** One account shown — How many 1, a group of one, or a single signed-in account: today's single layout. */
@@ -64,7 +65,6 @@ object PinnedPick {
         order: SummaryOrder,
         count: Int,
     ): Shown {
-        if (!blockShown(accounts.size)) return Shown(accounts.take(1).map { it.first.key }, empty = false)
         if (groupEmpty(group, accounts.map { it.second })) return Shown(emptyList(), empty = true)
         return Shown(pick(accounts, group, order, count), empty = false)
     }

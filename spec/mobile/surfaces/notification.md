@@ -43,9 +43,11 @@ sample cache). Only the debug synthetic series is touched: it pauses while the s
 group, rank them exactly as the All tab ranks that filter (`SummaryRank.entry` and `SummaryRank.ordered`, the Summary's
 own code), take the first How many (`PinnedPick`). First, Second and Third are those ranks, recomputed on every build —
 a refresh, a change of group, count, order or tag, an account added or removed — and drawn in the new order in the same
-silent update (no animation, no alert, no hold-off; ties fall to your order). One account shown (How many 1, a group of
-one, or one signed-in account) → section 1; two → section 2's Duet with two headers; three → the Duet collapsed (First
-and Second, First's ring only) and three headers expanded. An empty group → 2.7.
+silent update (no animation, no alert, no hold-off; ties fall to your order). The group filter applies first, whatever
+the number of signed-in accounts, and the layout follows from what is left: one account shown (How many 1, or a group
+of one — including a single signed-in account in the group) → section 1; two → section 2's Duet with two headers;
+three → the Duet collapsed (First and Second, First's ring only) and three headers expanded. An empty group → 2.7, even
+with one signed-in account (a stored Work over one Personal account is the message, not the Personal account).
 
 ## 1. The pinned notification, one account shown
 
@@ -382,7 +384,8 @@ the collapsed line. The app-name accent in the shade is First's.
 ### 2.5 Tap targets (CCRM-124 (Tap to All), §4a)
 
 Every tap opens Cooldown. Each build posts the views and their tap targets together, every ring's PendingIntent carrying
-its own account (`PinnedTaps`, request code per rank), so a ring opens the account drawn on it when it is tapped —
+its own account (`PinnedTaps`, request code per rank, the account's `cooldown://account/<key>` as the Intent's data so the
+PendingIntent's identity follows the account across a reorder), so a ring opens the account drawn on it when it is tapped —
 never "First as of now".
 
 | Region | Target | Hit size |

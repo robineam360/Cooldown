@@ -59,6 +59,19 @@ class PinnedMigrationTest {
     }
 
     @Test
+    fun `a Second whose account was deleted counts as none - 1, kept as built`() {
+        val cache = UsageCache(context)
+        val first = cache.registry().first()
+        val added = cache.registry().add("Extra")
+        prefs.edit().putString("pinnedProfile", first.key).putString("pinnedSecondProfile", added.key).apply()
+        assertEquals(2, cache.pinnedCount())
+        cache.registry().remove(added.key)
+        // The stored key is still there, but it no longer resolves: the default is 1, not the v2.0 Duet's 2.
+        assertEquals(added.key, prefs.getString("pinnedSecondProfile", null))
+        assertEquals(1, cache.pinnedCount())
+    }
+
+    @Test
     fun `a tapped chip wins over the default, and the group is its own key`() {
         val cache = UsageCache(context)
         val first = cache.registry().first()

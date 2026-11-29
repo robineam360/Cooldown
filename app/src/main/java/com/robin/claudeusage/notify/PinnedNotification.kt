@@ -442,7 +442,8 @@ object PinnedNotification {
     /**
      * Where a tap goes (CCRM-124 (Tap to All)): always Cooldown. An account opens its tab ("profile"), All opens the
      * All tab with All selected for that visit, the group setting opens Settings › Alerts › Always-on notification.
-     * The request codes are [PinnedTaps.requestCode]'s, one per rank, because PendingIntent identity ignores extras.
+     * The request codes are [PinnedTaps.requestCode]'s, one per rank, because PendingIntent identity ignores extras;
+     * an account's intent also carries [PinnedTaps.dataUri], so a reorder never rewrites one account's intent with another's.
      */
     private fun tapIntent(context: Context, target: PinnedTaps.Target, rank: Int = 0): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
@@ -451,6 +452,8 @@ object PinnedNotification {
             PinnedTaps.Target.All -> intent.putExtra(PinnedTaps.EXTRA_SUMMARY_ALL, true)
             PinnedTaps.Target.GroupSetting -> intent.putExtra(PinnedTaps.EXTRA_SETTINGS, PinnedTaps.SETTINGS_ALWAYS_ON)
         }
+        // The account is part of the PendingIntent's identity (filterEquals compares data, not extras).
+        PinnedTaps.dataUri(target)?.let { intent.data = android.net.Uri.parse(it) }
         return PendingIntent.getActivity(
             context, PinnedTaps.requestCode(target, rank), intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
