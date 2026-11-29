@@ -126,7 +126,9 @@ struct SettingsScreen: View {
                     // its "5h" and "Weekly" rows — Android's Reset pings layout; every label reads whole on a narrow iPhone.
                     ForEach(model.accounts) { account in
                         ResetAccountHeader(account: account)
-                        ResetModeRow(account: account, weekly: false)
+                        // CCRM-121 (No 5h Hidden) §1e: no "5h" row for a plan with no 5h; its stored mode is kept and
+                        // the row returns if the plan gains a 5h.
+                        if NoFiveHour.planHasFive(model.usage(account.key), model.states[account.key]) { ResetModeRow(account: account, weekly: false) }
                         ResetModeRow(account: account, weekly: true)
                     }
                 } header: { Text("Reset alerts") } footer: {
@@ -389,7 +391,7 @@ struct AccountPage: View {
 
     var body: some View {
         let usage = model.usage(account.key)
-        let hasSession = usage?.session != nil || usage == nil
+        let hasSession = NoFiveHour.planHasFive(usage, model.states[account.key])
         let caps = usage?.modelCaps ?? []
         List {
             Section("Account") {
@@ -434,24 +436,25 @@ struct AccountPage: View {
                 }
             }
             signInSection
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Lead with")
-                    Text("What widgets, the lock screen, the Live Activity, the iPad sidebar and the card order show first.")
-                        .font(.system(size: 13)).foregroundStyle(p.sub)
-                    Picker("Lead with", selection: Binding(get: { hasSession ? headline : .weekly }, set: { new in
-                        headline = new
-                        Prefs.setHeadline(account.key, new)
-                        model.displayChanged()
-                    })) {
-                        Text("Weekly").tag(Headline.weekly); Text("5-hour").tag(Headline.fiveHour); Text("Auto").tag(Headline.auto)
+            // CCRM-121 (No 5h Hidden) §1e: a plan with no 5h has no Headline control and no footer.
+            if hasSession {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Lead with")
+                        Text("What widgets, the lock screen, the Live Activity, the iPad sidebar and the card order show first.")
+                            .font(.system(size: 13)).foregroundStyle(p.sub)
+                        Picker("Lead with", selection: Binding(get: { headline }, set: { new in
+                            headline = new
+                            Prefs.setHeadline(account.key, new)
+                            model.displayChanged()
+                        })) {
+                            Text("Weekly").tag(Headline.weekly); Text("5-hour").tag(Headline.fiveHour); Text("Auto").tag(Headline.auto)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
-                    .disabled(!hasSession)
+                } header: { Text("Headline") } footer: {
+                    Text("Auto shows Weekly, and switches to 5h while 5h is past 90% or on course to run out before it resets.")
                 }
-            } header: { Text("Headline") } footer: {
-                Text(hasSession ? "Auto shows Weekly, and switches to 5h while 5h is past 90% or on course to run out before it resets."
-                     : "This plan has no 5-hour window, so Weekly is always the headline.")
             }
             if !caps.isEmpty {
                 let names = caps.map { $0.modelName.replacingOccurrences(of: "Claude ", with: "") }

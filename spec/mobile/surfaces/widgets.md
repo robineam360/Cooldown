@@ -774,9 +774,14 @@ CCRM-103 (Hybrid Notification), frozen design
 - **Spent week** (CCRM-102 (Spent Week Gate)): the ring greys (grey track, no arc, no tick, its figure kept dim). Where
   a face shows the 5h on its own (Number 5h, Countdown, the tile's 5h line) the line reads "Weekly spent" at full
   opacity, as before.
-- **No 5h (B1)**: Bars, Number, Countdown, Strip, lock screen and Live Activity draw no ring (the Weekly takes the width;
-  the Live Activity keeps an empty slot so bars line up). Overview tiles (T1–T3) keep the slot as the greyed ring with a
-  cross (rev C, the tile default); Compact (T4) aligns flush left; Mini (T5) keeps an empty 30 pt slot.
+- **No 5h (B1; CCRM-121 (No 5h Hidden) §1d)**: no face draws a 5h shape — no ring, no cross, no empty slot — for a
+  plan known to have no 5h (`Face.fiveHourCapability`, `NoFiveHour.capability`: the reading's windows, else the last
+  reading's), with or without a reading now; a never-read account keeps its ring with "—". Bars,
+  Number, Countdown, Strip, lock screen and the Live Activity draw no ring (the Weekly takes the width); the Live
+  Activity's two rows no longer keep an empty slot, so a no-5h row's label and bar start at the leading edge (+48 pt);
+  Overview tiles (T1–T3) have no ring, the title, figure and bar spanning the cell (+78 / +86 pt); Compact (T4) aligns
+  flush left; Mini (T5) has no slot, its mark leading and its bar +36 pt. Mixed lists lose their common left edge.
+  An unread account keeps its ring with "—".
 - **Sign-in / no reading**: grey ring with "—", figure "—".
 - **The Weekly pace line** (CCRM-108 (Reset Named); iOS built at 7d479ba, renders in
   `design/research/2026-11-v20-build/I1/render/`): every face that prints it — Strip, Bars, the Overview tiers, the
@@ -796,9 +801,9 @@ CCRM-103 (Hybrid Notification), frozen design
 | **Number**, window Weekly | Unchanged layout: "Teams · Weekly", figure 46 pt (40 at 100%), 8 pt bar, "Resets Sun 9:30 PM". Grammar figure and bar end. | As before. |
 | **Countdown** (small) | Ring **40** + "Resets" (13 pt, grey); 10 pt below the live count **35 pt** bold; "at 5:10 PM" 13.5 pt; the account (mark + name, 13 pt) at the foot. | Limit: "Limit · opens 5:10 PM" red. Spent week: grey ring, count dimmed, "Weekly spent". No 5h / sign in / no window: today's face ("Weekly reset", days-and-hours count). |
 | **Strip** (medium) | Ring **84** (figure **22 pt**) left, 14 gap; right: mark 16 + "Teams · Weekly" (15 pt) with the Weekly figure **30 pt** right-aligned; **8 pt** bar (6 below); the Weekly pace line (12.5 pt, "21h 50m ahead · resets Sun 9:30 PM" in the form it fits; it replaced "Slow down · ≈11%/day · resets Sun"; spent "Out until Sun 9:30 PM" in red); 10 pt below, the first model limit: name (13 pt, 44 pt wide), its **6 pt** bar with the end mark, figure 13 pt (36 pt wide), 8 gaps. The 5h row under the Weekly is gone. | States replace the line (`FaceWeeklyLine`). No 5h: no ring. No model limit, sign in or no usage on the plan: no model row. |
-| **Overview** T1 Full / T2 Chart-narrow / T3 Regular | The tile: ring **72** (cell ≥ 300 pt) or **64**, 14 gap; right: mark 16 + "Teams · Weekly" (15 pt) and the Weekly figure (0.25 × ring: 18 / 16 pt), 8 pt bar. Under the tile: the Weekly pace line (14.5 pt semibold, in the form it fits), then the 5h line led by a **12 pt ring glyph**: "resets in 2h 20m · on track for ~69%" (14.5 pt; orange while it binds or runs out, red at the limit). T1/T2 add the Weekly's trend chart (60–170 pt; T2 lines only) with the day grid (ordinals on T1 only). Stale / aging: "as of …" under. | No 5h: greyed ring with a cross, no 5h line. Spent week: grey ring; the 5h line "Weekly spent". |
+| **Overview** T1 Full / T2 Chart-narrow / T3 Regular | The tile: ring **72** (cell ≥ 300 pt) or **64**, 14 gap; right: mark 16 + "Teams · Weekly" (15 pt) and the Weekly figure (0.25 × ring: 18 / 16 pt), 8 pt bar. Under the tile: the Weekly pace line (14.5 pt semibold, in the form it fits), then the 5h line led by a **12 pt ring glyph**: "resets in 2h 20m · on track for ~69%" (14.5 pt; orange while it binds or runs out, red at the limit). T1/T2 add the Weekly's trend chart (60–170 pt; T2 lines only) with the day grid (ordinals on T1 only). Stale / aging: "as of …" under. | No 5h: no ring (CCRM-121 (No 5h Hidden) §1d): title, figure and the 8 pt bar span the cell; no 5h line. Spent week: grey ring; the 5h line "Weekly spent". |
 | **Overview** T4 Compact | Ring **46**, 10 gap; mark 14 + name (14 pt) with the Weekly figure **20 pt** right; **7 pt** bar (5 below); the Weekly line 12 pt (stale: "as of 3:10 PM" orange). | No 5h: flush left. |
-| **Overview** T5 Mini | One 42 pt row: ring **30** with "34" (**11 pt**, no "%"), mark 13, name (13 pt, 58 pt wide), the Weekly's **5 pt** bar, its figure **12 pt** (30 pt wide). | No 5h: an empty 30 pt slot. |
+| **Overview** T5 Mini | One 42 pt row: ring **30** with "34" (**11 pt**, no "%"), mark 13, name (13 pt, 58 pt wide), the Weekly's **5 pt** bar, its figure **12 pt** (30 pt wide). | No 5h: no slot (CCRM-121 (No 5h Hidden) §1d): the mark leads, the 5 pt bar gains 36 pt. |
 | **Overview** Extra Large, one account | One tile (≤ 420 pt wide) instead of the two side-by-side window cards — see "needs a decision". | |
 
 Medium Overview with one account is the Strip (as before).
@@ -820,8 +825,8 @@ Medium Overview with one account is the Strip (as before).
   12.5 pt lines, the Weekly pace line (where "Slow down · ≈11%/day" stood; at its usual width "21h 50m ahead · Sun") /
   "Resets Sun 9:30 PM"; the Weekly figure **44 pt** semibold right.
 - **Duet**: per row ring **36**, one line, the pace line in the form it fits (where "Slow down · Sun 9:30 PM" stood),
-  figure **36 pt**; rows 10 apart. No 5h: an empty
-  36 pt slot. The thin companion line is gone.
+  figure **36 pt**; rows 10 apart. No 5h: no ring and no slot — the label and bar start at the leading edge
+  (+48 pt; CCRM-121 (No 5h Hidden) §1d). The thin companion line is gone.
 - Lines' states: "Sign in again" (one account: "Sign-in stopped working · open Cooldown") orange; "as of 3:10 PM"
   orange; "Out until Sun 9:30 PM" red; a Weekly that reset "Weekly reset · 0%"; "Weekly not started". A 5h that reset
   since the row was written reads 0% in its ring (`Row.fiveReset`).

@@ -107,7 +107,8 @@ struct SummarySnapshotView: View {
             let slot = SummarySnapshotView.slot(entry, nowMs: nowMs, short: false)
             let used = dead ? nil : entry.usedPct
             HStack(spacing: 10) {
-                ring(accent: accent)
+                // CCRM-121 (No 5h Hidden) §1c: a plan with no 5h has no ring; the row closes up.
+                if entry.showsRing { ring(accent: accent) }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6) {
                         HStack(spacing: 4) {
@@ -151,9 +152,8 @@ struct SummarySnapshotView: View {
 
         private func ring(accent: Color) -> some View {
             let f = entry.face
-            let state: GrammarRing.State = entry.group == .noReading ? .normal
-                : !entry.hasSession ? .notApplicable : entry.group == .spent ? .grey : .normal
-            let pct = state == .notApplicable ? nil : f.pct
+            let state: GrammarRing.State = entry.group == .spent ? .grey : .normal
+            let pct = f.pct
             return GrammarRing(pct: pct, pace: f.pace, accent: accent, figure: nil, figureColour: nil, state: state, surface: p.bg)
                 .frame(width: 32, height: 32)
         }

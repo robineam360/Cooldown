@@ -24,6 +24,10 @@ public struct AccountState: Sendable, Equatable, Codable {
     public var sessionPeak: Double = 0
     public var weeklyKeyMs: Int64 = 0
     public var weeklyPeak: Double = 0
+    /// CCRM-121 (No 5h Hidden): whether the last reading that carried a window had a 5-hour window — the plan's known
+    /// capability, kept when the snapshot is not there to say it. nil = never read (unknown). Optional, so states
+    /// written before it still decode.
+    public var hasFiveHour: Bool? = nil
 
     public init() {}
 }

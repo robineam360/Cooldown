@@ -38,6 +38,9 @@ struct Face: Equatable, Sendable {
     var headline: Headline = .default
     var sessionBinding = false
     var hasSessionWindow = false
+    /// CCRM-121 (No 5h Hidden): the plan's known 5h capability (`NoFiveHour.capability`), so a known no-5h account
+    /// draws no 5h shape even with no reading now, and a never-read one keeps its ring with "—".
+    var fiveHourCapability: NoFiveHour.Capability = .unknown
     /// CCRM-103 (Hybrid Notification) rev D §6 iBars/iStrip: the account's first model limit (Fable, Argon …) as the
     /// app's tile shows it — nil when the plan reports none or Model limits is off for the account (CCRM-99 (Model
     /// Limits Toggle)). Not a window: it stays put through `leading` and `lead`.
@@ -93,6 +96,7 @@ struct Face: Equatable, Sendable {
         headline = from.headline
         sessionBinding = from.sessionBinding
         hasSessionWindow = from.hasSessionWindow
+        fiveHourCapability = from.fiveHourCapability
         modelLimit = from.modelLimit
     }
 
@@ -124,8 +128,10 @@ struct Face: Equatable, Sendable {
     /// the companion (the ring). A plan with no 5h is Weekly-led with no companion.
     var grammar: Face { lead(.weekly) }
 
-    /// The 5h: the companion of a Weekly-led face, the main slot otherwise; nil on a plan with no 5h (B1).
+    /// The 5h: the companion of a Weekly-led face, the main slot otherwise; nil on a plan with no 5h (B1), whether or
+    /// not there is a reading now (CCRM-121 (No 5h Hidden)).
     var fiveHour: FiveHour? {
+        guard NoFiveHour.shows(fiveHourCapability) else { return nil }
         if leadsWeekly {
             guard companionPct != nil else { return nil }
             return FiveHour(pct: companionPct, pace: companionPace, reset: companionReset, content: companionContent)
@@ -185,6 +191,7 @@ struct Face: Equatable, Sendable {
                            history: history, nowMs: nowMs)
         face.headline = Prefs.headline(account.key)
         face.hasSessionWindow = session != nil
+        face.fiveHourCapability = NoFiveHour.capability(usage, state)
         face.sessionBinding = Pace.sessionBinding(sessionPct: pct, weeklyPct: weeklyNow, sessionHitsLimitBeforeReset: sessionHits)
         face.modelLimit = limit(usage?.modelCaps.first, show: Prefs.showModelLimits(account.key), nowMs: nowMs)
         return face

@@ -465,7 +465,7 @@ Dialogs (`A/SettingsScreen.kt:1165-1430`):
 |---|---|
 | Always-on notification (Android only; details in the notification file) | switch "Always-on usage notification" / "Silent and ongoing, with a status-bar icon. Nothing else posts on its own except the reset pings below."; when on, with two or more signed-in accounts (CCRM-122 (Third Account), rev C §2a): "Show accounts" (chips "All" · "Personal" · "Work", the tags led by their 13 dp outlined glyph; an empty group's chip at 38%, a tap on it shows "No Work accounts yet. Tag one in Accounts." for 3 s, TalkBack "Work, dimmed"; a stored group that emptied shows chosen and dimmed over "No Work accounts, so the notification has nothing to show. Tag one in Accounts, or choose All or Personal."), the order line "In Summary order: most used · Change" (bodySmall muted, "Change" in the accent in a 48 dp high target, opening Appearance at Summary order), "How many" (labelMedium; chips "1" · "2" · "3"; caption "Up to this many, from the top of the order. The third shows when the notification is expanded."); with one account none of these. Then the link row "System notification settings" / "The two channels left". Gone: the First / Second pickers, "Status-bar icon shows" and, CCRM-124 (Tap to All), "Tapping a number opens". The notification's "Choose group" action opens Settings on this tab |
 | Reset pings | intro "The one notification that still posts on its own. "If busy" pings only when that window had reached 80% before it reset."; per account its name and two rows "5h reset" and "Weekly reset", each a three-segment control "Off" / "If busy" / "Always"; **a plan with no 5h has only "Weekly reset"** (CCRM-121 (No 5h Hidden), §1e: the stored 5h mode is kept — it could never fire — and the row returns if the plan gains a 5h; an account not read yet keeps both) |
-| iOS Reset alerts | per account a header row (mark 18 pt + name 15 pt semibold, a VoiceOver header) and two rows "5h" and "Weekly" (17 pt, indented 28 pt under the name), each a segmented "Off" / "If busy" / "Always" read as "<name>, 5h reset alert" — since CCBG-85 (Reset Alert Labels), option A, Robin 2026-11-12 (was one row "<name> · 5h", which truncated to "Teams ·…" on narrow iPhones); footer "“If busy” only alerts when the window that closed peaked at 80% or more. Alerts are set ahead from the reset times Cooldown last saw." Turning one on asks for notification permission |
+| iOS Reset alerts | per account a header row (mark 18 pt + name 15 pt semibold, a VoiceOver header) and two rows "5h" and "Weekly" (17 pt, indented 28 pt under the name; a plan with no 5h has only the "Weekly" row — CCRM-121 (No 5h Hidden) §1e: its stored 5h mode is kept, could never fire, and the row returns if the plan gains a 5h; no reading yet keeps both), each a segmented "Off" / "If busy" / "Always" read as "<name>, 5h reset alert" — since CCBG-85 (Reset Alert Labels), option A, Robin 2026-11-12 (was one row "<name> · 5h", which truncated to "Teams ·…" on narrow iPhones); footer "“If busy” only alerts when the window that closed peaked at 80% or more. Alerts are set ahead from the reset times Cooldown last saw." Turning one on asks for notification permission |
 | iOS Lock Screen | switch "Live Activity"; a "Shows" row listing the selected accounts (up to two; a third replaces the oldest); footer "Two accounts’ 5h and Weekly on the lock screen while a window runs. iOS keeps it up to 8 hours and it updates when Cooldown checks." or "Live Activities are switched off for Cooldown in the iOS Settings app." |
 
 ### 6.4 Appearance
@@ -584,7 +584,7 @@ On the All tab the share item reads "Share snapshot" (the account tabs keep thei
 |---|---|---|
 | Opening it | the All tab's top-bar ⋮ returns with one item, "Share snapshot" (hidden when no shown account has a reading), opening the CCRM-24 (Share Card) preview **dialog** | the ellipsis menu's share item; a **sheet** titled "Share snapshot" previews the card above a Share button (the system share sheet), as the account card's share does; with no row shown having a reading it says "Nothing to share yet — no account has a reading." |
 | Card | 360 dp at 4×; "as of" = the **oldest** reading shown; map 320 × 200 dp, the screen's own painter and scene | 300 pt at 3× on the app ground, padding 20; "as of 12:39 PM, Wed 11 Nov" 11 pt = the **newest** reading among the rows shown (the account card's own form); order name 11 pt `sub`; a rule, "Pace map" 10.5 pt, the map 200 pt high, its foot line 9.5 pt |
-| Rows | the glyph 12 dp + 4 dp | pace span 10.5 pt; one-line rows 26 pt: mark, name 12 pt semibold (58 pt), bar 7 pt, the short word ("13h 26m ahead", "Out · Fri"; 10 pt, 64 pt), the figure 14 pt bold; glyph 11 pt in a 12 pt box |
+| Rows | the glyph 12 dp + 4 dp | a plan with no 5h: no 32 pt ring, the row closes up (name and bar +40 pt; CCRM-121 (No 5h Hidden) §1c — known capability, so a known no-5h row stays ringless with no reading; a never-read row keeps its ring); pace span 10.5 pt; one-line rows 26 pt: mark, name 12 pt semibold (58 pt), bar 7 pt, the short word ("13h 26m ahead", "Out · Fri"; 10 pt, 64 pt), the figure 14 pt bold; glyph 11 pt in a 12 pt box |
 | Unread / held | "Sign in" / "No reading"; "Held · back at …" | "Sign in again" / "No reading"; "Held · 3:28 PM" in orange; spent "Out until Fri 3:05 PM" left, the reset right |
 
 The opening differs (Android a dialog, iOS a sheet with a preview); the image is the same card, with the per-platform sizes and the "as of" rule above. Code `A/share/SummarySnapshot.kt`, `I/App/UI/SummarySnapshot.swift`; `render/` in the I3/I4 captures holds the card in every state.
@@ -658,8 +658,9 @@ tag is bold orange). Weekly and 5h segments as v1.9.
 The row pushes an account page: **Account** (Plan; Accent colour… with its dot), **Headline** ("Lead with",
 caption "What widgets, the lock screen, the Live Activity, the iPad sidebar and the card order show first.",
 segmented Weekly · 5-hour · Auto; footer "Auto shows Weekly, and switches to 5h while 5h is past 90% or on course to
-run out before it resets."; a plan with no 5h: control greyed, footer "This plan has no 5-hour window, so Weekly is
-always the headline."), **Model limits** (only while the reading has a model cap: "Show model limits", subtitle
+run out before it resets."; a plan with no 5h: **no Headline section at all** — control and footer absent, CCRM-121
+(No 5h Hidden) §1e, `NoFiveHour.planHasFive` — the plan's known capability, so it stays absent with no reading now; a
+never-read account keeps it), **Model limits** (only while the reading has a model cap: "Show model limits", subtitle
 "Fable · 30% this week" / "Hidden: Fable. The limit still applies to that model; Cooldown just stops drawing it."),
 **Usage** (Details…, Clear usage history… in red). The touch-and-hold menu is unchanged.
 
@@ -939,9 +940,9 @@ readout as their hint; the ring's label stays "5-hour window, N percent".
 | State | Ring | Lines |
 |---|---|---|
 | Normal | 5h ring with figure, tick, red slice / dashed room, end mark | band line, 5h line |
-| No 5h (weekly-only plan) | `.notApplicable`: grey track and cross, no figure; slot kept | band line only |
+| No 5h (weekly-only plan) | **no ring and no slot** (CCRM-121 (No 5h Hidden) §1b): the Weekly and model bars span the card (+86 pt at the 72 ring); the Weekly figure keeps its size (0.25 × the ring size); no 5h chip | band line only |
 | 5h not started | ring at 0% | "Starts when a message is sent" |
-| No reading | ring "—" (the tile with no 5h shows the cross) | as `compactLine` says |
+| No reading | ring "—" where the plan has a 5h (a no-5h tile has no ring in any state) | as `compactLine` says |
 | Week spent (CCRM-102 (Spent Week Gate)) | `.grey`, figure dim | the spent line, then the gate note ("Weekly limit reached — 5h can’t be used until Sun 9:30 PM") at full opacity, no glyph |
 | Error / stale notice | ring and bars at 45% | unchanged |
 
@@ -951,7 +952,11 @@ line (page T6b) instead of the old label above two cards.
 ### Summary rows (`SummaryRow`, `ios/App/UI/Summary.swift`)
 
 A 48 pt `GrammarRing` (the 5h) left of each row, centred on its lines, 12 pt gap, in place of the "5h 34%" companion;
-every row has the same frame: a plan with no 5h shows the grey cross, a spent week the grey ring, no reading "—". Nothing
+a spent week the grey ring, no reading "—" (a never-read row keeps its ring). **A plan known to have no 5h has no ring**, with or without a reading now, and its
+row closes up — mark, name, bar and pace line start 60 pt further left, so in a mixed list it no longer shares the
+ringed rows' left edge; a list of no-5h rows only is flush (CCRM-121 (No 5h Hidden) §1c, `SummaryEntry.showsRing` from `NoFiveHour.capability`: the reading's windows, else the
+last reading's stored `AccountState.hasFiveHour`; the name-fit measure drops the 60 pt with the ring, derived at layout
+time from the ring's visibility). Nothing
 sits beside the name but the plan chip: a held row says why in line 3 only, "Held · back at 3:40 PM · resets Fri"
 (rev D S1, Fable D1), beside its loud ring. The Weekly figure is 17 pt `grammarFigure`,
 Vs pace coloured. Bars take the end mark. Tapping the figure swaps line 3 for the readout for 3 s; tapping elsewhere
@@ -960,7 +965,10 @@ the mark on both forms (§2.8).
 
 ### iPad sidebar (`IPadLandscape.sidebarRow`, `ios/App/UI/MainScreens.swift`)
 
-Row (`sideRow`): ring 40 pt (the 5h; grey while the week is spent, grey cross for no 5h, so names align), then the mark
+**Superseded:** since "Native everywhere" (2026-11-02) the iPad landscape sidebar is the system `TabView` sidebar
+(`MainTabs`, `ios/App/UI/MainScreens.swift`): each account row is its tab label — the rail icon and the name — with
+no ring, no bar and no figure, so CCRM-121 (No 5h Hidden)'s row 10 (the 40 pt cross) needs no change on iOS. The
+hand-drawn row described next is kept for the record. Row (`sideRow`): ring 40 pt (the 5h; grey while the week is spent, grey cross for no 5h, so names align), then the mark
 (16 pt) and name (16 pt) with the plan chip and pin as before, over a 4 pt Weekly bar (no room, end mark on); the Weekly
 figure 16 pt bold right (min 40 pt). The figure is always the Weekly and the ring the 5h, so the Headline · Weekly · 5h
 segmented switch is removed.
