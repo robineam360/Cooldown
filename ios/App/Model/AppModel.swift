@@ -162,14 +162,25 @@ final class AppModel {
     func refresh(manual: Bool) async {
         guard let repo, !isRefreshing else { return }
         isRefreshing = true
-        // CCBG-109: the fetch holds a file lock in the App Group; iOS kills an app suspended while holding one
-        // (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch.
-        let task = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch")
+        // CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
+        // holding one (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch. When that
+        // time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes
+        // nothing and stays due) and the assertion ends at once. A renewal already sent still saves its rotated token
+        // inside the lock; if the app is killed first, the kernel drops the lock and the next refresh starts clean.
+        let keys = accounts.map(\.key)
+        let work = Task { _ = await repo.refreshAll(keys, manual: manual) }
+        let assertion = BackgroundAssertion()
+        assertion.id = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch") {
+            MainActor.assumeIsolated {
+                work.cancel()
+                assertion.end()
+            }
+        }
         defer {
             isRefreshing = false
-            if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+            assertion.end()
         }
-        _ = await repo.refreshAll(accounts.map(\.key), manual: manual)
+        await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
         reload()
         await Surfaces.update(self)
     }
@@ -444,5 +455,17 @@ final class AppModel {
             }
         }
         return .stage(.expired, detail: nil)
+    }
+}
+
+/// CCBG-109 (Widget Refresh Stall): one background-task assertion, ended exactly once — by the fetch finishing or by
+/// its expiration handler, whichever comes first.
+@MainActor
+private final class BackgroundAssertion {
+    var id: UIBackgroundTaskIdentifier = .invalid
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

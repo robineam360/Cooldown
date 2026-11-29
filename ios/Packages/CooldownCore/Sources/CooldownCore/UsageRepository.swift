@@ -58,21 +58,48 @@ public actor UsageRepository {
         public let closed: [ClosedWindow]
     }
 
-    public func refresh(_ profileKey: String, manual: Bool) async -> Result {
+    /// CCBG-109 (Widget Refresh Stall): a renewal is not started with less than this left before a caller's deadline,
+    /// so one that starts has time to finish and save the rotated token before the caller gives up.
+    public static let renewalReserveMs: Int64 = 5_000
+
+    /// One fetch. `deadlineMs` (on this repository's clock) bounds the wait for the cross-process lock and stops a
+    /// renewal from starting late; past it, or once the calling task is cancelled, nothing new starts and the fetch
+    /// returns `.superseded` having written nothing, so the account stays due. A renewal already sent always runs to
+    /// its end and saves the rotated token before the lock is released.
+    public func refresh(_ profileKey: String, manual: Bool, deadlineMs: Int64? = nil) async -> Result {
         await gate.run {
-            guard let lock = self.lock else { return await self.fetch(profileKey, manual: manual) }
+            if Task.isCancelled { return Self.skipped }
+            var wait = self.lockWaitMs
+            if let deadlineMs {
+                wait = min(wait, deadlineMs - self.now())
+                if wait <= 0 { return Self.skipped }
+            }
+            guard let lock = self.lock else { return await self.fetch(profileKey, manual: manual, deadlineMs: deadlineMs) }
             // Inside the lock the fetch re-reads the state and the token, so a fetch that waited for the other
             // process's sees its success (`.tooSoon`) and its rotated refresh token, never the spent one.
-            return await lock.withLock(timeoutMs: self.lockWaitMs) { await self.fetch(profileKey, manual: manual) }
-                ?? Result(outcome: .inFlight, closed: [])
+            return await lock.withLock(timeoutMs: wait) {
+                await self.fetch(profileKey, manual: manual, deadlineMs: deadlineMs)
+            } ?? (Task.isCancelled ? Self.skipped : Result(outcome: .inFlight, closed: []))
         }
     }
 
-    public func refreshAll(_ profileKeys: [String], manual: Bool) async -> [String: Result] {
+    /// Every account in turn. No account starts after `deadlineMs` or once the calling task is cancelled; `onResult`
+    /// hears each result as it lands (a caller that stops waiting still knows what finished).
+    public func refreshAll(_ profileKeys: [String], manual: Bool, deadlineMs: Int64? = nil,
+                           onResult: (@Sendable (String, Result) -> Void)? = nil) async -> [String: Result] {
         var results: [String: Result] = [:]
-        for key in profileKeys { results[key] = await refresh(key, manual: manual) }
+        for key in profileKeys {
+            if Task.isCancelled { break }
+            if let deadlineMs, now() >= deadlineMs { break }
+            let result = await refresh(key, manual: manual, deadlineMs: deadlineMs)
+            results[key] = result
+            onResult?(key, result)
+        }
         return results
     }
+
+    /// Nothing was attempted and nothing written: cancelled, out of time, or the Keychain could not be read just now.
+    static let skipped = Result(outcome: .superseded, closed: [])
 
     public func state(_ profileKey: String) -> AccountState { states.load(profileKey) }
     public func snapshot(_ profileKey: String) -> Snapshot? { snapshots.load(profileKey) }
@@ -99,11 +126,21 @@ public actor UsageRepository {
 
     // MARK: - The fetch
 
-    private func fetch(_ key: String, manual: Bool) async -> Result {
+    private func fetch(_ key: String, manual: Bool, deadlineMs: Int64? = nil) async -> Result {
         let t0 = now()
         var state = states.load(key)
-        guard let creds = credentials.load(profileKey: key) else {
+        if Task.isCancelled { return Self.skipped }
+        let creds: Credentials
+        switch credentials.loadResult(profileKey: key) {
+        case .found(let found):
+            creds = found
+        case .absent:
             return finish(key, &state, .noCredentials, at: t0)
+        case .denied(let status), .failed(let status):
+            // CCBG-109: a Keychain that cannot be read right now (errSecInteractionNotAllowed before the first unlock,
+            // or any other transient status) is not "signed out". Write nothing, so the account stays due and the
+            // next widget timeline or app refresh tries again; `.noCredentials` would park it until the app ran.
+            return Result(outcome: .error("Keychain unavailable (\(status))"), closed: [])
         }
 
         // 2. Gates. Neither writes anything: nothing was attempted.
@@ -118,13 +155,17 @@ public actor UsageRepository {
         // 3. Renew ahead of expiry.
         var current = creds
         if creds.expiresAtMs > 0, creds.expiresAtMs < t0 + RateLimits.expiryMarginMs {
+            if !mayStartRenewal(deadlineMs) { return Self.skipped }
             guard let renewed = await renew(key, creds, &state) else { return renewalFailed(key, &state, at: t0) }
             current = renewed
+            // The rotated token is saved; if the caller has given up, stop here and leave the account due.
+            if Task.isCancelled { return Self.skipped }
         }
 
         // 4. Parked on a no-usage plan: read the profile, not the usage endpoint.
         if current.provider == .claude, state.lastKind == "plan" || PlanTag.isBlockedPlan(state.plan) {
             let tag = await readPlan(current, &state, at: t0)
+            if Task.isCancelled { return Self.skipped }
             if tag == nil || tag?.usageBlocked == true {
                 return finish(key, &state, .plan(Self.planCopy(state.plan)), at: t0)
             }
@@ -133,15 +174,23 @@ public actor UsageRepository {
         // 5. Fetch, renewing once on an auth failure.
         do {
             var response = try await api.fetchUsage(current)
+            if Task.isCancelled { return Self.skipped }
             if Self.isAuthFailure(response.code, current.provider) {
+                if !mayStartRenewal(deadlineMs) { return Self.skipped }
                 guard let renewed = await renew(key, credentials.load(profileKey: key) ?? current, &state) else {
                     return renewalFailed(key, &state, at: t0)
                 }
                 current = renewed
+                if Task.isCancelled { return Self.skipped }
                 response = try await api.fetchUsage(current)
+                if Task.isCancelled { return Self.skipped }
             }
             return await handle(response, key: key, creds: current, state: &state, at: t0)
         } catch {
+            // A request cut off by the caller's cancellation is not a network failure: write nothing.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                return Self.skipped
+            }
             return finish(key, &state, .network(error.localizedDescription), at: t0)
         }
     }
@@ -213,10 +262,22 @@ public actor UsageRepository {
 
     // MARK: - Renewal
 
+    /// CCBG-109: not after the caller's cancellation, and not with less than `renewalReserveMs` left before its deadline.
+    private func mayStartRenewal(_ deadlineMs: Int64?) -> Bool {
+        if Task.isCancelled { return false }
+        if let deadlineMs, deadlineMs - now() < Self.renewalReserveMs { return false }
+        return true
+    }
+
     /// A fresh access token, the rotated family saved at once (API-CONTRACT §6); nil on failure.
+    ///
+    /// CCBG-109: once sent, a renewal is shielded from the caller's cancellation (an unstructured task does not inherit
+    /// it), so its reply is never dropped after the server has rotated the refresh token; the save that follows is
+    /// synchronous, with no suspension point between the reply and the Keychain write, all inside the fetch lock.
     private func renew(_ key: String, _ creds: Credentials, _ state: inout AccountState) async -> Credentials? {
         do {
-            let response = try await api.renew(creds)
+            let api = self.api
+            let response = try await Task { try await api.renew(creds) }.value
             guard response.code == 200 else {
                 if (400...403).contains(response.code) { state.reauthNeeded = true }
                 state.lastMessage = "HTTP \(response.code)"
@@ -321,6 +382,8 @@ public actor UsageRepository {
 actor SerialGate {
     private var tail: Task<Void, Never>?
 
+    /// CCBG-109: the caller's cancellation is forwarded to its work (an unstructured task would not inherit it), so a
+    /// widget past its deadline or an app whose background time ran out stops waiting and starts nothing new.
     func run<T: Sendable>(_ work: @escaping @Sendable () async -> T) async -> T {
         let previous = tail
         let task = Task<T, Never> {
@@ -328,6 +391,6 @@ actor SerialGate {
             return await work()
         }
         tail = Task { _ = await task.value }
-        return await task.value
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 }

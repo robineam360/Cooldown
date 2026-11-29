@@ -480,7 +480,10 @@ replace "even pace" with "pace"; projection short form "~ runs out 7:51 PM" or "
 **Timelines:** before it builds the entries, a timeline (not a gallery snapshot or a preview) fetches the accounts that are
 due — last attempt at least 180 s ago, not in a 429 backoff, not waiting for a sign-in — with the app's own repository,
 behind a cross-process lock the app also takes (`fetch.lock` in the App Group), so the app and the extension never renew
-one token at once; after a successful fetch every widget kind reloads (CCBG-109 (Widget Refresh Stall), 2026-11-29). Then
+one token at once; after a successful fetch every widget kind reloads (CCBG-109 (Widget Refresh Stall), 2026-11-29). The
+whole fetch has one 10 s deadline (no account, lock wait or renewal starts after it, a renewal not in its last 5 s), then
+2 s of grace, so the timeline is built within about 12 s from whatever the App Group holds; a fetch cut off writes nothing
+and stays due, and a Keychain that cannot be read yet (before the first unlock) is not "signed out". Then
 one entry now, a second one second after the next reset (so a closed window reads 0%), refreshed after 30 min (WidgetKit's
 budget decides when it actually runs, so a face can still be minutes to hours old and the "as of" rules stay); the app also
 reloads timelines after each fetch. Source: `ios/Widget/Widgets.swift:28,124`, `ios/Widget/WidgetFetch.swift`.

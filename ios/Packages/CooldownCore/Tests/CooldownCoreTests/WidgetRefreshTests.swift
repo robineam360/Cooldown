@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 
 @testable import CooldownCore
@@ -133,4 +134,185 @@ struct WidgetRefreshTests {
         states.save(old, "old")
         #expect(WidgetRefresh.dueKeys(["fresh", "old", "new"], states: states, nowMs: t0) == ["old", "new"])
     }
+
+    // MARK: - Review findings on bb6cc4b: deadline, cancellation, a locked Keychain
+
+    @Test("the whole widget run has one deadline: a hung request is cut off, no account starts after it, nothing written")
+    func deadline() async throws {
+        let h = Harness()
+        try h.creds.save(Credentials(accessToken: "b0", refreshToken: "s0", expiresAtMs: t0 + 8 * 3_600_000), profileKey: "other")
+        let api = ScriptedAPI(usageHangs: true)
+        let clock = h.clock
+        let repo = UsageRepository(api: api, credentials: h.creds, storage: h.storage, lock: FetchLock(storage: h.storage),
+                                   now: { clock.now })
+        let started = Date()
+        let results = await WidgetRefresh.run(repo, keys: ["teams", "other"], budgetMs: 200, graceMs: 1_000)
+        let took = Date().timeIntervalSince(started)
+        #expect(took < 1.0)
+        #expect(api.usageCalls == 1)                       // "other" never started
+        #expect(results["teams"]?.outcome == .superseded)
+        #expect(results["other"] == nil)
+        let states = AccountStateStore(storage: h.storage)
+        #expect(states.load("teams").lastAttemptAtMs == 0)  // still due for the next timeline
+        #expect(WidgetRefresh.isDue(states.load("teams"), nowMs: t0))
+        #expect(await FetchLock(storage: h.storage).withLock(timeoutMs: 50) { true } == true)
+    }
+
+    @Test("past the deadline nothing starts; a renewal does not start inside the reserve before it")
+    func noLateStart() async throws {
+        let h = Harness(expiresAtMs: t0 + 60_000)
+        let lock = FetchLock(storage: h.storage)
+        let clock = h.clock
+        let repo = UsageRepository(api: h.api, credentials: h.creds, storage: h.storage, lock: lock, now: { clock.now })
+        #expect(await repo.refresh("teams", manual: false, deadlineMs: t0).outcome == .superseded)
+        #expect(await repo.refresh("teams", manual: false, deadlineMs: t0 + UsageRepository.renewalReserveMs - 1).outcome
+                == .superseded)
+        #expect(h.api.renewCount == 0)
+        #expect(h.api.usageTokens.isEmpty)
+        #expect(AccountStateStore(storage: h.storage).load("teams").lastAttemptAtMs == 0)
+    }
+
+    @Test("a holder cancelled mid-renewal still saves the rotated token, writes no state and lets go of the lock")
+    func cancelledMidRenewal() async throws {
+        let h = Harness(expiresAtMs: t0 + 60_000)
+        let api = ScriptedAPI(usageHangs: false, renewGated: true)
+        let lock = FetchLock(storage: h.storage)
+        let clock = h.clock
+        let repo = UsageRepository(api: api, credentials: h.creds, storage: h.storage, lock: lock, now: { clock.now })
+        let holder = Task { await repo.refresh("teams", manual: false) }
+        try await api.waitForRenewal()
+        holder.cancel()                                     // the app's background time ran out, or the widget's deadline
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(h.creds.load(profileKey: "teams")?.refreshToken == "r0")  // nothing half-done while the reply is out
+        api.releaseRenewal(HTTPResult(code: 200, body: tokenBody(access: "a1", refresh: "r1")))
+        let result = await holder.value
+        #expect(result.outcome == .superseded)
+        #expect(h.creds.load(profileKey: "teams")?.refreshToken == "r1")  // the rotated token is saved, not dropped
+        #expect(api.usageCalls == 0)                        // nothing new started after the cancellation
+        #expect(AccountStateStore(storage: h.storage).load("teams").lastAttemptAtMs == 0)
+        // The next refresh recovers: the lock is free and it fetches with the rotated token.
+        h.api.queueUsage(HTTPResult(code: 200, body: claudeBody(session: 42, sessionReset: t0 + 3_600_000)))
+        h.api.queueProfile(HTTPResult(code: 200, body: proProfile))
+        let next = UsageRepository(api: h.api, credentials: h.creds, storage: h.storage, lock: lock, lockWaitMs: 100,
+                                   now: { clock.now })
+        #expect(await next.refresh("teams", manual: false).outcome == .success)
+        #expect(h.api.usageTokens == ["a1"])
+        #expect(h.api.renewCount == 0)
+    }
+
+    @Test("a cancelled caller never starts a renewal")
+    func cancelledBeforeRenewal() async throws {
+        let h = Harness(expiresAtMs: t0 + 60_000)
+        let clock = h.clock
+        let repo = UsageRepository(api: h.api, credentials: h.creds, storage: h.storage, lock: FetchLock(storage: h.storage),
+                                   now: { clock.now })
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await repo.refresh("teams", manual: false)
+        }
+        #expect(await task.value.outcome == .superseded)
+        #expect(h.api.renewCount == 0)
+        #expect(h.creds.load(profileKey: "teams")?.refreshToken == "r0")
+    }
+
+    @Test("a Keychain locked before first unlock maps to denied, not absent")
+    func keychainStatusMapping() {
+        #expect(CredentialStore.loadResult(status: errSecInteractionNotAllowed, data: nil) == .denied(errSecInteractionNotAllowed))
+        #expect(CredentialStore.loadResult(status: errSecItemNotFound, data: nil) == .absent)
+        #expect(CredentialStore.loadResult(status: -25_300 - 1, data: nil) == .failed(-25_301))
+    }
+
+    @Test("a transient Keychain read is not 'signed out': nothing written, the account stays due")
+    func transientKeychain() async throws {
+        for transient in [CredentialLoadResult.denied(errSecInteractionNotAllowed), .failed(-25_301)] {
+            let h = Harness()
+            let store = FlakyCredentials(h.creds, transient: transient)
+            let clock = h.clock
+            let repo = UsageRepository(api: h.api, credentials: store, storage: h.storage, lock: FetchLock(storage: h.storage),
+                                       now: { clock.now })
+            let r = await repo.refresh("teams", manual: false)
+            #expect(r.outcome != .noCredentials)
+            #expect(UsageRepository.kind(r.outcome) != "noCredentials")
+            let state = AccountStateStore(storage: h.storage).load("teams")
+            #expect(state.lastKind != "noCredentials")
+            #expect(state.lastAttemptAtMs == 0)
+            #expect(WidgetRefresh.isDue(state, nowMs: t0))
+            #expect(h.api.usageTokens.isEmpty)
+            // Once the Keychain opens, the same account fetches.
+            store.transient = nil
+            h.api.queueUsage(HTTPResult(code: 200, body: claudeBody(session: 42, sessionReset: t0 + 3_600_000)))
+            h.api.queueProfile(HTTPResult(code: 200, body: proProfile))
+            #expect(await repo.refresh("teams", manual: false).outcome == .success)
+        }
+    }
+
+    @Test("an absent item is still 'signed out'")
+    func absentIsNoCredentials() async {
+        let h = Harness()
+        h.creds.clear(profileKey: "teams")
+        let store = FlakyCredentials(h.creds, transient: nil)
+        let repo = UsageRepository(api: h.api, credentials: store, storage: h.storage)
+        #expect(await repo.refresh("teams", manual: false).outcome == .noCredentials)
+    }
+}
+
+/// A usage request that hangs until cancelled, and a renewal held until the test releases it (and that ignores
+/// cancellation, as a request already on the wire does).
+final class ScriptedAPI: UsageAPI, @unchecked Sendable {
+    private let lock = NSLock()
+    let usageHangs: Bool
+    let renewGated: Bool
+    private var renewReply: HTTPResult?
+    private var renewEntered = false
+    private(set) var usageCalls = 0
+
+    init(usageHangs: Bool, renewGated: Bool = false) {
+        self.usageHangs = usageHangs
+        self.renewGated = renewGated
+    }
+
+    func fetchUsage(_ credentials: Credentials) async throws -> HTTPResult {
+        lock.withLock { usageCalls += 1 }
+        if usageHangs { try await Task.sleep(nanoseconds: 60_000_000_000) }
+        return HTTPResult(code: 500, body: "")
+    }
+    func renew(_ credentials: Credentials) async throws -> HTTPResult {
+        lock.withLock { renewEntered = true }
+        while true {
+            if let reply = lock.withLock({ renewReply }) { return reply }
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+    }
+    func fetchProfile(accessToken: String) async throws -> HTTPResult { HTTPResult(code: 500, body: "") }
+
+    func waitForRenewal() async throws {
+        for _ in 0..<400 where !lock.withLock({ renewEntered }) { try await Task.sleep(nanoseconds: 5_000_000) }
+        #expect(lock.withLock { renewEntered })
+    }
+    func releaseRenewal(_ reply: HTTPResult) { lock.withLock { renewReply = reply } }
+}
+
+/// A Keychain stand-in that reports a transient read failure until `transient` is cleared.
+final class FlakyCredentials: CredentialStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private let inner: MemoryCredentials
+    private var _transient: CredentialLoadResult?
+    var transient: CredentialLoadResult? {
+        get { lock.withLock { _transient } }
+        set { lock.withLock { _transient = newValue } }
+    }
+    init(_ inner: MemoryCredentials, transient: CredentialLoadResult?) {
+        self.inner = inner
+        self._transient = transient
+    }
+    func load(profileKey: String) -> Credentials? {
+        guard case .found(let c) = loadResult(profileKey: profileKey) else { return nil }
+        return c
+    }
+    func loadResult(profileKey: String) -> CredentialLoadResult {
+        if let transient { return transient }
+        return inner.load(profileKey: profileKey).map(CredentialLoadResult.found) ?? .absent
+    }
+    func save(_ credentials: Credentials, profileKey: String) throws { try inner.save(credentials, profileKey: profileKey) }
+    func clear(profileKey: String) { inner.clear(profileKey: profileKey) }
 }
