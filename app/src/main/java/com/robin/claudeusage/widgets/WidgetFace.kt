@@ -1142,8 +1142,15 @@ object WidgetFace {
         shell(rv, frame, state, d)
         val geo = drawFrame(frame, state)
         val message = state.message
+        // CCBG-83 (Duet Reapply Residue) class: a host re-apply keeps the last state's visibilities, so the
+        // message / empty-group views are set both ways on every render.
+        if (face == Face.STRIP) {
+            rv.setViewVisibility(R.id.strip_empty_row, View.GONE)
+            rv.setViewVisibility(R.id.strip_empty_col, View.GONE)
+        }
+        rv.setViewVisibility(R.id.w_msg, View.GONE)
+        rv.setViewVisibility(contentId(face), if (message != null) View.GONE else View.VISIBLE)
         if (message != null) {
-            rv.setViewVisibility(contentId(face), View.GONE)
             val text = messageText(message, bucket, state.dark, state.group)
             rv.setContentDescription(R.id.w_root, text.toString().replace('\n', ' '))
             val tag = state.group.tag
@@ -1892,7 +1899,11 @@ object WidgetFace {
         // CCRM-123 (Widget Group Filter), §3b (Q9): a filtered Strip carries its tag's glyph, 10 dp at 55 % ink, in
         // the top-start corner; on 4×2 the stamp also leads with it ("Work · as of 6:29 PM").
         val tag = s.groupGlyph
+        // Set both ways (CCBG-83 class): a re-apply after Work → All must not keep either glyph.
         if (tag != null) glyph(rv, R.id.strip_group_glyph, tag, s.dark, 0.55f)
+        else rv.setViewVisibility(R.id.strip_group_glyph, View.GONE)
+        rv.setViewVisibility(R.id.strip_stamp_glyph, View.GONE)
+        rv.setViewVisibility(R.id.strip_stamp_row, View.GONE)
         if (big) s.asOf?.let {
             rv.setViewVisibility(R.id.strip_stamp_row, View.VISIBLE)
             if (tag != null) glyph(rv, R.id.strip_stamp_glyph, tag, s.dark, 0.55f)

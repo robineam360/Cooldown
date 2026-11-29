@@ -171,6 +171,29 @@ class StripGroupTest {
         }
     }
 
+    /** CCBG-83 (Duet Reapply Residue) class: a host re-applies onto the existing hierarchy, so All must hide Work's glyphs. */
+    @Test
+    fun reapplyingAllOverWork_orOverTheEmptiedGroup_leavesNoResidue() {
+        val emptied = strip(listOf(pro(), CHATGPT), SummaryFilter.WORK)
+        for (bucket in Bucket.of(Face.STRIP)) {
+            val view = inflate(bucket, strip(accounts, SummaryFilter.WORK))
+            assertTrue("$bucket Work glyph", shown(view.findViewById(R.id.strip_group_glyph)))
+            WidgetFace.render(context, bucket.face, bucket, strip(accounts, SummaryFilter.ALL)).reapply(context, view)
+            assertFalse("$bucket group glyph", shown(view.findViewById(R.id.strip_group_glyph)))
+            assertFalse("$bucket stamp glyph", shown(view.findViewById(R.id.strip_stamp_glyph)))
+            assertEquals(View.GONE, view.findViewById<View>(R.id.strip_group_glyph).visibility)
+            assertEquals(View.GONE, view.findViewById<View>(R.id.strip_stamp_glyph).visibility)
+
+            val gone = inflate(bucket, emptied)
+            WidgetFace.render(context, bucket.face, bucket, strip(accounts, SummaryFilter.ALL)).reapply(context, gone)
+            assertFalse("$bucket empty row", shown(gone.findViewById(R.id.strip_empty_row)))
+            assertFalse("$bucket empty col", shown(gone.findViewById(R.id.strip_empty_col)))
+            assertFalse("$bucket empty glyph", shown(gone.findViewById(R.id.strip_empty_glyph)))
+            assertFalse("$bucket empty glyph2", shown(gone.findViewById(R.id.strip_empty_glyph2)))
+            assertTrue("$bucket strip back", shown(gone.findViewById(R.id.strip_col)))
+        }
+    }
+
     @Test
     fun the4x2Stamp_leadsWithTheGroup() {
         val all = texts(inflate(Bucket.STRIP_4X2, strip(accounts, SummaryFilter.ALL)))
