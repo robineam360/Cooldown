@@ -1,6 +1,7 @@
 import CooldownCore
 import Foundation
 import Observation
+import UIKit
 
 /// The app's state: accounts, the latest readings the fetch repository wrote, and the two sign-in flows.
 @MainActor @Observable
@@ -56,7 +57,10 @@ final class AppModel {
         } else {
             isDemo = false
             storage = Shared.storage
-            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage)
+            // CCBG-109 (Widget Refresh Stall): the widget extension fetches too; the shared lock keeps one fetch at a time
+            // across both processes.
+            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage,
+                                   lock: FetchLock(storage: storage))
             accountsStore = AccountsStore(storage: storage)
             accounts = accountsStore.load()
             // CCRM-96 (Weekly First): settled once, at the first v2.0 launch — owed only to installs that already
@@ -158,8 +162,25 @@ final class AppModel {
     func refresh(manual: Bool) async {
         guard let repo, !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
-        _ = await repo.refreshAll(accounts.map(\.key), manual: manual)
+        // CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
+        // holding one (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch. When that
+        // time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes
+        // nothing and stays due) and the assertion ends at once. A renewal already sent still saves its rotated token
+        // inside the lock; if the app is killed first, the kernel drops the lock and the next refresh starts clean.
+        let keys = accounts.map(\.key)
+        let work = Task { _ = await repo.refreshAll(keys, manual: manual) }
+        let assertion = BackgroundAssertion()
+        assertion.id = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch") {
+            MainActor.assumeIsolated {
+                work.cancel()
+                assertion.end()
+            }
+        }
+        defer {
+            isRefreshing = false
+            assertion.end()
+        }
+        await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
         reload()
         await Surfaces.update(self)
     }
@@ -434,5 +455,17 @@ final class AppModel {
             }
         }
         return .stage(.expired, detail: nil)
+    }
+}
+
+/// CCBG-109 (Widget Refresh Stall): one background-task assertion, ended exactly once — by the fetch finishing or by
+/// its expiration handler, whichever comes first.
+@MainActor
+private final class BackgroundAssertion {
+    var id: UIBackgroundTaskIdentifier = .invalid
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

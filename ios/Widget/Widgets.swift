@@ -6,7 +6,8 @@ import WidgetKit
 /// CCRM-94 (iOS App): the home-screen and lock-screen widgets of wireframe rev B §4–§5 — the v1.8 faces (Number,
 /// Countdown, Strip) in iOS's sizes, the Bars small and the Overview of rev C (2026-10-24, which dropped the Ring),
 /// and the lock-screen family. They read
-/// what the app wrote to the App Group and never fetch; tapping opens the app on the account.
+/// what the app wrote to the App Group; since CCBG-109 (Widget Refresh Stall) a timeline first fetches the accounts that
+/// are due (`WidgetFetch`), so they move while the app is closed. Tapping opens the app on the account.
 @main
 struct CooldownWidgets: WidgetBundle {
     var body: some Widget {
@@ -23,8 +24,9 @@ struct CooldownWidgets: WidgetBundle {
 
 // MARK: - Timeline
 
-/// One provider for every widget: it loads the faces and asks to be reloaded at the next reset (so a closed window
-/// reads 0%) and every 30 minutes (so "as of" appears on time). The app also reloads timelines after each fetch.
+/// One provider for every widget: it fetches what is due (CCBG-109), loads the faces and asks to be reloaded at the
+/// next reset (so a closed window reads 0%) and every 30 minutes (so "as of" appears on time, and the next fetch can
+/// run). The app also reloads timelines after each fetch.
 struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvider {
     let key: @Sendable (Intent) -> String?
     var window: @Sendable (Intent) -> WindowChoice = { _ in .fiveHour }
@@ -38,6 +40,7 @@ struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvide
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<FaceEntry> {
+        if !context.isPreview { await WidgetFetch.refreshIfDue() }
         let now = Date.now
         var dates = [now]
         let faces = Faces.load()
@@ -128,17 +131,28 @@ struct StaticFaceProvider: TimelineProvider {
         completion(FaceEntry(date: .now, faces: faces.isEmpty && context.isPreview ? Demo.faces : faces, key: nil))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
-        // As FaceProvider: a second entry just after the next reset, so the live countdown never sits at 0:00:00
-        // over a closed window.
-        let now = Date.now
-        let faces = Faces.load()
-        var entries = [FaceEntry(date: now, faces: faces, key: nil)]
-        if let reset = faces.compactMap(\.reset).filter({ $0 > now }).min() {
-            let at = reset.addingTimeInterval(1)
-            entries.append(FaceEntry(date: at, faces: Faces.load(nowMs: at.ms), key: nil))
+        // As FaceProvider: fetch what is due (CCBG-109), then a second entry just after the next reset, so the live
+        // countdown never sits at 0:00:00 over a closed window.
+        let preview = context.isPreview
+        let done = Completion(completion)
+        Task {
+            if !preview { await WidgetFetch.refreshIfDue() }
+            let now = Date.now
+            let faces = Faces.load()
+            var entries = [FaceEntry(date: now, faces: faces, key: nil)]
+            if let reset = faces.compactMap(\.reset).filter({ $0 > now }).min() {
+                let at = reset.addingTimeInterval(1)
+                entries.append(FaceEntry(date: at, faces: Faces.load(nowMs: at.ms), key: nil))
+            }
+            done.call(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
         }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
     }
+}
+
+/// WidgetKit's completion handler, carried into the fetch task; WidgetKit calls it from any thread.
+private struct Completion<T>: @unchecked Sendable {
+    let call: (T) -> Void
+    init(_ call: @escaping (T) -> Void) { self.call = call }
 }
 
 // MARK: - Lock screen (circular, rectangular, inline). iOS tints these itself, so colour can't carry severity.

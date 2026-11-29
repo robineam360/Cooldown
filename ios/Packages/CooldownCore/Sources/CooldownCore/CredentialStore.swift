@@ -241,8 +241,18 @@ public struct Profile: Sendable, Equatable, Hashable, Codable {
 /// From the Mac's `UsageRepository.swift`: the seam fetch code uses, so tests can swap in an in-memory store.
 public protocol CredentialStoring: Sendable {
     func load(profileKey: String) -> Credentials?
+    /// CCBG-109 (Widget Refresh Stall): the read with its status kept, so a fetch can tell "signed out" (`.absent`) from
+    /// a Keychain that cannot be read just now (`.denied`/`.failed`, e.g. errSecInteractionNotAllowed before the first
+    /// unlock). The default, for stores with no such state, is `load` mapped to found/absent.
+    func loadResult(profileKey: String) -> CredentialLoadResult
     func save(_ credentials: Credentials, profileKey: String) throws
     func clear(profileKey: String)
+}
+
+extension CredentialStoring {
+    public func loadResult(profileKey: String) -> CredentialLoadResult {
+        load(profileKey: profileKey).map(CredentialLoadResult.found) ?? .absent
+    }
 }
 
 extension CredentialStore: CredentialStoring {}
