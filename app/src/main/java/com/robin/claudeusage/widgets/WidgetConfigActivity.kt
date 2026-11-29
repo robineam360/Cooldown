@@ -163,6 +163,15 @@ class WidgetConfigActivity : ComponentActivity() {
  */
 internal fun windowRowShown(face: Face): Boolean = face != Face.RING && face != Face.NUMBER
 
+/**
+ * CCRM-121 (No 5h Hidden), wireframe 2026-11-29 §1e: on a Countdown whose account's plan has no
+ * 5-hour window there is no Window row at all (it was "… has one window — no control needed."),
+ * as the Ring and Number configs have none. An account not read yet keeps the chips; the Strip
+ * (every account) keeps its note.
+ */
+internal fun windowRowShown(face: Face, hasReading: Boolean, hasSession: Boolean): Boolean =
+    windowRowShown(face) && (face == Face.STRIP || !hasReading || hasSession)
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigScreen(
@@ -247,8 +256,9 @@ private fun ConfigScreen(
                 }
             }
 
-            if (windowRowShown(face)) ConfigRow("Window", ink, divider) {
-                val data = account?.let { cache.snapshot(it).data }
+            val windowData = account?.let { cache.snapshot(it).data }
+            if (windowRowShown(face, windowData != null, windowData?.session != null)) ConfigRow("Window", ink, divider) {
+                val data = windowData
                 val oneWindow = data != null && (data.session == null) != (data.weekly == null)
                 when {
                     face == Face.STRIP -> Note("Fixed to each account's headline window — no control here.", ink)

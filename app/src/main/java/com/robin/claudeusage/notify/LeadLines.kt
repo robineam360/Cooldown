@@ -40,9 +40,6 @@ internal object LeadLines {
     fun ringDescription(figure: String): String =
         "5-hour window, " + if (figure == "—") "no reading" else figure.replace("%", " percent")
 
-    /** CCRM-105 (Duet Stack): the spoken label of a collapsed Duet ring slot whose plan has no 5h. */
-    const val NO_FIVE_HOUR = "No 5-hour window on this plan"
-
     /**
      * CCRM-105 (Duet Stack): the tail of "Out · Thu" — the reset's weekday, or its bare clock when
      * it falls later today (core §6.3: a bare clock always means today).

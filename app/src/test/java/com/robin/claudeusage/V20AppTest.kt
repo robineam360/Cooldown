@@ -45,6 +45,25 @@ class V20AppTest {
         assertEquals("This plan has no 5-hour window, so Weekly is always the headline.", headlineCaption(false))
     }
 
+    @Test fun `CCRM-121 a no-5h plan has no Headline or Status-bar icon group, and no 5h reset row`() {
+        assertEquals(false, headlineGroupsShown(hasReading = true, hasSession = false))
+        assertEquals(true, headlineGroupsShown(hasReading = true, hasSession = true))
+        assertEquals(true, headlineGroupsShown(hasReading = false, hasSession = false)) // not read yet: as before
+        assertEquals(false, fiveHourResetRowShown(hasReading = true, hasSession = false))
+        assertEquals(true, fiveHourResetRowShown(hasReading = true, hasSession = true))
+        assertEquals(true, fiveHourResetRowShown(hasReading = false, hasSession = false))
+    }
+
+    @Test fun `CCRM-121 the Headline menu item goes when a no-5h sheet would be empty`() {
+        // No 5h, a model cap: the sheet is its Model limits group.
+        assertEquals(true, headlineMenuShown(hasToken = true, hasReading = true, hasSession = false, hasCaps = true))
+        // No 5h, no cap: nothing to show, so no "Headline…" item.
+        assertEquals(false, headlineMenuShown(hasToken = true, hasReading = true, hasSession = false, hasCaps = false))
+        assertEquals(true, headlineMenuShown(hasToken = true, hasReading = true, hasSession = true, hasCaps = false))
+        assertEquals(true, headlineMenuShown(hasToken = true, hasReading = false, hasSession = false, hasCaps = false))
+        assertEquals(false, headlineMenuShown(hasToken = false, hasReading = true, hasSession = true, hasCaps = true))
+    }
+
     @Test fun `model limits subtitle, shown and hidden`() {
         assertEquals("Fable · 30% this week", modelLimitsSubtitle(listOf("Fable" to 30.4), true))
         assertEquals(

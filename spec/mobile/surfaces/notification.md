@@ -258,7 +258,8 @@ word speaks for the row instead (2.4). An expanded header's sub is the pace line
 CCRM-104 (Pace Line Parity), CCRM-108 (Reset Named); in the form the derived Duet column holds, 1.4) under a Weekly lead,
 the 5h's reset line in a takeover. **The panel has no bar rows any more** — the companion rows left with the grammar
 (each 5h is its ring with its time left, each Weekly its header) — so it carries only the condition strip. An account
-with no 5h keeps its collapsed ring slot as the track and a cross, and its expanded header has no ring (B1). The
+with no 5h has **no collapsed ring and no slot** (CCRM-121 (No 5h Hidden), 2026-11-29 §1a: the rows close up and both
+bars take the room), and its expanded header has no ring (B1). The
 status-bar icon's "Whichever is higher" compares the gauge windows (4).
 
 ### 2.1 Width and height budget
@@ -283,7 +284,7 @@ Weekly bar; 2 dp between the rows, 1 dp padding top and bottom. **Collapsed text
 
 | Element | Size | Colour / style | Rule |
 |---|---|---|---|
-| 5h ring | 36 dp each, First's then 6 dp then Second's, 8 dp to the rows | as 1.2 (the figure in the bore at its dp size; dashed room kept at 28 dp and up) | the figure unsigned, Vs pace by its tone; TalkBack "5-hour window, 34 percent". A plan with no 5h keeps the slot as the track and a cross (TalkBack "No 5-hour window on this plan") |
+| 5h ring | 36 dp each, First's then 6 dp then Second's, 8 dp to the rows | as 1.2 (the figure in the bore at its dp size; dashed room kept at 28 dp and up) | the figure unsigned, Vs pace by its tone; TalkBack "5-hour window, 34 percent". **A plan with no 5h has no ring and no slot** (CCRM-121 (No 5h Hidden)): Second's 6 dp gap goes when First has none, the rows' 8 dp goes when neither has one; chrome 136 → 94 (one ring) → 50 (none), the bars take the rest (`Duet.chromeDp`). TalkBack on that row: "ChatGPT, Weekly, 31 percent" (the figure carries "Weekly, …"). Until CCRM-122 (Third Account) lands, Second keeps its ring when it has a 5h |
 | Provider mark | 14 dp, 4 dp gap | account accent | |
 | Name | 12 sp (capped 13.5 dp), platform Title style, no font padding, 1 line, ellipsis | platform title colour | the account label only; **no window name** collapsed |
 | Condition dot | 6 dp, 5 dp margin left, after the name | fixed red (`#B3402A` light / `#E0705A` dark) for an account fault; the First account's accent for the app-global update strip | only for conditions with no state word: the Free-plan fault, and the update strip on First (and Stale's dot at rung 5 below). The dot is a pointer to the strip in the expanded panel, not a message. The expiry warning does not raise it |
@@ -344,7 +345,7 @@ in the info colour. It shortens and drops by 2.2's drop order.
 | Sign in, No reading, Not started | the word; figure "—", a bare track, **no tick**; the ring hairline with "—" | figure "—", a bare track, no tick (1.4); sub "No reading yet" and, for a broken sign-in, the red strip. A broken sign-in is stricter here than on the single layout: no cached figure is shown |
 | Stale | "Stale"; that row's figure 50%, bar and ring 45% | same; the other header stays crisp |
 | Free-plan fault | red dot | red strip; the row is **not** dimmed (dimming keys on stale only on the Duet) |
-| No 5h window (B1) | the ring slot keeps the track and a cross | no ring: today's header |
+| No 5h window (B1) | no ring and no slot; the rows close up (CCRM-121 (No 5h Hidden)) | no ring: today's header |
 | Update strip present | accent dot on **First** only | strip in the panel |
 | 100% | red figure and full red bar | "100%" or "0%" + "LEFT" |
 | Left mode | remainder figures, no caption | remainder figures with "LEFT" captions |

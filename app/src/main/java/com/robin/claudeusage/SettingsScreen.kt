@@ -659,8 +659,13 @@ fun SettingsScreen(
                 if (index > 0) RowDivider()
                 Text(labels.getValue(profile), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(6.dp))
-                ResetModeRow("5h reset", profile, "Session", cacheSettings)
-                Spacer(Modifier.height(8.dp))
+                // CCRM-121 (No 5h Hidden), §1e: no "5h reset" row on a plan with no 5h. Its stored mode
+                // is kept (it could never fire) and the row returns if the plan gains a 5h.
+                val pingData = repo.snapshot(profile).data
+                if (fiveHourResetRowShown(pingData != null, pingData?.session != null)) {
+                    ResetModeRow("5h reset", profile, "Session", cacheSettings)
+                    Spacer(Modifier.height(8.dp))
+                }
                 ResetModeRow("Weekly reset", profile, "Weekly", cacheSettings)
             }
         }
@@ -1868,7 +1873,8 @@ private fun TokenCard(
                         // CCRM-96 (Weekly First) and CCRM-99 (Model Limits Toggle): the
                         // account's Headline and model-limits groups. Android has no
                         // per-account page, so they open as a sheet from here.
-                        if (hasToken) {
+                        val menuData = snapshot.data
+                        if (headlineMenuShown(hasToken, menuData != null, menuData?.session != null, !menuData?.modelCaps.isNullOrEmpty())) {
                             DropdownMenuItem(
                                 text = { Text("Headline…") },
                                 onClick = { menuOpen = false; showHeadlineSheet = true },
@@ -4046,32 +4052,37 @@ private fun AccountHeadlineSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(label, style = MaterialTheme.typography.titleMedium)
             }
-            Spacer(Modifier.height(16.dp))
-            HeadlineGroup(
-                headline = headline,
-                hasSession = data?.session != null,
-                onChange = {
-                    headline = it
-                    cache.setHeadline(profile, it)
-                    com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
-                },
-            )
-            // CCRM-103 (Hybrid Notification), shape grammar rev D §4b: between Headline and Model limits.
-            Spacer(Modifier.height(18.dp))
-            StatusIconGroup(
-                choice = statusIcon,
-                hasSession = data?.session != null,
-                accent = Palette.color(Palette.accentName(cache, profile), appDark()),
-                onChange = {
-                    statusIcon = it
-                    cache.setStatusIcon(profile, it)
-                    com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
-                },
-            )
+            // CCRM-121 (No 5h Hidden), wireframe 2026-11-29 §1e: a plan with no 5h has no Headline and no
+            // Status-bar icon group (they were greyed at 45%); the sheet is its Model limits group.
+            val fiveHourGroups = headlineGroupsShown(hasReading = data != null, hasSession = data?.session != null)
+            if (fiveHourGroups) {
+                Spacer(Modifier.height(16.dp))
+                HeadlineGroup(
+                    headline = headline,
+                    hasSession = data?.session != null,
+                    onChange = {
+                        headline = it
+                        cache.setHeadline(profile, it)
+                        com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
+                    },
+                )
+                // CCRM-103 (Hybrid Notification), shape grammar rev D §4b: between Headline and Model limits.
+                Spacer(Modifier.height(18.dp))
+                StatusIconGroup(
+                    choice = statusIcon,
+                    hasSession = data?.session != null,
+                    accent = Palette.color(Palette.accentName(cache, profile), appDark()),
+                    onChange = {
+                        statusIcon = it
+                        cache.setStatusIcon(profile, it)
+                        com.robin.claudeusage.notify.Surfaces.refresh(context, cache)
+                    },
+                )
+            }
             val caps = data?.modelCaps.orEmpty()
             // G3: no Model limits group while the plan reports none.
             if (caps.isNotEmpty()) {
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(if (fiveHourGroups) 18.dp else 16.dp))
                 SectionLabel("Model limits")
                 ToggleRow(
                     title = "Show model limits",
@@ -4180,7 +4191,26 @@ internal fun StatusIconGroup(
     }
 }
 
-/** G1's Auto explanation, or G2's reason the row is greyed. */
+/**
+ * CCRM-121 (No 5h Hidden), §1e: the sheet's Headline and Status-bar icon groups are absent on a
+ * plan known to have no 5-hour window; an account not read yet keeps them (greyed, as before).
+ */
+internal fun headlineGroupsShown(hasReading: Boolean, hasSession: Boolean): Boolean = !hasReading || hasSession
+
+/**
+ * CCRM-121 (No 5h Hidden), §1e: the ⋮ menu's "Headline…" item — only for a signed-in account, and
+ * on a plan with no 5h only while the reading has a model cap (the sheet is then its Model limits).
+ */
+internal fun headlineMenuShown(hasToken: Boolean, hasReading: Boolean, hasSession: Boolean, hasCaps: Boolean): Boolean =
+    hasToken && (headlineGroupsShown(hasReading, hasSession) || hasCaps)
+
+/**
+ * CCRM-121 (No 5h Hidden), §1e: Reset pings' "5h reset" row, absent on a plan known to have no
+ * 5-hour window (an account not read yet keeps it). Only the row goes; the stored mode stays.
+ */
+internal fun fiveHourResetRowShown(hasReading: Boolean, hasSession: Boolean): Boolean = !hasReading || hasSession
+
+/** G1's Auto explanation, or G2's reason the row is greyed (now only on an account not read yet). */
 internal fun headlineCaption(hasSession: Boolean): String =
     if (hasSession) "Auto shows Weekly, and switches to 5h while 5h is past 90% or on course to run out before it resets."
     else "This plan has no 5-hour window, so Weekly is always the headline."

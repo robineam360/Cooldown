@@ -209,23 +209,31 @@ class MainCardsTest {
     }
 
     @Test
-    fun `ring state - no 5h is the cross, a spent week greys it`() {
-        assertEquals(GrammarRing.State.NOT_APPLICABLE, tileRingState(null, window(50.0)))
-        assertEquals(GrammarRing.State.GREY, tileRingState(window(12.0), window(100.0)))
-        assertEquals(GrammarRing.State.NORMAL, tileRingState(window(34.0), window(52.0)))
-        assertEquals(GrammarRing.State.NORMAL, tileRingState(UsageWindow(null, null, null), null))
+    fun `ring state - a spent week greys it`() {
+        assertEquals(GrammarRing.State.GREY, tileRingState(window(100.0)))
+        assertEquals(GrammarRing.State.NORMAL, tileRingState(window(52.0)))
+        assertEquals(GrammarRing.State.NORMAL, tileRingState(null))
+    }
+
+    @Test
+    fun `CCRM-121 no 5h on the plan - no ring and no slot, unread keeps its hairline ring`() {
+        // A reading without a session: the plan has no 5-hour window, so the tile and the Summary row draw no ring.
+        assertEquals(false, showsFiveHourRing(hasReading = true, session = null))
+        // A plan with a 5h, read or with an empty window: the ring stays.
+        assertEquals(true, showsFiveHourRing(hasReading = true, session = window(34.0)))
+        assertEquals(true, showsFiveHourRing(hasReading = true, session = UsageWindow(null, null, null)))
+        // Not read yet: the plan is unknown, so the hairline ring and "—" stay.
+        assertEquals(true, showsFiveHourRing(hasReading = false, session = null))
     }
 
     @Test
     fun `ring label names the window the ring no longer prints`() {
-        val n = GrammarRing.State.NORMAL
-        assertEquals("5-hour window, 34 percent", ringDescription(n, "34%", PaceText.Mode.USED, PaceText.VsTone.UNDER))
-        assertEquals("5-hour window, 66 percent left", ringDescription(n, "66%", PaceText.Mode.LEFT, PaceText.VsTone.UNDER))
-        assertEquals("5-hour window, 19 percent under pace", ringDescription(n, "19%", PaceText.Mode.VS_PACE, PaceText.VsTone.UNDER))
-        assertEquals("5-hour window, 13 percent over pace", ringDescription(n, "13%", PaceText.Mode.VS_PACE, PaceText.VsTone.OVER))
-        assertEquals("5-hour window, 100 percent", ringDescription(n, "100%", PaceText.Mode.VS_PACE, PaceText.VsTone.USAGE))
-        assertEquals("5-hour window, no reading yet", ringDescription(n, "—", PaceText.Mode.USED, PaceText.VsTone.USAGE))
-        assertEquals("No 5-hour window", ringDescription(GrammarRing.State.NOT_APPLICABLE, null, PaceText.Mode.USED, PaceText.VsTone.USAGE))
+        assertEquals("5-hour window, 34 percent", ringDescription("34%", PaceText.Mode.USED, PaceText.VsTone.UNDER))
+        assertEquals("5-hour window, 66 percent left", ringDescription("66%", PaceText.Mode.LEFT, PaceText.VsTone.UNDER))
+        assertEquals("5-hour window, 19 percent under pace", ringDescription("19%", PaceText.Mode.VS_PACE, PaceText.VsTone.UNDER))
+        assertEquals("5-hour window, 13 percent over pace", ringDescription("13%", PaceText.Mode.VS_PACE, PaceText.VsTone.OVER))
+        assertEquals("5-hour window, 100 percent", ringDescription("100%", PaceText.Mode.VS_PACE, PaceText.VsTone.USAGE))
+        assertEquals("5-hour window, no reading yet", ringDescription("—", PaceText.Mode.USED, PaceText.VsTone.USAGE))
     }
 
     @Test

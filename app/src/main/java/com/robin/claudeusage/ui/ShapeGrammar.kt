@@ -97,7 +97,10 @@ object GrammarRing {
         NORMAL,
         /** A spent week (CCRM-102 (Spent Week Gate)): the track alone, the figure dimmed. */
         GREY,
-        /** A plan with no 5h (rev C §7): the track and a cross, no figure. */
+        /**
+         * A plan with no 5h (rev C §7): the track and a cross, no figure. Since CCRM-121 (No 5h Hidden) no mobile
+         * surface draws it — a plan with no 5h has no ring at all; kept for the renderer's own tests.
+         */
         NOT_APPLICABLE,
     }
 

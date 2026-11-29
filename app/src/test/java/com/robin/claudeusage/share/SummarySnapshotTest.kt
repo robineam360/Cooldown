@@ -139,6 +139,32 @@ class SummarySnapshotTest {
         assertEquals("Stale", rows[3].pace); assertNull(rows[3].reset)
     }
 
+    @Test fun `CCRM-121 a no-5h row has no ring and closes up, unread and 5h rows keep theirs`() {
+        val no5h = UsageData(session = null, weekly = UsageWindow(31.0, RESET_WEEKLY, null), modelCaps = emptyList())
+        val s = listOf(
+            Spec("a0", "Teams", AccountTag.WORK, week(52.0)),
+            Spec("a1", "ChatGPT", AccountTag.PERSONAL, no5h, Provider.CHATGPT),
+            Spec("a2", "Notes", AccountTag.WORK, null, group = SummaryRank.Group.NO_READING),
+        )
+        val rows = model(s).rows
+        assertTrue(rows[0].showsRing)
+        assertFalse(rows[1].showsRing)
+        assertTrue(rows[2].showsRing) // not read yet: the plan is unknown, the bare track and "—" stay
+        assertEquals(42f, SummarySnapshot.ringLeadDp(true))
+        assertEquals(0f, SummarySnapshot.ringLeadDp(false))
+        // The card still draws, light and dark, with the ringless row in it.
+        for (dark in listOf(false, true)) {
+            val m = model(s, dark = dark)
+            val (bmp, end) = SummarySnapshot.draw(context, m)
+            assertEquals(SummarySnapshot.heightPx(m), bmp.height)
+            assertEquals(SummarySnapshot.heightPx(m).toFloat(), end, 1f)
+            System.getenv("SUMMARY_SNAPSHOT_DUMP")?.let { d ->
+                File(d).mkdirs()
+                File(d, "ccrm121-no5h-${if (dark) "dark" else "light"}.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+
     @Test fun `CCBG-94 - a week with a reading but no clock reads as the Summary does, not as unread`() {
         val s = listOf(Spec("g", "Gemini", AccountTag.PERSONAL, week(0.0, reset = null), Provider.ANTIGRAVITY, group = SummaryRank.Group.ELIGIBLE))
         val r = model(s).rows.single()
