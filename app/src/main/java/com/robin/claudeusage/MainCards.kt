@@ -260,26 +260,29 @@ fun tileRingDp(windowWidthDp: Float): Int = when {
 fun tileRingGapDp(windowWidthDp: Float): Int = if (windowWidthDp < 360f) 12 else 14
 
 /**
- * The ring's state (rev D §1, §7): no 5h on the plan → a grey ring with a cross; a spent
+ * CCRM-121 (No 5h Hidden): whether a tile or Summary row draws the 5h ring at all. A plan
+ * with no 5-hour window (a reading without a session) has no ring and no slot — the
+ * neighbours close up. An account not read yet can't say it lacks a 5h, so it keeps the
+ * hairline ring and "—".
+ */
+fun showsFiveHourRing(hasReading: Boolean, session: UsageWindow?): Boolean = !hasReading || session != null
+
+/**
+ * The ring's state (rev D §1, §7), where it is drawn at all ([showsFiveHourRing]): a spent
  * week (CCRM-102 (Spent Week Gate)) → greyed; otherwise a reading (or none yet: "—").
  */
-fun tileRingState(session: UsageWindow?, weekly: UsageWindow?): GrammarRing.State = when {
-    session == null -> GrammarRing.State.NOT_APPLICABLE
-    Pace.isSpent(weekly?.percent) -> GrammarRing.State.GREY
-    else -> GrammarRing.State.NORMAL
-}
+fun tileRingState(weekly: UsageWindow?): GrammarRing.State =
+    if (Pace.isSpent(weekly?.percent)) GrammarRing.State.GREY else GrammarRing.State.NORMAL
 
 /**
  * What a screen reader hears for a ring (rev D open question "Screen readers"): the
  * visible ring never says "5h", so its label does — "5-hour window, 34 percent".
  */
 fun ringDescription(
-    state: GrammarRing.State,
     figure: String?,
     mode: PaceText.Mode,
     tone: PaceText.VsTone,
 ): String {
-    if (state == GrammarRing.State.NOT_APPLICABLE) return "No 5-hour window"
     val n = figure?.takeIf { it.endsWith("%") }?.removeSuffix("%")
         ?: return "5-hour window, no reading yet"
     val tail = when {
@@ -821,7 +824,8 @@ private fun tapCap(name: String) = "cap:$name"
  * [TAP_READOUT_MS] to the pace-mark readout; tapping the ring also picks the 5h chip on an
  * open tile (C5).
  *
- * A plan with no 5h keeps the ring slot, greyed with a cross; a spent week greys the ring
+ * A plan with no 5h has no ring and no slot — the bars span the card (CCRM-121 (No 5h
+ * Hidden)); a spent week greys the ring
  * and its 5h line becomes CCRM-102 (Spent Week Gate)'s note.
  */
 @Composable
@@ -872,7 +876,7 @@ internal fun AccountTile(
     } ?: emptyList()
     val sessionEstimate = session?.resetsAt?.let { Projection.forecast(sessionSamples, it.toEpochMilli(), session.percent, SESSION_MS) }
 
-    val ringState = tileRingState(session, data.weekly)
+    val ringState = tileRingState(data.weekly)
     val ringFigure = if (session == null) null else AppPace.figure(session.percent, sessionElapsed, mode).first
     val ringTone = PaceText.vsPaceTone(session?.percent, sessionElapsed)
     val ringFigureColor = if (mode == PaceText.Mode.VS_PACE && ringTone != PaceText.VsTone.USAGE &&
@@ -885,28 +889,32 @@ internal fun AccountTile(
 
     CardShell(onToggle.takeIf { compact }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GrammarRingBox(
-                size = ringDp.dp,
-                pct = session?.percent,
-                elapsed = sessionElapsed,
-                accent = accent,
-                figure = ringFigure,
-                description = ringDescription(ringState, ringFigure, mode, ringTone),
-                modifier = Modifier.clickable(
-                    enabled = ringTappable,
-                    onClickLabel = ringCaption ?: "Show the 5-hour chart",
-                ) {
-                    // C5 "both on one tap": open, it also picks the 5h chip, and the caption
-                    // swaps the 5h chart's projection line; folded, it swaps the 5h line.
-                    if (open) fiveChip = true
-                    if (ringCaption != null) pressed = TAP_RING
-                },
-                state = ringState,
-                figureColor = ringFigureColor,
-                projectionPct = if (showFive && gate == null) tileProjectionPct(sessionEstimate) else null,
-                showOverPace = showOverPace,
-            )
-            Spacer(Modifier.width(gapDp.dp))
+            // CCRM-121 (No 5h Hidden): no 5h on the plan → no ring, no gap; the bars span the card.
+            // The Weekly figure keeps its width-class size (ringDp still sizes it).
+            if (showsFiveHourRing(true, session)) {
+                GrammarRingBox(
+                    size = ringDp.dp,
+                    pct = session?.percent,
+                    elapsed = sessionElapsed,
+                    accent = accent,
+                    figure = ringFigure,
+                    description = ringDescription(ringFigure, mode, ringTone),
+                    modifier = Modifier.clickable(
+                        enabled = ringTappable,
+                        onClickLabel = ringCaption ?: "Show the 5-hour chart",
+                    ) {
+                        // C5 "both on one tap": open, it also picks the 5h chip, and the caption
+                        // swaps the 5h chart's projection line; folded, it swaps the 5h line.
+                        if (open) fiveChip = true
+                        if (ringCaption != null) pressed = TAP_RING
+                    },
+                    state = ringState,
+                    figureColor = ringFigureColor,
+                    projectionPct = if (showFive && gate == null) tileProjectionPct(sessionEstimate) else null,
+                    showOverPace = showOverPace,
+                )
+                Spacer(Modifier.width(gapDp.dp))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TileBarRow(
                     label = if (caps.isNotEmpty()) "Weekly · All models" else "Weekly",

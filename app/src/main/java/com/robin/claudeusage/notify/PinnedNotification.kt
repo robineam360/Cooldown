@@ -1051,7 +1051,14 @@ object PinnedNotification {
         } else {
             val fontScale = context.resources.configuration.fontScale
             val contentDp = Duet.contentDp(context.resources.configuration.smallestScreenWidthDp)
-            val barDp = Duet.barDp(contentDp)
+            // CCRM-121 (No 5h Hidden): a plan with no 5h has no ring slot; the bars take its room.
+            val rings = listOfNotNull(first.ring, second.ring).size
+            val barDp = Duet.barDp(contentDp, rings)
+            setViewLayoutMargin(
+                SECOND_IDS.ringBox, RemoteViews.MARGIN_START,
+                Duet.secondRingMarginDp(first.ring != null), TypedValue.COMPLEX_UNIT_DIP,
+            )
+            setViewLayoutMargin(R.id.duet_rows, RemoteViews.MARGIN_START, Duet.rowsMarginDp(rings), TypedValue.COMPLEX_UNIT_DIP)
             // Rev E §9c: app-global like the update dot, so First only.
             val synth = SyntheticSeries.isOn
             fillRow(context, FIRST_IDS, first, dark, showOverPace, endMark, firstTap, firstDot, synth, contentDp, barDp, fontScale)
@@ -1125,7 +1132,7 @@ object PinnedNotification {
 
     /**
      * CCRM-105 (Duet Stack), wireframe §1: one account's collapsed share — its 36 dp 5h ring at
-     * the left (unsigned; track and cross for a plan with no 5h) and its row (mark, name, state
+     * the left (unsigned; none, and no slot, for a plan with no 5h — CCRM-121 (No 5h Hidden)) and its row (mark, name, state
      * word, Weekly bar, the signed figure in the 42 dp slot). Ring and row both open the account.
      * The text is sized in dp, capped (wireframe §1, Robin 2026-11-10).
      */
@@ -1150,16 +1157,17 @@ object PinnedNotification {
         setTextViewText(ids.label, h.label)
         setTextViewTextSize(ids.label, TypedValue.COMPLEX_UNIT_DIP, Duet.cappedDp(Duet.NAME_SP, fontScale, Duet.NAME_CAP_DP))
 
-        // The ring: the 5h as everywhere (rev D §3); a plan with no 5h keeps its slot as the
-        // track and a cross, so both rings stay put and left ring = top row.
-        val ring = h.ring ?: Ring(
-            pct = null, elapsed = null, figure = "", figureColor = null,
-            state = GrammarRing.State.NOT_APPLICABLE, timeLeft = null, description = LeadLines.NO_FIVE_HOUR,
-        )
-        fillRing(
-            context, RingIds(ids.ringBox, ids.ring, ids.ringFig, null),
-            ring, Duet.RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
-        )
+        // The ring: the 5h as everywhere (rev D §3). CCRM-121 (No 5h Hidden): a plan with no 5h
+        // has no ring and no slot (the caller closes the margins up); set both ways, so a
+        // re-apply never keeps a ring the plan lost (CCBG-83 (Duet Reapply Residue)).
+        if (h.ring != null) {
+            fillRing(
+                context, RingIds(ids.ringBox, ids.ring, ids.ringFig, null),
+                h.ring, Duet.RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
+            )
+        } else {
+            setViewVisibility(ids.ringBox, android.view.View.GONE)
+        }
 
         // The state word, by precedence, through the narrow drop order (Duet.rowFit, CCRM-114 (Narrow Duet)): its
         // tail dropped once the name is at its floor; under 256 dp of content a row with no figure gives the word the
@@ -1206,6 +1214,7 @@ object PinnedNotification {
         setTextViewText(ids.pct, Grammar.smallPercent(if (h.dash) "—" else h.pctText))
         setTextViewTextSize(ids.pct, TypedValue.COMPLEX_UNIT_DIP, Duet.cappedDp(Duet.FIGURE_SP, fontScale, Duet.FIGURE_CAP_DP))
         setTextColor(ids.pct, (if (h.dash) Grammar.ink(dark).copy(alpha = 0.5f) else h.figureColor).toArgb())
+        setContentDescription(ids.pct, Duet.rowFigureDescription(h.ring != null, h.pctText, h.dash))
         // Variant C: the "—" gives its slot to the word — the figure view goes, so the name line runs on over the gap
         // and the slot to the row's edge, and the bar's end is padded by the same 50 dp so it keeps its length.
         setViewVisibility(ids.pct, if (fit.inSlot) android.view.View.GONE else android.view.View.VISIBLE)

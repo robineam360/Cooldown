@@ -35,6 +35,45 @@ class DuetTest {
         assertEquals(40f, Duet.barDp(150f)) // never under 40; rings and the slot never shrink
     }
 
+    // --- CCRM-121 (No 5h Hidden): a plan with no 5h has no ring slot (wireframe 2026-11-29 §1a) --
+
+    @Test
+    fun `CCRM-121 the chrome loses each slot a no-5h account had`() {
+        assertEquals(136f, Duet.chromeDp(2)) // both accounts have a 5h: as shipped
+        assertEquals(94f, Duet.chromeDp(1)) // one ring: 36 + 8 + 8 + 42
+        assertEquals(50f, Duet.chromeDp(0)) // neither: 8 + 42, the rows start at the content edge
+        assertEquals(Duet.CHROME_DP, Duet.chromeDp(2))
+    }
+
+    @Test
+    fun `CCRM-121 the bars take the freed room`() {
+        assertEquals(136f, Duet.barDp(272f, 2)) // Fold 7 cover, as shipped
+        assertEquals(178f, Duet.barDp(272f, 1)) // +42: one slot and its gap gone
+        assertEquals(222f, Duet.barDp(272f, 0)) // +86
+        assertEquals(302f, Duet.barDp(352f, 0)) // Fold 7 inner, the wireframe's 302
+        assertEquals(170f, Duet.barDp(220f, 0)) // 360 dp phone, the wireframe's 170
+        assertEquals(Duet.barDp(328f), Duet.barDp(328f, 2)) // the default is two rings
+    }
+
+    @Test
+    fun `CCRM-121 the margins close up around a missing ring`() {
+        assertEquals(6f, Duet.secondRingMarginDp(firstHasRing = true))
+        assertEquals(0f, Duet.secondRingMarginDp(firstHasRing = false))
+        assertEquals(8f, Duet.rowsMarginDp(2))
+        assertEquals(8f, Duet.rowsMarginDp(1))
+        assertEquals(0f, Duet.rowsMarginDp(0))
+    }
+
+    @Test
+    fun `CCRM-121 a ringless row's figure says Weekly to TalkBack`() {
+        // Inventory row 5: "No 5-hour window on this plan" is gone with the slot; the row reads "ChatGPT, Weekly, 31 percent".
+        assertEquals("Weekly, 31 percent", Duet.rowFigureDescription(hasRing = false, pctText = "31%", dash = false))
+        assertEquals("Weekly, +19 percent", Duet.rowFigureDescription(hasRing = false, pctText = "+19%", dash = false))
+        assertEquals("Weekly, no reading", Duet.rowFigureDescription(hasRing = false, pctText = "—", dash = true))
+        // A row with a ring is unchanged: its ring says "5-hour window, …", the figure reads as printed.
+        assertNull(Duet.rowFigureDescription(hasRing = true, pctText = "52%", dash = false))
+    }
+
     @Test
     fun `the nominal content width follows the screen class`() {
         // Keyed on the smallest width (a phone in landscape stays a phone); a phone's shade takes

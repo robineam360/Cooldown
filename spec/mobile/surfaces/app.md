@@ -464,7 +464,7 @@ Dialogs (`A/SettingsScreen.kt:1165-1430`):
 | Section | Rows |
 |---|---|
 | Always-on notification (Android only; details in the notification file) | switch "Always-on usage notification" / "Silent and ongoing, with a status-bar icon. Nothing else posts on its own except the reset pings below."; when on: "Show accounts" (First: chip per account with its mark; Second · optional: "None" plus chips, the first account disabled), "Tapping a number opens" (chips "Cooldown", "That service's app"; note "The <Provider> app isn't installed — taps open Cooldown instead."), "Status-bar icon shows" (chips "First", "Second", "Whichever is higher"; with one account "One account, so there is nothing to choose" and a disabled "First" chip), a link row "System notification settings" / "The two channels left" |
-| Reset pings | intro "The one notification that still posts on its own. "If busy" pings only when that window had reached 80% before it reset."; per account its name and two rows "5h reset" and "Weekly reset", each a three-segment control "Off" / "If busy" / "Always" |
+| Reset pings | intro "The one notification that still posts on its own. "If busy" pings only when that window had reached 80% before it reset."; per account its name and two rows "5h reset" and "Weekly reset", each a three-segment control "Off" / "If busy" / "Always"; **a plan with no 5h has only "Weekly reset"** (CCRM-121 (No 5h Hidden), §1e: the stored 5h mode is kept — it could never fire — and the row returns if the plan gains a 5h; an account not read yet keeps both) |
 | iOS Reset alerts | per account a header row (mark 18 pt + name 15 pt semibold, a VoiceOver header) and two rows "5h" and "Weekly" (17 pt, indented 28 pt under the name), each a segmented "Off" / "If busy" / "Always" read as "<name>, 5h reset alert" — since CCBG-85 (Reset Alert Labels), option A, Robin 2026-11-12 (was one row "<name> · 5h", which truncated to "Teams ·…" on narrow iPhones); footer "“If busy” only alerts when the window that closed peaked at 80% or more. Alerts are set ahead from the reset times Cooldown last saw." Turning one on asks for notification permission |
 | iOS Lock Screen | switch "Live Activity"; a "Shows" row listing the selected accounts (up to two; a third replaces the oldest); footer "Two accounts’ 5h and Weekly on the lock screen while a window runs. iOS keeps it up to 8 hours and it updates when Cooldown checks." or "Live Activities are switched off for Cooldown in the iOS Settings app." |
 
@@ -578,7 +578,7 @@ Differs from Android: iOS shows the band only for sample data; a weekly-only pla
 
 ### 8.1 Summary snapshot (v2.0, both platforms, CCRM-112 (Summary Snapshot))
 
-On the All tab the share item reads "Share snapshot" (the account tabs keep their own share). It shares one image of the Summary as filtered: the header (the filter's name 17 bold — "All accounts", "Work accounts", "Personal accounts" — "as of …", the order's name at the right), the rows in the screen's order and filter, "Pace map" and the map drawn with the layers saved on screen (grid, trails, figures, projection; Vs pace draws as Used) and its foot line — never the chips, a pinned callout or its dimming — then "COOLDOWN". Full row: a 32 dp/pt 5h ring (grey when spent), mark 14, name 13 semibold, the figure 17 bold (Used; "left" in Left mode; Vs pace as Used), an 8 bar with its pace tick, then the pace span left (tinted) and "Resets Sun 9:30 PM" right; from six rows shown, one line each. Spent rows read "Out until …" in red; signed-out or unread rows are at 50% with no bar fill and no reset; a week with a reading but no clock yet reads as the Summary does — its figure ("0%"), a bare track, "Not started yet", full ink (CCBG-94 (Snapshot Not Started)); a stale row reads "Stale" in the pace slot; held rows read "Held · …". The glyph column (12 box + 4, before the mark) shows **only while the rows on the card carry both tags** (iOS `Resolved.snapshotGlyphs`), so only under All; an install whose accounts are all Personal shares the card without it. Names, never e-mail addresses. The sample adds the "● SAMPLE DATA" band.
+On the All tab the share item reads "Share snapshot" (the account tabs keep their own share). It shares one image of the Summary as filtered: the header (the filter's name 17 bold — "All accounts", "Work accounts", "Personal accounts" — "as of …", the order's name at the right), the rows in the screen's order and filter, "Pace map" and the map drawn with the layers saved on screen (grid, trails, figures, projection; Vs pace draws as Used) and its foot line — never the chips, a pinned callout or its dimming — then "COOLDOWN". Full row: a 32 dp/pt 5h ring (grey when spent; **Android, CCRM-121 (No 5h Hidden) §1c: none on a plan with no 5h, the row closing up 42 dp; an unread row keeps the bare track and "—"**), mark 14, name 13 semibold, the figure 17 bold (Used; "left" in Left mode; Vs pace as Used), an 8 bar with its pace tick, then the pace span left (tinted) and "Resets Sun 9:30 PM" right; from six rows shown, one line each. Spent rows read "Out until …" in red; signed-out or unread rows are at 50% with no bar fill and no reset; a week with a reading but no clock yet reads as the Summary does — its figure ("0%"), a bare track, "Not started yet", full ink (CCBG-94 (Snapshot Not Started)); a stale row reads "Stale" in the pace slot; held rows read "Held · …". The glyph column (12 box + 4, before the mark) shows **only while the rows on the card carry both tags** (iOS `Resolved.snapshotGlyphs`), so only under All; an install whose accounts are all Personal shares the card without it. Names, never e-mail addresses. The sample adds the "● SAMPLE DATA" band.
 
 | | Android | iOS |
 |---|---|---|
@@ -802,8 +802,9 @@ glyph (closed tile) or the projection line under the 5h chart (open tile, bodySm
 unclocked or unread: no caption, so the press does nothing (a plain ring press still opens the tile). `tapReadout`
 and the markTime words are gone from the app (`PaceText.markReadout` stays for its fixtures).
 **States.** No reading yet: the ring's track and "—" (ink 50%), a bare bar with "—" (onSurfaceVariant). **A plan
-with no 5h** (rev C §7): the ring slot stays, grey track (ink 22%) and a cross (0.12 of the ring each way, ink
-45%), no figure, label "No 5-hour window"; no 5h line, no 5h chip. **Spent week** (CCRM-102 (Spent Week Gate)):
+with no 5h** (CCRM-121 (No 5h Hidden), 2026-11-29 §1b; was rev C §7's grey ring with a cross): no ring and no gap —
+the Weekly and model bars span the card (+86 dp at the 72 ring, +68 at 56, +98 at 84); the Weekly figure keeps its
+width-class size (18 sp; 14 under 360 dp; 21 from 700 dp); no 5h line, no 5h chip. **Spent week** (CCRM-102 (Spent Week Gate)):
 the ring greys (track only, no arc, no tick), its figure at 45%; the band line says "Out until …" and the 5h line
 becomes the note "Weekly limit reached — 5h can’t be used until Sun 9:30 PM" (13.5 sp onSurfaceVariant, full
 opacity, no glyph); the ring's tap reads nothing out. With the 5h chip chosen on a spent week, the 5h chart, its
@@ -831,8 +832,9 @@ List card headed by "Weekly" (titleSmall), the All · Personal · Work control a
 each row tappable (opens that account's tab). Full row (shape grammar rev D S1, CCRM-103 (Hybrid Notification)):
 a **48 dp 5h ring** on the left, centred on the row, then a 12 dp gap and the three lines. The ring is §2.4.4's
 ring at 48 dp (band 0.10 of the ring, figure up to 0.29 fitted to the bore, the account colour and its step, the
-held row's ring loud above 90%), not tappable (the row is); a plan with no 5h: the grey ring with a cross, so every
-row has the same frame; a spent week: greyed, figure dim; an unread account: the track and "—". The ring is not
+held row's ring loud above 90%), not tappable (the row is); a plan with no 5h: **no ring and no gap** — the row closes
+up, mark, name, bar and pace line start 60 dp further left (CCRM-121 (No 5h Hidden), §1c; a mixed list loses its
+common left edge, a list of no-5h rows is flush); a spent week: greyed, figure dim; an unread account: the track and "—". The ring is not
 dimmed with the row. Line 1: mark 18 dp in the accent · name 15 sp (ellipsised) · plan pill 11 sp (outlineVariant
 border, 6 dp radius) · figure 17 sp bold in the grammar's type (§2.4.2) in the severity colour (Usage display;
 Left "48% left"; Vs pace signed ("+19%" green, "−13%" red, "0%" onSurface; D1); "—" unread). **No companion text** — the ring replaced
@@ -877,8 +879,10 @@ snapshot stays).
 The account card's ⋮ gains **"Headline…"** (signed-in accounts, after "Accent colour…"), opening a bottom sheet:
 mark 20 dp + the account name (titleMedium); **HEADLINE** label; "What the notification, status-bar gauge, new
 widgets and the card order lead with" (bodyLarge); segmented Weekly · 5-hour · Auto; caption "Auto shows Weekly,
-and switches to 5h while 5h is past 90% or on course to run out before it resets."; an account with no 5h: the group
-at 45%, segments disabled, caption "This plan has no 5-hour window, so Weekly is always the headline.". **MODEL
+and switches to 5h while 5h is past 90% or on course to run out before it resets."; an account not read yet: the group
+at 45%, segments disabled, caption "This plan has no 5-hour window, so Weekly is always the headline.". **A plan with
+no 5h** (CCRM-121 (No 5h Hidden), §1e): the Headline and Status-bar icon groups are absent — the sheet is its Model
+limits group; with no model cap either, the ⋮ has no "Headline…" item. **MODEL
 LIMITS** (only while the reading has a cap): switch "Show model limits", subtitle "Fable · 30% this week" / "Hidden:
 Fable. The limit still applies to that model; Cooldown just stops drawing it." (two or more: "The limits still
 apply to those models; Cooldown just stops drawing them."). Each change re-posts the surfaces.

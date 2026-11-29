@@ -237,6 +237,19 @@ class WidgetFaceTest {
         assertTrue(windowRowShown(Face.STRIP))
     }
 
+    /** CCRM-121 (No 5h Hidden), §1e: a Countdown on a no-5h account has no Window row (was "… has one window"). */
+    @Test
+    fun configWindowRow_isAbsentForANo5hCountdown() {
+        assertFalse(windowRowShown(Face.COUNTDOWN, hasReading = true, hasSession = false))
+        assertTrue(windowRowShown(Face.COUNTDOWN, hasReading = true, hasSession = true))
+        // Not read yet: the plan is unknown, the chips stay.
+        assertTrue(windowRowShown(Face.COUNTDOWN, hasReading = false, hasSession = false))
+        // The Strip carries every account; its note stays whatever the picked account.
+        assertTrue(windowRowShown(Face.STRIP, hasReading = true, hasSession = false))
+        assertFalse(windowRowShown(Face.RING, hasReading = true, hasSession = true))
+        assertFalse(windowRowShown(Face.NUMBER, hasReading = false, hasSession = false))
+    }
+
     /**
      * Fable C6: the picker previews are the §5 faces — a 5h ring, a Weekly bar, no window
      * chips — and inflate as plain RemoteViews, with no code, the way the picker inflates them.

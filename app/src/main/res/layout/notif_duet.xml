@@ -80,7 +80,11 @@
             android:importantForAccessibility="no" />
     </FrameLayout>
 
+    <!-- The rows. CCRM-121 (No 5h Hidden): an account with no 5h has no ring slot; code sets
+         this start margin (8 dp after a ring, 0 with none) and Second's ring's 6 dp (0 when
+         First has no ring), so the rows close up into the room (Duet.chromeDp). -->
     <LinearLayout
+        android:id="@+id/duet_rows"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"

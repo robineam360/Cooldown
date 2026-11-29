@@ -87,7 +87,35 @@ object Duet {
      * Both rows' bars share it, so they share one left edge and one length. It is also the
      * nominal width the bar bitmap is drawn at, so `fitXY` stretches it by a few percent at most.
      */
-    fun barDp(contentDp: Float): Float = max(BAR_MIN_DP, contentDp - CHROME_DP)
+    fun barDp(contentDp: Float, rings: Int = 2): Float = max(BAR_MIN_DP, contentDp - chromeDp(rings))
+
+    /**
+     * CCRM-121 (No 5h Hidden), wireframe 2026-11-29 §1a: an account whose plan has no 5h has no
+     * ring slot at all, and the bars take the room. [rings] is how many of the two rings are
+     * drawn: 2 → [CHROME_DP] (136), 1 → 36 + 8 + 8 + 42 = 94, 0 → 8 + 42 = 50.
+     */
+    fun chromeDp(rings: Int): Float {
+        val n = rings.coerceIn(0, 2)
+        val ringsDp = n * RING_DP + (if (n == 2) RING_GAP_DP else 0f) + (if (n > 0) COLUMN_GAP_DP else 0f)
+        return ringsDp + COLUMN_GAP_DP + FIGURE_SLOT_DP
+    }
+
+    /** Second's ring's start margin: the 6 dp gap only while First's ring stands beside it. */
+    fun secondRingMarginDp(firstHasRing: Boolean): Float = if (firstHasRing) RING_GAP_DP else 0f
+
+    /** The rows' start margin: the 8 dp column gap only after a ring. */
+    fun rowsMarginDp(rings: Int): Float = if (rings > 0) COLUMN_GAP_DP else 0f
+
+    /**
+     * CCRM-121 (No 5h Hidden), inventory row 5: the slot that said "No 5-hour window on this
+     * plan" is gone, so a ringless row's figure says which window it is — TalkBack reads the row
+     * "ChatGPT, Weekly, 31 percent". A row with a ring keeps the plain figure (null: no override).
+     */
+    fun rowFigureDescription(hasRing: Boolean, pctText: String, dash: Boolean): String? = when {
+        hasRing -> null
+        dash -> "Weekly, no reading"
+        else -> "Weekly, " + pctText.replace("%", " percent")
+    }
 
     // --- the state word ------------------------------------------------------------------
 

@@ -75,6 +75,9 @@ internal object SummarySnapshot {
     private const val RING = 32f
     private const val RING_STROKE = 3.5f
     private const val RING_GAP = 10f
+
+    /** How far a full row's text starts from the card's left: the 32 dp ring and its 10 dp gap, or 0 with no ring (CCRM-121). */
+    fun ringLeadDp(showsRing: Boolean): Float = if (showsRing) RING + RING_GAP else 0f
     private const val BAR_H = 8f
     private const val ONE_LINE_BAR_H = 7f
     private const val BAND_H = 16f
@@ -93,9 +96,14 @@ internal object SummarySnapshot {
         val provider: Provider,
         val accentArgb: Int,
         val tag: AccountTag,
-        /** The 5h ring (the Weekly gauge on a plan without a 5h is not drawn here: a bare track with a cross). */
+        /** The 5h ring, drawn only while [showsRing]. */
         val ring: Cell,
         val hasSession: Boolean,
+        /**
+         * CCRM-121 (No 5h Hidden), wireframe 2026-11-29 §1c: false on a plan with no 5h — no ring and no slot, the
+         * row closes up (+40 dp). An account not read yet keeps the bare track and "—", as the Summary row does.
+         */
+        val showsRing: Boolean = true,
         val figure: String,
         val pct: Double?,
         val elapsed: Double?,
@@ -238,6 +246,7 @@ internal object SummarySnapshot {
         return Row(
             name = a.label, provider = a.provider, accentArgb = a.accentArgb, tag = tag, ring = ring,
             hasSession = data?.session != null,
+            showsRing = com.robin.claudeusage.showsFiveHourRing(data != null, data?.session),
             figure = when {
                 notStarted -> "${Fmt.usageInt(data!!.weekly!!.percent!!, usageLeft)}%"
                 unread -> "—"
@@ -393,22 +402,26 @@ internal object SummarySnapshot {
         val dark = m.dark
         val alarm = Palette.barColor(100.0, Color(r.accentArgb), dark).toArgb()
         val rowH = px(fullRowH())
-        // The 5h ring, vertically centred on the row; a plan with no 5h draws the bare track and a cross.
-        val ringBmp = RingRenderer.draw(
-            context, px(RING).toInt(), px(RING_STROKE),
-            if (r.hasSession) r.ring.pct else null, r.ring.elapsed, r.ring.fillArgb, dark, m.showOverPace,
-            spentCross = !r.hasSession || r.ring.full, mark = RingRenderer.PaceMark.TICK, haloArgb = card, density = SCALE,
-        )
-        val ringTop = y + (rowH - px(RING)) / 2f
-        c.drawBitmap(ringBmp, left, ringTop, Paint().apply { alpha = ((if (r.ring.dim) 0.45f else 1f) * 255f).toInt() })
-        ringBmp.recycle()
-        if (r.hasSession && !r.ring.full) {
-            font(7f, true, fade(if (r.ring.pct == null) ink(dark, 1f) else r.ring.fillArgb, if (r.ring.dim) 0.45f else 1f), 0f)
-            val cx = left + px(RING) / 2f
-            val cy = ringTop + px(RING) / 2f
-            c.drawText(r.ring.figure, cx - text.measureText(r.ring.figure) / 2f, cy - (text.ascent() + text.descent()) / 2f, text)
+        // The 5h ring, vertically centred on the row. CCRM-121 (No 5h Hidden): a plan with no 5h has none, and the row
+        // closes up; an account not read yet keeps the bare track and "—".
+        if (r.showsRing) {
+            val ringBmp = RingRenderer.draw(
+                context, px(RING).toInt(), px(RING_STROKE),
+                if (r.hasSession) r.ring.pct else null, r.ring.elapsed, r.ring.fillArgb, dark, m.showOverPace,
+                spentCross = r.hasSession && r.ring.full, mark = RingRenderer.PaceMark.TICK, haloArgb = card, density = SCALE,
+            )
+            val ringTop = y + (rowH - px(RING)) / 2f
+            c.drawBitmap(ringBmp, left, ringTop, Paint().apply { alpha = ((if (r.ring.dim) 0.45f else 1f) * 255f).toInt() })
+            ringBmp.recycle()
+            if (!r.hasSession || !r.ring.full) {
+                val fig = if (r.hasSession) r.ring.figure else "—"
+                font(7f, true, fade(if (!r.hasSession || r.ring.pct == null) ink(dark, 1f) else r.ring.fillArgb, if (r.ring.dim) 0.45f else 1f), 0f)
+                val cx = left + px(RING) / 2f
+                val cy = ringTop + px(RING) / 2f
+                c.drawText(fig, cx - text.measureText(fig) / 2f, cy - (text.ascent() + text.descent()) / 2f, text)
+            }
         }
-        val tx = left + px(RING + RING_GAP)
+        val tx = left + ringLeadDp(r.showsRing).let(::px)
         val line1 = y + px(12f + 16f)
         font(13f, true, fade(ink(dark, 1f), a), 0f)
         val figureW = run { font(17f, true, 0, 0f); text.measureText(r.figure) }

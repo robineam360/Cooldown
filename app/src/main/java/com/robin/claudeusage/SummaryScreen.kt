@@ -458,8 +458,8 @@ private fun MapCard(
 
 /**
  * The full row (C1), with CCRM-103 (Hybrid Notification)'s ring (shape grammar rev D S1,
- * `srow()`): a 48 dp 5h ring on the left spanning the row — greyed with a cross on a plan
- * with no 5h, greyed on a spent week — then mark · name · plan pill · figure; the Weekly
+ * `srow()`): a 48 dp 5h ring on the left spanning the row — absent on a plan with no 5h, the
+ * row closing up (CCRM-121 (No 5h Hidden)), greyed on a spent week — then mark · name · plan pill · figure; the Weekly
  * bar with its neutral pace tick; the V1 caption; the words (no pace pip since 2026-11-02 —
  * Robin: the bar above already shows where the usage stands against the mark). Tapping the
  * figure swaps line 3 for the pace-mark readout for 3 s (P8). Spent and unread rows draw
@@ -487,9 +487,8 @@ private fun SummaryRow(
     val session = r.data?.session
     val sessionElapsed = elapsedPercent(session, Projection.SESSION_MS)
     // An unread account has no data to say it lacks a 5h: its ring is the bare track and "—".
-    val ringState = if (r.data == null) GrammarRing.State.NORMAL else tileRingState(session, r.weekly)
-    val ringFigure = if (ringState == GrammarRing.State.NOT_APPLICABLE) null
-    else AppPace.figure(session?.percent, sessionElapsed, mode).first
+    val ringState = if (r.data == null) GrammarRing.State.NORMAL else tileRingState(r.weekly)
+    val ringFigure = AppPace.figure(session?.percent, sessionElapsed, mode).first
     val ringTone = PaceText.vsPaceTone(session?.percent, sessionElapsed)
     val ringFigureColor = if (mode == PaceText.Mode.VS_PACE && ringTone != PaceText.VsTone.USAGE &&
         ringState == GrammarRing.State.NORMAL
@@ -510,18 +509,21 @@ private fun SummaryRow(
             .padding(top = 9.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GrammarRingBox(
-            size = 48.dp,
-            pct = session?.percent,
-            elapsed = sessionElapsed,
-            accent = accent,
-            figure = ringFigure,
-            description = ringDescription(ringState, ringFigure, mode, ringTone),
-            state = ringState,
-            figureColor = ringFigureColor,
-            showOverPace = showOverPace,
-        )
-        Spacer(Modifier.width(12.dp))
+        // CCRM-121 (No 5h Hidden): a plan with no 5h has no ring and no slot; the row closes up.
+        if (showsFiveHourRing(r.data != null, session)) {
+            GrammarRingBox(
+                size = 48.dp,
+                pct = session?.percent,
+                elapsed = sessionElapsed,
+                accent = accent,
+                figure = ringFigure,
+                description = ringDescription(ringFigure, mode, ringTone),
+                state = ringState,
+                figureColor = ringFigureColor,
+                showOverPace = showOverPace,
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         Box(Modifier.weight(1f)) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.alpha(dim), verticalAlignment = Alignment.CenterVertically) {

@@ -2136,7 +2136,7 @@ the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
 - Disputed, kept: the status-bar icon's account accent shows whose number it is (Astra said Android strips it; on the Fold 7 the colour survives in the status bar, only the QS tile strips it).
 
 ### CCRM-121 · No 5h Hidden — a plan with no 5-hour window shows no 5h anywhere
-- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android and iOS · mobile only
+- **Status:** **Approved rev C 2026-11-29** (Robin: "rev C is approved") · wireframe `design/2026-11-29-beta-feedback-wireframes.html` (Fable drew A–C; Astra reviewed A: concerns, all five adopted or superseded; delta on C: concerns, three adopted, one disputed) · ready to build · Android and iOS · mobile only · **android built 2026-11-29, this commit (`feat(CCRM-121)` on `claude/android-beta`)**: Duet collapsed slot (Second keeps its ring until CCRM-122 (Third Account)), TalkBack copy, account tile, Summary row, Summary snapshot, Headline sheet, Reset pings, Countdown config; iOS pending
 - **Why:** Robin: "If 5h limit is not applicable, can we pls hide it everywhere than just showing a big X? … No
   exceptions." Today a no-5h account keeps the slot as a track with a cross (shape grammar, CCRM-103 (Hybrid
   Notification) B1) on the Duet's collapsed ring, and dims/omits it unevenly elsewhere.
