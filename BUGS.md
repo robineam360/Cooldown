@@ -32,6 +32,13 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > crash feedback), Slack messages to Robin from EAM360 colleagues since 2026-11-17, GitHub issues on robineam360/Cooldown
 > (none), and this file. CCBG-106 (Mac Sheet Wait) is the only report so far.
 
+### CCBG-109 · Widget Refresh Stall — iOS home-screen widgets update only when the app is opened
+- **Status:** **Open** (reported 2026-11-29 by Robin on the v2.0 beta, TestFlight 2.0 (3)) · iOS home-screen widgets (not the lock-screen ones)
+- **Severity:** Medium (the widget shows stale numbers as if fresh until the app is opened)
+- **Symptom:** the home-screen widgets keep the numbers from the last time the app ran; opening the app updates them.
+- **Likely cause (by reading, not yet checked):** the timeline provider only re-reads the App Group snapshot the app wrote (`spec/mobile/surfaces/widgets.md` §2.1 "Timelines", `ios/Widget/Widgets.swift`); nothing fetches while the app is closed. Why the lock-screen faces look fresher is part of the investigation.
+- **Fix idea:** fetch in the widget's timeline provider (shared fetch code, Keychain access group) within iOS's refresh budget, and/or a background app refresh task that writes the snapshot and reloads timelines. No visible change, so no wireframe; the stale/"as of" footnote rules stay.
+
 ### CCBG-108 · Wedge Word Bounds — a Pace map corner word's placement checks only the horizontal plot edges
 - **Status:** **Open** (found 2026-11-19 by the Sol cross-check of the v2.0 publish, attempt 3, on CCBG-105 (Corner Label Collision)'s fix) · Android and iOS (and the desktop core's copy)
 - **Severity:** Low (no case seen; the words sit in the corners of a plot far taller than a line of text)

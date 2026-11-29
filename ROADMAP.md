@@ -2117,6 +2117,49 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   Pages: `design/2026-11-13-tag-glyph-android-and-filter.html`, `-summary-header-glyphs.html`,
   `-tag-badge-styles.html`, `-tab-icon-tag-dot.html`, `-ccrm118-header-glyphs.html` (the one to build).
 
+## v2.1 beta feedback — Robin's batch · **filed 2026-11-29**
+
+**Why:** Robin's own feedback on the v2.0 beta (GitHub APK 27, TestFlight 2.0 (3)), five items on 2026-11-29. The
+coordinator session files and wireframes; one iOS and one Android session build and test. Mobile only: desktop may
+follow later on Robin's word (2026-11-29, "keep it on mobile side and later if it's good I'll do it on desktop").
+The fifth item (iOS home widgets not refreshing) is CCBG-109 (Widget Refresh Stall). Every item below changes what
+the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
+
+### CCRM-121 · No 5h Hidden — a plan with no 5-hour window shows no 5h anywhere
+- **Status:** **Needs wireframe** · Android and iOS · mobile only
+- **Why:** Robin: "If 5h limit is not applicable, can we pls hide it everywhere than just showing a big X? … No
+  exceptions." Today a no-5h account keeps the slot as a track with a cross (shape grammar, CCRM-103 (Hybrid
+  Notification) B1) on the Duet's collapsed ring, and dims/omits it unevenly elsewhere.
+- **What:** remove the slot, not just the cross, and let the layout close up: the always-on notification (single,
+  Duet, status-bar glyph), the app's cards and Summary rows, the share cards, every Android and iOS widget face, the iOS
+  lock-screen faces and the Live Activity rows, and any 5h-only setting or alert row for that account. The wireframe
+  lists every surface and its no-5h layout.
+
+### CCRM-122 · Third Account — a third account in the expanded notification; one 5h ring collapsed
+- **Status:** **Needs wireframe** · Android notification; iOS Live Activity
+- **Why:** Robin: a third account "but it shows only on expanded view of the notification"; and "in collapse dual
+  account view, only show the 5h ring of the first one", since the second's ring is one expand away.
+- **What:** Android: a "Third · optional" account choice under Second; the expanded Duet gains a third header block
+  (budget: ~140 dp used of the ~256 dp cap, a header is ~60); the collapsed view keeps two rows and only First's ring
+  (Second's ring slot goes). iOS: the lock-screen Live Activity shows **three compact rows** inside the 160 pt cap
+  (Robin 2026-11-29, over keeping two). Open in the wireframe: the status-bar "Whichever is higher" and the Dynamic
+  Island with three.
+
+### CCRM-123 · Widget Group Filter — an all-accounts widget picks All, Personal or Work
+- **Status:** **Needs wireframe** · Android Strip, iOS Overview
+- **Why:** Robin: "When selecting the widget with all accounts, give option to choose All or Personal or Work."
+- **What:** Android: a filter row in the Strip's config activity. iOS: the Overview becomes configurable (it is static
+  today). Uses CCRM-110 (Account Tags)'s groups; an empty group's state is decided in the wireframe.
+
+### CCRM-124 · Tap to All — a multi-account notification opens the All tab; a 5h ring opens its account
+- **Status:** **Needs wireframe** · Android notification (Duet and three); iOS Live Activity
+- **Why:** Robin: "tapping should take to the All tab unless I tap on the 5h rings which means I want to go to that
+  specific account."
+- **What:** replaces the Duet tap targets (notification.md §2.5: each row opens its own account). Anywhere but a ring
+  opens the All tab (Summary, last filter); a ring opens that account, by "Tapping a number opens". iOS: `Link` per
+  ring in the lock-screen Live Activity; the Dynamic Island's compact view has one target. The single-account
+  notification is unchanged.
+
 ## Next — small, high value, ready to build
 
 ### CCRM-66 · Play Store Launch — a public Google Play listing beside the GitHub releases
