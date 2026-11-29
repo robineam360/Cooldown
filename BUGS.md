@@ -51,8 +51,9 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   A visible change of the approved layout, so a small wireframe delta first (CLAUDE.md §2).
 
 ### CCBG-111 · Header Bars Drift — expanded notification headers don't share one bar start
-- **Status:** **Open** (found 2026-11-29 on the Fold 7 device pass) · Android always-on notification, expanded, two or three accounts
+- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; fixed 2026-11-29; **device check pending on the Fold 7**: ringed headers' bars start at one x with "in 18m" and "in 1h 42m") · Android always-on notification, expanded, two or three accounts
 - **Severity:** Low (cosmetic)
+- **Fix:** every ringed header holds one ring column, `TextFit.ringColumnDp()` — the larger of the 44 dp ring and the widest time line ("in 4h 59m" at 11 dp, about 48.6 dp) — through a zero-height spacer in each ring box (`duet_ring_pad_*`, an `ImageView`: RemoteViews refuses a plain `View`); the pace-line column derives from the same width. `notification.md` §2.3 has the rule.
 - **Symptom:** each header's ring column is as wide as its own time line, so Gemini's bar ("in 1h 42m" under its ring)
   starts about 4 dp right of Claude's ("in 18m"); a no-5h header (no ring) starts flush left by design.
 - **Fix idea:** give every ring column one fixed width (the widest time line the format can produce, or a measured max

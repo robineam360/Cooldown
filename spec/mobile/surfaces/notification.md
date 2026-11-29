@@ -350,7 +350,7 @@ three accounts with a strip, Fold 7 cover and inner.
 
 | Element | Size | Rule |
 |---|---|---|
-| 5h ring (D4) | 44 dp with the 5h's time left under it (11 dp), as the single header (1.3), 14 dp to the column (4 dp of it inside the ring box); that header is 60 dp | gone for an account with no 5h (B1: "Personal's header is today's"). The ring box — the wider of the ring and its time line plus 4 dp, the header's full height, at least 48 × 60 dp — is the ring's tap target (2.5) |
+| 5h ring (D4) | 44 dp with the 5h's time left under it (11 dp), as the single header (1.3), 14 dp to the column (4 dp of it inside the ring box); that header is 60 dp | gone for an account with no 5h (B1: "Personal's header is today's"). **One ring column width for every ringed header in a render** (CCBG-111 (Header Bars Drift)): the larger of the 44 dp ring and the widest time line the format prints ("in 4h 59m" at 11 dp, about 48.6 dp, `TextFit.ringColumnDp`), never a header's own time line ("in 18m" vs "in 1h 42m"), so all ringed bars start at one x; a no-5h header has no ring and stays flush left (CCRM-121). The time line is centred under the ring; a spacer at that width holds the box, which still wraps a wider line, so nothing clips. The ring box — the wider of the ring and its time line plus 4 dp, the header's full height, at least 48 × 60 dp — is the ring's tap target (2.5) |
 | Mark | 14 dp, 4 dp gap | |
 | Label | 14 sp, max width 200 dp, ellipsis | "<Account label> · Weekly"; the name alone when its bold width at 14 sp does not fit the column less the mark's 18 dp (CCRM-114 (Narrow Duet) N1-Q7) |
 | Condition dot | 6 dp, 5 dp margin left | as before CCRM-105: any fault, and the update strip on First |
