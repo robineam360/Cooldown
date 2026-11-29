@@ -48,6 +48,26 @@ class StripGroupCaptureTest {
         return bmp
     }
 
+    /** CCBG-110 (Glyph In The Corner): the dense 4×1 Work Strip (four cells and "+N") at 250 dp, the glyph clear of cell one. */
+    @Test
+    fun theDenseWorkStrip_drawsWithTheGlyphClear() {
+        val many = (1..6).map { pro().copy(key = "w$it", label = "W$it", tag = AccountTag.WORK) }
+        val dir = System.getenv("SHOT_DIR")?.let { File(it).apply { mkdirs() } }
+        val frame = Frame(Bucket.STRIP_4X1, 250f, 84f)
+        val d = context.resources.displayMetrics.density
+        val state = FaceStates.of(WidgetFixtures.input(Face.STRIP, many, null, dark = true).copy(group = SummaryFilter.WORK))
+        val w = (frame.widthDp * d).toInt()
+        val h = (frame.heightDp * d).toInt()
+        val v = WidgetFace.render(context, Face.STRIP, frame, state).apply(context, FrameLayout(context))
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        val colours = (0 until bmp.width step 5).flatMap { x -> (0 until bmp.height step 5).map { y -> bmp.getPixel(x, y) } }.toSet()
+        assertTrue("dense drew something", colours.size > 2)
+        dir?.let { File(it, "strip-4x1-work-dense-dark.png").outputStream().use { o -> bmp.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+    }
+
     @Test
     fun theFaces_drawAndAreNotBlank() {
         val dir = System.getenv("SHOT_DIR")?.let { File(it).apply { mkdirs() } }

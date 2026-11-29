@@ -837,6 +837,30 @@ object WidgetFace {
         return minOf(share, cap)
     }
 
+    /** CCBG-110 (Glyph In The Corner): the group glyph's inset from the top and start edge, and its size. */
+    const val GLYPH_INSET_DP = 16f
+    const val GLYPH_SIZE_DP = 10f
+    /** The least gap between the glyph and the first cell's ring. */
+    const val GLYPH_CLEAR_DP = 4f
+
+    /**
+     * CCBG-110 (Glyph In The Corner), dense Strip: how far the first cell moves right so its ring starts at least
+     * [GLYPH_CLEAR_DP] after the glyph (16 + 10 + 4 = 30 dp), else 0. The row is a centred group, so the shift is paid
+     * for by the cells' pitch (each gives up shift / rings), which leaves the row as wide as it was; the other
+     * cells and "+N" keep their spacing, only their cells are a little narrower. [plusDp] is the "+N" text width.
+     */
+    fun stripGlyphShift(frame: Frame, rings: Int, overflow: Boolean, plusDp: Float): Float {
+        val g = stripRing(frame, rings + if (overflow) 1 else 0)
+        val pitch = stripPitch(frame, rings, overflow)
+        val rowW = pitch * rings + if (overflow) 6f + plusDp else 0f
+        val ringLeft = frame.padXDp + (frame.innerWidthDp - rowW) / 2f + (pitch - g.diameter) / 2f
+        val diff = GLYPH_INSET_DP + GLYPH_SIZE_DP + GLYPH_CLEAR_DP - ringLeft
+        if (diff <= 0f) return 0f
+        val shift = diff / (1f - 1f / (2f * rings.coerceAtLeast(1)))
+        // Never squeeze a cell below its ring.
+        return shift.coerceAtMost(((pitch - g.diameter) * rings).coerceAtLeast(0f))
+    }
+
     private fun stripShare(frame: Frame, rings: Int, overflow: Boolean): Float =
         kotlin.math.floor((frame.innerWidthDp - if (overflow) 30f else 0f) / rings.coerceAtLeast(1))
 
@@ -1837,9 +1861,16 @@ object WidgetFace {
         val roomy = stripRoomy(frame)
         val labelSp = if (big && g.diameter >= 100f) 13f else stripLabelSp(frame, cellCount)
         val resetSp = if (big && g.diameter >= 100f) 11f else 10f
-        val pitch = stripPitch(frame, s.cells.size, overflow)
+        val tag = s.groupGlyph
+        // CCBG-110 (Glyph In The Corner): a dense filtered row moves its first cell clear of the 16 dp glyph; the
+        // cells' pitch gives the shift back so the row keeps its width. Set both ways for a re-apply.
+        val shift = if (tag != null && s.cells.isNotEmpty()) {
+            stripGlyphShift(frame, s.cells.size, overflow, if (overflow) textDp(context, "+${s.overflow}", GrammarRing.figureDp(g.diameter, "+${s.overflow}"), bold = true) else 0f)
+        } else 0f
+        val pitch = stripPitch(frame, s.cells.size, overflow) - shift / s.cells.size.coerceAtLeast(1)
         val inline = stripInlineReset(frame, s.cells.size, overflow)
         val wkBar = stripBar(frame, g, pitch)
+        rv.setViewLayoutMargin(STRIP_CELL[0], RemoteViews.MARGIN_START, shift, TypedValue.COMPLEX_UNIT_DIP)
 
         for (i in 0 until FaceStates.STRIP_MAX) {
             val c = s.cells.getOrNull(i)
@@ -1898,7 +1929,6 @@ object WidgetFace {
         }
         // CCRM-123 (Widget Group Filter), §3b (Q9): a filtered Strip carries its tag's glyph, 10 dp at 55 % ink, in
         // the top-start corner; on 4×2 the stamp also leads with it ("Work · as of 6:29 PM").
-        val tag = s.groupGlyph
         // Set both ways (CCBG-83 class): a re-apply after Work → All must not keep either glyph.
         if (tag != null) glyph(rv, R.id.strip_group_glyph, tag, s.dark, 0.55f)
         else rv.setViewVisibility(R.id.strip_group_glyph, View.GONE)

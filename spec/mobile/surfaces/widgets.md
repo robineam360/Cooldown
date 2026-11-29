@@ -352,7 +352,7 @@ is superseded: rings are always the 5h.)
 | Free ring (S12) | The empty track and the name, no Weekly bar; "Free" in the bore at 70% ink (4×1) or under the name (4×2) |
 | "+N" | A cell of its own at 30 dp, the ring figure's size (`GrammarRing.figureDp`), 70% ink |
 | Stamp (4×2) | "as of …" — the newest fetch among the shown accounts; on a filtered Strip led by the 10 dp tag glyph (55% ink, 3 dp) and the group: "Work · as of 6:29 PM" |
-| Group glyph (filtered Strip) | CCRM-123 (Q9): the tag's outlined glyph, 10 dp at 55% ink, top-start, 5 dp from each edge (the synthetic dot keeps top-end); no layout cost. All draws none |
+| Group glyph (filtered Strip) | CCRM-123 (Q9): the tag's outlined glyph, 10 dp at 55% ink, top-start, **16 dp** from the top and start edge (CCBG-110 (Glyph In The Corner): clear of One UI's ≈37 dp rounded widget corner; RTL mirrors to top-end; the synthetic dot keeps top-end). On a dense row (four cells and "+N", narrowest 4×1 ≈ 250 dp) the first cell's ring is kept ≥ 4 dp from the glyph (ring left edge ≥ 30 dp): that cell is shifted right by the difference and the cells' pitch gives it back, so the row keeps its width. All draws none; the 4×2 stamp glyph and the emptied-group face are unchanged |
 
 ### Sizes
 

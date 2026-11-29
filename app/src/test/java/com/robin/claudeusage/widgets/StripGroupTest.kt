@@ -171,6 +171,45 @@ class StripGroupTest {
         }
     }
 
+    /** CCBG-110 (Glyph In The Corner): 16 dp from the top and start edge (clear of One UI's corner), 10 dp, in every Strip bucket. */
+    @Test
+    fun theGlyph_sitsSixteenDpFromTheCorner_inEveryBucket() {
+        val d = context.resources.displayMetrics.density
+        for (bucket in Bucket.of(Face.STRIP)) {
+            val glyph = inflate(bucket, strip(accounts, SummaryFilter.WORK)).findViewById<View>(R.id.strip_group_glyph)
+            val lp = glyph.layoutParams as FrameLayout.LayoutParams
+            assertEquals("$bucket top", (16 * d).toInt(), lp.topMargin)
+            assertEquals("$bucket start", (16 * d).toInt(), lp.marginStart)
+            assertEquals("$bucket size", (10 * d).toInt(), lp.width)
+            assertEquals("$bucket gravity", android.view.Gravity.TOP or android.view.Gravity.START, lp.gravity)
+        }
+    }
+
+    /** CCBG-110: four cells and "+N" at the narrowest 4×1 (250 dp) — the first cell's ring is moved off the glyph. */
+    @Test
+    fun theDenseStrip_nudgesTheFirstCellClearOfTheGlyph() {
+        val d = context.resources.displayMetrics.density
+        val frame = Frame(Bucket.STRIP_4X1, 250f, 84f)
+        val shift = WidgetFace.stripGlyphShift(frame, 4, true, 20f)
+        assertTrue("dense row needs a nudge", shift > 0f)
+        // Rebuild the ring's left edge with the shift: it must clear glyph end (26) + 4 dp.
+        val g = WidgetFace.ring(frame, 5)!!
+        val pitch = WidgetFace.stripPitch(frame, 4, true)
+        val rowW = pitch * 4 + 6f + 20f
+        val ringLeft = frame.padXDp + (frame.innerWidthDp - rowW) / 2f + shift + (pitch - shift / 4f - g.diameter) / 2f
+        assertEquals(30f, ringLeft, 0.01f)
+        // A roomy row (two cells) and an unfiltered one need none.
+        assertEquals(0f, WidgetFace.stripGlyphShift(Bucket.STRIP_4X1.frame, 2, false, 0f), 0f)
+        // The face: first cell carries the margin, only on a filtered Strip.
+        val many = (1..6).map { pro().copy(key = "w$it", label = "W$it", tag = AccountTag.WORK) }
+        val work = WidgetFace.render(context, Face.STRIP, frame, strip(many, SummaryFilter.WORK)).apply(context, FrameLayout(context))
+        val cell0 = work.findViewById<View>(R.id.strip_cell0).layoutParams as ViewGroup.MarginLayoutParams
+        // (the face measures the real "+N" text; the 20 dp above is an estimate, so allow a few dp)
+        assertTrue("margin ${cell0.marginStart}px vs $shift dp", cell0.marginStart > 0 && kotlin.math.abs(shift * d - cell0.marginStart) <= 6f * d)
+        val all = WidgetFace.render(context, Face.STRIP, frame, strip(many, SummaryFilter.ALL)).apply(context, FrameLayout(context))
+        assertEquals(0, (all.findViewById<View>(R.id.strip_cell0).layoutParams as ViewGroup.MarginLayoutParams).marginStart)
+    }
+
     /** CCBG-83 (Duet Reapply Residue) class: a host re-applies onto the existing hierarchy, so All must hide Work's glyphs. */
     @Test
     fun reapplyingAllOverWork_orOverTheEmptiedGroup_leavesNoResidue() {
