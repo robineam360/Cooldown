@@ -107,6 +107,15 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:visibility="gone" />
+
+            <!-- CCBG-111 (Header Bars Drift): a zero-height spacer whose width code sets to the one
+                 ring column every ringed header shares, so the box is never narrower than that and
+                 never clips a time line that is wider (the box still wraps the wider of the two). -->
+            <ImageView
+                android:id="@+id/duet_ring_pad_first"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
         <LinearLayout
@@ -266,6 +275,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/duet_ring_pad_second"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
         <LinearLayout
@@ -415,6 +430,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/duet_ring_pad_third"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
         <LinearLayout

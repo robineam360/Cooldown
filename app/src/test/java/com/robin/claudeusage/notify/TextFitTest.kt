@@ -254,8 +254,8 @@ class TextFitTest {
 
     private fun derived(c: Col): Float = when (c.layout) {
         Layout.SC -> TextFit.collapsedColumnDp(c.sw, hasRing = true, figure = "−13%", spToDp = aosp(c.scale))
-        Layout.SE -> TextFit.expandedColumnDp(c.sw, true, "in 2h 20m", "−13%", TextFit.SINGLE_EXPANDED_FIGURE_SP, aosp(c.scale))
-        Layout.DE -> TextFit.expandedColumnDp(c.sw, true, "in 2h 20m", "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, aosp(c.scale))
+        Layout.SE -> TextFit.expandedColumnDp(c.sw, true, "−13%", TextFit.SINGLE_EXPANDED_FIGURE_SP, aosp(c.scale))
+        Layout.DE -> TextFit.expandedColumnDp(c.sw, true, "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, aosp(c.scale))
     }
 
     @Test
@@ -304,14 +304,14 @@ class TextFitTest {
     fun `Weekly gives before the name when the column cannot hold both`() {
         val one = aosp(1f)
         val two = aosp(2f)
-        val col360 = TextFit.expandedColumnDp(360, true, "in 2h 20m", "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
+        val col360 = TextFit.expandedColumnDp(360, true, "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
         // CCBG-91: One UI's 360 dp header beside a two-digit signed figure keeps "· Weekly" after a short name only.
         assertTrue(TextFit.titleKeepsWindow("Pro · Weekly", col360, one.dp(TextFit.EXPANDED_TITLE_SP)))
         assertFalse(TextFit.titleKeepsWindow("Claude · Weekly", col360, one.dp(TextFit.EXPANDED_TITLE_SP)))
         assertFalse(TextFit.titleKeepsWindow("Personal Max 20x · Weekly", col360, one.dp(TextFit.EXPANDED_TITLE_SP)))
-        val col360x2 = TextFit.expandedColumnDp(360, true, "in 2h 20m", "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, two)
+        val col360x2 = TextFit.expandedColumnDp(360, true, "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, two)
         assertFalse(TextFit.titleKeepsWindow("Teams · Weekly", col360x2, two.dp(TextFit.EXPANDED_TITLE_SP)))
-        val col750 = TextFit.expandedColumnDp(750, true, "in 2h 20m", "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
+        val col750 = TextFit.expandedColumnDp(750, true, "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
         assertTrue(TextFit.titleKeepsWindow("Personal Max 20x · Weekly", col750, one.dp(TextFit.EXPANDED_TITLE_SP)))
     }
 
@@ -320,7 +320,7 @@ class TextFitTest {
         val one = aosp(1f)
         val label = one.dp(TextFit.EXPANDED_TITLE_SP)
         for (sw in listOf(411, 600)) {
-            val col = TextFit.expandedColumnDp(sw, true, "in 2h 20m", "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
+            val col = TextFit.expandedColumnDp(sw, true, "−13%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
             assertTrue("column alone at $sw", TextFit.titleKeepsWindow("Personal Max 20x · Weekly", col, label) || sw == 411)
             assertFalse("bounded at $sw", TextFit.titleKeepsWindow("Personal Max 20x · Weekly", col, label, TextFit.duetLabelMaxDp(true)))
             assertTrue("short name at $sw", TextFit.titleKeepsWindow("Teams · Weekly", col, label, TextFit.duetLabelMaxDp(true)))
@@ -335,12 +335,29 @@ class TextFitTest {
         // 134 dp at 360 dp (display size forced) and 183 dp on the 411 dp cover; the inner shade measured 265 dp.
         val one = aosp(1f)
         for ((sw, measured) in listOf(360 to 134f, 411 to 183f, 750 to 265f)) {
-            val col = TextFit.expandedColumnDp(sw, true, "in 3h 8m", "−1%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
+            val col = TextFit.expandedColumnDp(sw, true, "−1%", TextFit.DUET_EXPANDED_FIGURE_SP, one)
             assertTrue("$sw dp: fitted ${TextFit.fitDp(col, TextFit.DUET_EXPANDED_COLUMN_DP)} > measured $measured",
                 TextFit.fitDp(col, TextFit.DUET_EXPANDED_COLUMN_DP) <= measured)
         }
         // The line that was cut at 360 ("2h 4m ahead · Fri 12:30 …") now drops its clock.
-        val at360 = TextFit.fitDp(TextFit.expandedColumnDp(360, true, "in 3h 8m", "−1%", TextFit.DUET_EXPANDED_FIGURE_SP, one), TextFit.DUET_EXPANDED_COLUMN_DP)
+        val at360 = TextFit.fitDp(TextFit.expandedColumnDp(360, true, "−1%", TextFit.DUET_EXPANDED_FIGURE_SP, one), TextFit.DUET_EXPANDED_COLUMN_DP)
         assertTrue(at360 < 134f)
+    }
+
+    @Test
+    fun `CCBG-111 - one ring column for every ringed header, at least the widest time line the format prints`() {
+        val col = TextFit.ringColumnDp()
+        val narrow = "in 18m"
+        val wide = "in 1h 42m"
+        // The column no longer depends on a header's own time line: both headers get the same width, and it holds both.
+        assertTrue((TextFit.em(narrow) * TextFit.TIME_LINE_DP).toFloat() <= col)
+        assertTrue((TextFit.em(wide) * TextFit.TIME_LINE_DP).toFloat() <= col)
+        assertTrue(col >= TextFit.RING_BOX_DP)
+        // Every time line Fmt.relIn can print for a 5h (under 5h to go): "in 4h 59m" is the worst.
+        for (h in 0..4) for (m in 0..59) {
+            val s = if (h > 0) "in ${h}h ${m}m" else "in ${m}m"
+            assertTrue("$s wider than the column", (TextFit.em(s) * TextFit.TIME_LINE_DP).toFloat() <= col)
+        }
+        assertEquals(48.6f, col, 0.1f)
     }
 }

@@ -676,7 +676,7 @@ object PinnedNotification {
         // A Duet header prints "—" for a row with no figure; the single layout prints its own figure.
         val headerFigure = if (duet && dash) "—" else pctText
         val headerColumn = TextFit.expandedColumnDp(
-            sw, hasRing = ring != null, ringTime = ring?.timeLeft, figure = headerFigure,
+            sw, hasRing = ring != null, figure = headerFigure,
             figureSp = if (duet) TextFit.DUET_EXPANDED_FIGURE_SP else TextFit.SINGLE_EXPANDED_FIGURE_SP, spToDp = spToDp,
         )
         val headerFit = TextFit.fitDp(headerColumn, if (duet) TextFit.DUET_EXPANDED_COLUMN_DP else TextFit.EXPANDED_COLUMN_DP)
@@ -1001,6 +1001,8 @@ object PinnedNotification {
         val ring: Int,
         val ringFig: Int,
         val ringTime: Int,
+        /** Expanded only (CCBG-111 (Header Bars Drift)): the zero-height spacer that holds the ring box at the shared column. */
+        val ringPad: Int,
         val word: Int,
         /** Collapsed only: the mark, name and dot line, padded at its end by the word's width. */
         val line: Int,
@@ -1012,7 +1014,7 @@ object PinnedNotification {
         bar = R.id.duet_bar_first, pct = R.id.duet_pct_first,
         sub = R.id.duet_sub_first, caption = R.id.duet_caption_first,
         ringBox = R.id.duet_ring_box_first, ring = R.id.duet_ring_first, ringFig = R.id.duet_ring_fig_first,
-        ringTime = R.id.duet_ring_time_first, word = R.id.duet_word_first, line = R.id.duet_line_first,
+        ringTime = R.id.duet_ring_time_first, ringPad = R.id.duet_ring_pad_first, word = R.id.duet_word_first, line = R.id.duet_line_first,
     )
 
     /** Second: collapsed it is a row with no ring (§2b) — its ring views exist in the expanded layout only. */
@@ -1022,7 +1024,7 @@ object PinnedNotification {
         bar = R.id.duet_bar_second, pct = R.id.duet_pct_second,
         sub = R.id.duet_sub_second, caption = R.id.duet_caption_second,
         ringBox = R.id.duet_ring_box_second, ring = R.id.duet_ring_second, ringFig = R.id.duet_ring_fig_second,
-        ringTime = R.id.duet_ring_time_second, word = R.id.duet_word_second, line = R.id.duet_line_second,
+        ringTime = R.id.duet_ring_time_second, ringPad = R.id.duet_ring_pad_second, word = R.id.duet_word_second, line = R.id.duet_line_second,
     )
 
     /** CCRM-122 (Third Account): the third header, expanded only — it never shows collapsed, so no word or line. */
@@ -1032,7 +1034,7 @@ object PinnedNotification {
         bar = R.id.duet_bar_third, pct = R.id.duet_pct_third,
         sub = R.id.duet_sub_third, caption = R.id.duet_caption_third,
         ringBox = R.id.duet_ring_box_third, ring = R.id.duet_ring_third, ringFig = R.id.duet_ring_fig_third,
-        ringTime = R.id.duet_ring_time_third, word = 0, line = 0,
+        ringTime = R.id.duet_ring_time_third, ringPad = R.id.duet_ring_pad_third, word = 0, line = 0,
     )
 
     private val RANK_IDS = listOf(FIRST_IDS, SECOND_IDS, THIRD_IDS)
@@ -1145,6 +1147,9 @@ object PinnedNotification {
                 context, RingIds(ids.ringBox, ids.ring, ids.ringFig, ids.ringTime),
                 h.ring, HEADER_RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
             )
+            // CCBG-111 (Header Bars Drift): every ringed header holds the one ring column, so the bars share a start;
+            // the box still wraps a time line wider than the estimate, never clipping it.
+            setViewLayoutWidth(ids.ringPad, TextFit.ringColumnDp(), TypedValue.COMPLEX_UNIT_DIP)
             if (ringTap != null) {
                 setOnClickPendingIntent(ids.ringBox, ringTap)
                 // TalkBack: "5-hour window, 34 percent", action "Open Teams" (§4a).

@@ -88,12 +88,25 @@ internal object TextFit {
             (figureEm(figure) * spToDp.dp(SINGLE_FIGURE_SP)).toFloat(),
         )
 
+    /** CCBG-111 (Header Bars Drift): the widest 5h time line the format can print ("in 4h 59m"; the 5h never reaches a day). */
+    const val WIDEST_RING_TIME = "in 4h 59m"
+
+    /** The ring's inner padding at its end, inside the ring box (the box is the column plus this, 14 dp gap outside). */
+    const val RING_BOX_PAD_DP = 4f
+
     /**
-     * An expanded header's column (single, 44 sp figure; Duet, 24 sp): content + 40, the ring box the wider of 44 and
-     * its time line [ringTime] at [TIME_LINE_DP], none with no 5h.
+     * CCBG-111 (Header Bars Drift): the one width of every expanded header's ring column — the 44 dp ring or the widest
+     * time line at [TIME_LINE_DP], whichever is larger. A header's own time line ("in 18m" vs "in 1h 42m") no longer sets
+     * it, so every ringed header's bar starts at the same x. The time line is sized in dp, so font scale does not move it.
      */
-    fun expandedColumnDp(sw: Int, hasRing: Boolean, ringTime: String?, figure: String, figureSp: Float, spToDp: SpToDp): Float {
-        val ringBox = if (!hasRing) null else maxOf(RING_BOX_DP, ringTime?.let { (em(it) * TIME_LINE_DP).toFloat() } ?: 0f)
+    fun ringColumnDp(): Float = maxOf(RING_BOX_DP, (em(WIDEST_RING_TIME) * TIME_LINE_DP).toFloat())
+
+    /**
+     * An expanded header's column (single, 44 sp figure; Duet, 24 sp): content + 40, the ring box the one
+     * [ringColumnDp] (CCBG-111), none with no 5h.
+     */
+    fun expandedColumnDp(sw: Int, hasRing: Boolean, figure: String, figureSp: Float, spToDp: SpToDp): Float {
+        val ringBox = if (!hasRing) null else ringColumnDp()
         return columnDp(
             Duet.contentDp(sw) + EXPANDED_EXTRA_DP, ringBox,
             (figureEm(figure) * spToDp.dp(figureSp)).toFloat(),
