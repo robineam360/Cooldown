@@ -337,16 +337,20 @@ Two or three header blocks (First, Second, Third by rank), 2 dp padding top and 
 Two: 10 dp between headers, 10 before the panel, 8 under the strip (as shipped). Three (CCRM-122 (Third Account) §2c):
 6 / 8 / 0. The third header is the same block, expanded only; it never shows collapsed.
 
-**Large fonts: no text cap, a yield order** (§2c, Astra 4). With three headers, when the estimated height passes the
-256 dp cap, pieces yield in this order, each only when the one before was not enough: (1) Third's sub line goes; (2)
-Second's; (3) First's; (4) the gaps go to 4 / 4 / 0. The condition strip never drops and keeps its full height; every
-header keeps its ring and time line, label, bar and figure; a header that lost its sub line stands at 60 dp (the ring)
-or at its label and bar. A RemoteViews cannot be measured, so `Duet.yieldFor` estimates from constants, each text size
-through the system's own sp conversion: label line 19 s, sub line 4 + 16 s, strip 12 + 18 s, the rest fixed dp. On that
-arithmetic everything fits to about 1.21×, rung 1 to 1.27×, rung 2 to 1.41×, rung 3 to about 2.1× (254 dp at 2.0×); no
-strip, nothing yields to about 1.6×; under the synthetic band to about 1.4×. Two accounts never yield. **Required
-device check, not yet done:** One UI at its largest font size and largest display size, each alone and both together,
-three accounts with a strip, Fold 7 cover and inner.
+**Large fonts: no text cap, a yield order** (§2c, Astra 4; CCBG-112 (Ring Box Squeeze) 2026-11-29). With three headers,
+when the estimated height passes the 256 dp cap, pieces yield in this order, each only when the one before was not
+enough: (1) Third's sub line **and its ring time line** go; (2) Second's; (3) First's; (4) the gaps go to 4 / 4 / 0. A
+ring's time line (`duet_ring_time_*`) yields with its header's sub line, never alone. The condition strip never drops and
+keeps its full height; every header keeps its ring, label, bar and figure. A ringed header is **never shorter than its
+ring**: the ring box is 44 dp tall at least (`minHeight`) and 60 dp while its time line shows, so a header that lost its
+sub and time line stands at 44 dp (the ring) or at its label and bar, whichever is taller. A RemoteViews cannot be
+measured, so `Duet.yieldFor` estimates from constants, each text size through the system's own sp conversion: label line
+19 s, sub line 4 + 16 s, strip 12 + 18 s, the rest fixed dp. On that arithmetic everything fits to about 1.21×, rung 1 to
+about 1.43×, rung 2 to about 1.72×, rung 3 to about 2.15× (245 dp at 2.0×); no strip, nothing yields to about 1.6×; under
+the synthetic band to about 1.4×. Two accounts never yield. Every toggled view is set both ways on each render (a yielded
+time line returns when the font shrinks). **Required device check, not yet done:** One UI at its largest font size and
+largest display size, each alone and both together, three accounts with a strip, Fold 7 cover and inner (CCBG-112's
+case: the first header's ring whole, no clipped time line).
 
 | Element | Size | Rule |
 |---|---|---|

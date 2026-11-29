@@ -429,13 +429,16 @@ class DuetTest {
         assertEquals(listOf(true, true, true), y(1.2f).subShown)
         assertEquals(1, y(1.25f).rung)
         assertEquals(listOf(true, true, false), y(1.25f).subShown)
-        assertEquals(2, y(1.3f).rung) // 1.3x with a strip: Third's and Second's gone, about 250 of 256
-        assertEquals(listOf(true, false, false), y(1.3f).subShown)
-        assertEquals(250f, y(1.3f).heightDp, 1f)
-        assertEquals(3, y(1.5f).rung)
-        assertEquals(3, y(2.0f).rung) // Android's largest: all three sub lines gone, 254 of 256
+        // CCBG-112 (Ring Box Squeeze): a yielded header also drops its 16 dp time line (44 dp ring box, not 60), so each
+        // rung saves more and the boundaries moved later: 1.3x needs only Third's, 1.5x Second's too.
+        assertEquals(1, y(1.3f).rung) // 1.3x with a strip: Third's sub and time line gone, about 242 of 256
+        assertEquals(listOf(true, true, false), y(1.3f).subShown)
+        assertEquals(242f, y(1.3f).heightDp, 1f)
+        assertEquals(2, y(1.5f).rung)
+        assertEquals(listOf(true, false, false), y(1.5f).subShown)
+        assertEquals(3, y(2.0f).rung) // Android's largest: all three sub lines gone, about 245 of 256
         assertEquals(listOf(false, false, false), y(2.0f).subShown)
-        assertEquals(254f, y(2.0f).heightDp, 0.5f)
+        assertEquals(245f, y(2.0f).heightDp, 1f)
         assertEquals(Duet.GAPS_THREE, y(2.0f).gaps)
         // Rung 4 only past 2.1x on this arithmetic; it gives 8 dp more and keeps the strip.
         assertEquals(4, y(2.3f).rung)
@@ -457,12 +460,50 @@ class DuetTest {
     }
 
     @Test
+    fun `CCBG-112 - a ring time line yields with its sub line, Third's first, and the ring is never clipped`() {
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) for (panel in listOf(Duet.PanelKind.STRIP, Duet.PanelKind.NONE)) {
+            val sp = at(scale)
+            val y = Duet.yieldFor(rings3, panel, sp)
+            // Time lines go with their subs, in the same order (Third's, Second's, First's).
+            assertEquals(y.subShown, y.timeShown)
+            // Never Third's sub kept while Second's is gone, or Second's while First's is gone.
+            for (i in 0 until 2) assertTrue(!y.subShown[i + 1] || y.subShown[i])
+            // A ringed header is never shorter than its ring (44 dp), nor than the box with its time line while it shows.
+            for (i in 0 until 3) {
+                val h = Duet.headerDp(true, y.subShown[i], sp)
+                assertTrue(h >= 44f)
+                if (y.timeShown[i]) assertTrue(h >= 60f)
+            }
+            // The strip is kept: it is in the height the yield settled on.
+            if (panel == Duet.PanelKind.STRIP) assertEquals(Duet.expandedDp(rings3, y.subShown, panel, y.gaps, sp), y.heightDp, 0.01f)
+        }
+        // At 2.0 with a strip every sub and time line has yielded, and the ring-only header is still 44 dp or taller.
+        val big = Duet.yieldFor(rings3, Duet.PanelKind.STRIP, at(2f))
+        assertEquals(listOf(false, false, false), big.timeShown)
+        assertTrue(Duet.headerDp(true, false, at(2f)) >= 44f)
+        assertEquals(44f, Duet.headerDp(true, false, at(0.5f)), 0.01f)
+        assertEquals(60f, Duet.headerDp(true, true, at(1f)), 0.01f)
+    }
+
+    @Test
+    fun `CCBG-112 - a yielded time line is restored on the next render, and the view is set both ways`() {
+        // The yield is stateless: the render after 2.0x at 1.0x shows every time line again...
+        assertEquals(listOf(false, false, false), Duet.yieldFor(rings3, Duet.PanelKind.STRIP, at(2f)).timeShown)
+        assertEquals(listOf(true, true, true), Duet.yieldFor(rings3, Duet.PanelKind.STRIP, at(1f)).timeShown)
+        // ...and fillRing sets the time line's visibility both ways (RemoteViews keeps what a reapply does not undo).
+        val src = java.io.File("src/main/java/com/robin/claudeusage/notify/PinnedNotification.kt").readText()
+        assertTrue(src.contains("val showTime = r.timeLeft != null && timeShown"))
+        assertTrue(src.contains("setViewVisibility(ids.time, if (showTime) android.view.View.VISIBLE else android.view.View.GONE)"))
+        assertTrue(src.contains("timeShown = subShown"))
+    }
+
+    @Test
     fun `the estimate takes every text size through the given sp conversion`() {
         // PinnedNotification passes the system's own conversion (non-linear above 1.0 on Android 14+). A conversion
         // that makes 1.3x text come out at 1.22x linear's size yields one rung earlier: Third's sub line only.
         val shrunk = TextFit.SpToDp { it * 1.22f }
         val y = Duet.yieldFor(rings3, Duet.PanelKind.STRIP, shrunk)
         assertEquals(1, y.rung)
-        assertEquals(251f, y.heightDp, 1f)
+        assertEquals(235f, y.heightDp, 1f)
     }
 }

@@ -41,7 +41,7 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > fault), the empty group and "Choose group" (no group was empty), the inner screen. Found CCBG-110 and CCBG-111.
 
 ### CCBG-112 · Ring Box Squeeze — at the largest font with a condition strip, the first header clips its ring
-- **Status:** **Open** (found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing) · Android always-on notification, expanded
+- **Status:** **Fixed, device check pending** (found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing; rule approved by Robin 2026-11-29: the rings' time lines yield with the sub lines, Third's first, and the ring box holds 44 dp at least — `Duet.yieldFor`/`headerDp`, `notif_duet_expanded.xml` `minHeight`, `notification.md` §2.3) · Android always-on notification, expanded
 - **Severity:** Low (only at the largest font with a fault strip; the figures and the strip stay readable)
 - **Symptom:** the yield order drops every sub line to keep the strip (as designed), and the ringed header then shrinks
   to its label + bar height (156 px ≈ 52 dp at 480 dpi). The 44 dp ring box no longer fits a ring plus its time line, so

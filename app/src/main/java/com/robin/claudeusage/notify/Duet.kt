@@ -264,6 +264,8 @@ object Duet {
     const val EXPANDED_BOTTOM_DP = 4f
     /** A header with a 5h: the 44 dp ring, 3, its 13 dp time line — fixed dp, not sp. */
     const val RING_HEADER_DP = 60f
+    /** CCBG-112 (Ring Box Squeeze): the ring box's minimum height, the ring alone (its time line yielded). */
+    const val RING_BOX_MIN_DP = 44f
     /** The synthetic band (rev E §9c) that replaces the strip under the synthetic series. */
     const val SYNTHETIC_BAND_DP = 19f
 
@@ -284,7 +286,10 @@ object Duet {
      * The large-font yield (§2c, Astra 4): which sub lines stay ([subShown], in rank order) and which gaps apply.
      * [rung] 0 is everything; 1 drops Third's sub line, 2 Second's too, 3 First's too, 4 the gaps to their minimum.
      */
-    data class Yield(val rung: Int, val subShown: List<Boolean>, val gaps: Gaps, val heightDp: Float)
+    data class Yield(val rung: Int, val subShown: List<Boolean>, val gaps: Gaps, val heightDp: Float) {
+        /** CCBG-112 (Ring Box Squeeze): a header's ring time line yields with its sub line, in the same order. */
+        val timeShown: List<Boolean> get() = subShown
+    }
 
     /** The label line: 19 dp at 14 sp (font scale 1.0). */
     internal fun labelLineDp(spDp: TextFit.SpToDp): Float = spDp.dp(TextFit.EXPANDED_TITLE_SP) * 19f / TextFit.EXPANDED_TITLE_SP
@@ -301,7 +306,10 @@ object Duet {
      */
     internal fun headerDp(hasRing: Boolean, subShown: Boolean, spDp: TextFit.SpToDp): Float {
         val column = labelLineDp(spDp) + 4f + 13f + 2f + (if (subShown) subLineDp(spDp) else 0f)
-        return max(if (hasRing) RING_HEADER_DP else 0f, column)
+        // CCBG-112 (Ring Box Squeeze): the ring box is the 44 dp ring plus, while the time line shows (it yields with the
+        // sub line), 3 + 13 dp; a ringed header is never shorter than it.
+        val ringBox = if (subShown) RING_HEADER_DP else RING_BOX_MIN_DP
+        return max(if (hasRing) ringBox else 0f, column)
     }
 
     /** The expanded view's estimated height (a RemoteViews cannot be measured, as [rowFit] cannot measure widths). */

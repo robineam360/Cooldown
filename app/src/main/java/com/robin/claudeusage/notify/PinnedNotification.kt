@@ -917,6 +917,8 @@ object PinnedNotification {
         showOverPace: Boolean,
         endMark: UsageEndMark,
         stale: Boolean,
+        /** CCBG-112 (Ring Box Squeeze): false when the large-font yield took this header's time line with its sub line. */
+        timeShown: Boolean = true,
     ) {
         setViewVisibility(ids.box, android.view.View.VISIBLE)
         setContentDescription(ids.box, r.description)
@@ -925,7 +927,9 @@ object PinnedNotification {
         setTextViewTextSize(ids.fig, TypedValue.COMPLEX_UNIT_DIP, ringFigureDp(context, sizeDp, r.figure))
         setTextColor(ids.fig, ringFigureColor(r, accent, dark).toArgb())
         if (ids.time != null) {
-            setViewVisibility(ids.time, if (r.timeLeft == null) android.view.View.GONE else android.view.View.VISIBLE)
+            // Set both ways (CCBG-83 (Duet Reapply Residue)): a yielded line comes back on the next render.
+            val showTime = r.timeLeft != null && timeShown
+            setViewVisibility(ids.time, if (showTime) android.view.View.VISIBLE else android.view.View.GONE)
             if (r.timeLeft != null) {
                 setTextViewText(ids.time, r.timeLeft)
                 // CCRM-114 (Narrow Duet), N1-Q6: sized in dp like the bore figure above it — at font 2.0 an sp line
@@ -1145,7 +1149,7 @@ object PinnedNotification {
         if (h.ring != null) {
             fillRing(
                 context, RingIds(ids.ringBox, ids.ring, ids.ringFig, ids.ringTime),
-                h.ring, HEADER_RING_DP, h.accent, dark, showOverPace, endMark, h.stale,
+                h.ring, HEADER_RING_DP, h.accent, dark, showOverPace, endMark, h.stale, timeShown = subShown,
             )
             // CCBG-111 (Header Bars Drift): every ringed header holds the one ring column, so the bars share a start;
             // the box still wraps a time line wider than the estimate, never clipping it.
