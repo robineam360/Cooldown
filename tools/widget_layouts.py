@@ -366,8 +366,9 @@ strip += '\n\n' + ll('strip_empty_col', 'vertical', '\n'.join([
     T('strip_empty_title','11', N+'    android:singleLine="true"'+N+'    android:ellipsize="end"', vis=None),
     T('strip_empty_sub','11', N+'    android:singleLine="true"'+N+'    android:ellipsize="end"', vis=None),
 ]), h='match_parent', extra=G('center'), vis='gone')
-# CCRM-123 (Q9): the group glyph, top-start, 5 dp from each edge (the synthetic dot keeps top-end).
-strip_overlay = '\n\n    ' + img('strip_group_glyph','10dp','10dp', chr(10)+'        android:layout_gravity="top|start"'+chr(10)+'        android:layout_margin="5dp"', vis='gone')
+# CCRM-123 (Q9): the group glyph, top-start (the synthetic dot keeps top-end). CCBG-110 (Glyph In The Corner): 16 dp
+# from the top and the start edge, clear of One UI's rounded widget corner (was 5 dp).
+strip_overlay = '\n\n    ' + img('strip_group_glyph','10dp','10dp', chr(10)+'        android:layout_gravity="top|start"'+chr(10)+'        android:layout_margin="16dp"', vis='gone')
 
 faces = {
   'widget_ring': ("    CCRM-79 (Ring Face), CCRM-103 (Hybrid Notification)'s shape grammar: the 5h as a\n    GrammarRing bitmap with the figure in its bore as real text, the Weekly as a bar under\n    it (ring_wk: \"Weekly\", bar, figure; the bar alone on 1×1); on 2×2 the label lines.", ring),

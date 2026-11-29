@@ -705,5 +705,5 @@
         android:importantForAccessibility="no"
         android:visibility="gone"
         android:layout_gravity="top|start"
-        android:layout_margin="5dp" />
+        android:layout_margin="16dp" />
 </FrameLayout>

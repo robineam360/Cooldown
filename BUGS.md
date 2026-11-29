@@ -41,7 +41,7 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > fault), the empty group and "Choose group" (no group was empty), the inner screen. Found CCBG-110 and CCBG-111.
 
 ### CCBG-110 · Glyph In The Corner — One UI's rounded widget corner clips the Strip's group glyph
-- **Status:** **Open** (found 2026-11-29 on the Fold 7 device pass) · Android Strip widget, One UI launcher
+- **Status:** **Fixed** (found 2026-11-29 on the Fold 7 device pass; option A approved by Robin 2026-11-29, `design/2026-11-29-ccbg110-glyph-corner.html`: glyph 16 dp from the top and start edge, a dense row's first cell nudged clear; **device check pending on the Fold 7**) · Android Strip widget, One UI launcher
 - **Severity:** Medium (on a filtered 4×1 Strip the glyph is the only sign of the group, and it shows as a sliver)
 - **Symptom:** with Work chosen, the briefcase glyph at the top-start corner (10 dp in, CCRM-123 (Widget Group Filter) §3b)
   is mostly cut off by the launcher's corner radius (`semShapeRadius` ≈ 37 dp on the cover screen); only a fragment of
