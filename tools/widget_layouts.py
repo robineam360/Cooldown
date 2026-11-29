@@ -31,7 +31,7 @@ def img(id, w, h, extra='', vis=None, src=None):
         android:layout_height="{h}"
         android:importantForAccessibility="no"{s}{v}{extra} />'''
 
-def frame(comment, content):
+def frame(comment, content, overlay=''):
     return f'''<?xml version="1.0" encoding="utf-8"?>
 <!--
 {comment}
@@ -80,7 +80,7 @@ def frame(comment, content):
         </FrameLayout>
     </LinearLayout>
 
-    {img('w_synth_dot','7dp','7dp', chr(10)+'        android:layout_gravity="top|end"'+chr(10)+'        android:layout_margin="5dp"', vis='gone', src='widget_synth_dot')}
+    {img('w_synth_dot','7dp','7dp', chr(10)+'        android:layout_gravity="top|end"'+chr(10)+'        android:layout_margin="5dp"', vis='gone', src='widget_synth_dot')}{overlay}
 </FrameLayout>
 '''
 
@@ -346,20 +346,38 @@ def cell(i):
     ]), w='wrap_content', extra=G('center_horizontal'))
 
 # rev H: the row is a centred group, and the stamp sits right under it, at its end.
+# CCRM-123 (Widget Group Filter): on 4×2 a filtered Strip's stamp leads with the tag glyph, so the stamp sits in a
+# row (gone until a stamp is drawn, so the 4×1 keeps its height).
 strip = ll('strip_col', 'vertical', ll('strip_group', 'vertical', '\n'.join([
     ll('strip_row', 'horizontal', '\n'.join([cell(i) for i in range(4)] + [
         T('strip_plus','13', N+'    android:layout_marginStart="6dp"', bold=True)]), w='wrap_content', extra=G('center_vertical')),
-    T('strip_stamp','10', N+'    android:layout_gravity="end"'+N+'    android:layout_marginTop="6dp"'+N+'    android:singleLine="true"'),
+    ll('strip_stamp_row', 'horizontal', '\n'.join([
+        I('strip_stamp_glyph','10dp','10dp', N+'    android:layout_marginEnd="3dp"', vis='gone'),
+        T('strip_stamp','10', N+'    android:singleLine="true"'),
+    ]), w='wrap_content', extra=G('center_vertical')+N+'    android:layout_gravity="end"'+N+'    android:layout_marginTop="6dp"', vis='gone'),
 ]), w='wrap_content'), h='match_parent', extra=G('center'))
+# CCRM-123: a group that becomes empty — 4×1 the 12 dp glyph and one line; 4×2 the 16 dp glyph over two lines.
+strip += '\n\n' + ll('strip_empty_row', 'horizontal', '\n'.join([
+    I('strip_empty_glyph','12dp','12dp', N+'    android:layout_marginEnd="5dp"'),
+    T('strip_empty_text','11', N+'    android:maxLines="2"'+N+'    android:ellipsize="end"'+N+'    android:gravity="center"', vis=None),
+]), h='match_parent', extra=G('center'), vis='gone')
+strip += '\n\n' + ll('strip_empty_col', 'vertical', '\n'.join([
+    I('strip_empty_glyph2','16dp','16dp', N+'    android:layout_marginBottom="4dp"'),
+    T('strip_empty_title','11', N+'    android:singleLine="true"'+N+'    android:ellipsize="end"', vis=None),
+    T('strip_empty_sub','11', N+'    android:singleLine="true"'+N+'    android:ellipsize="end"', vis=None),
+]), h='match_parent', extra=G('center'), vis='gone')
+# CCRM-123 (Q9): the group glyph, top-start, 5 dp from each edge (the synthetic dot keeps top-end).
+strip_overlay = '\n\n    ' + img('strip_group_glyph','10dp','10dp', chr(10)+'        android:layout_gravity="top|start"'+chr(10)+'        android:layout_margin="5dp"', vis='gone')
 
 faces = {
   'widget_ring': ("    CCRM-79 (Ring Face), CCRM-103 (Hybrid Notification)'s shape grammar: the 5h as a\n    GrammarRing bitmap with the figure in its bore as real text, the Weekly as a bar under\n    it (ring_wk: \"Weekly\", bar, figure; the bar alone on 1×1); on 2×2 the label lines.", ring),
   'widget_number': ("    CCRM-80 (Number Face), CCRM-103 (Hybrid Notification)'s shape grammar: the 5h ring at\n    the left (num_ring_box) of the Weekly label, figure and bar; the absolute sub-line from\n    4×1, and the account cycler on 4×2 and 2×2 (the window chips went: both windows show).", number),
   'widget_countdown': ("    CCRM-81 (Countdown Face): caption, the live chronometer or an absolute time, and on\n    2×2 the figure row over a 6 dp bar; the account line at the bottom. CCRM-103 (Hybrid\n    Notification)'s shape grammar: a 5h countdown leads with the 44 dp ring (cd_ring_box)\n    in place of the \"5h reset\" caption; a 2×2 that is not wide (CCBG-66 (Countdown Ring\n    Small)) draws it as cd_hero_box instead, centred under the count, filling the face.", countdown),
-  'widget_strip': ('    CCRM-82 (Accounts Strip): up to four rings, each its own account in its own accent,\n    and a "+N" cell. Never a sum.', strip),
+  'widget_strip': ('    CCRM-82 (Accounts Strip): up to four rings, each its own account in its own accent,\n    and a "+N" cell. Never a sum. CCRM-123 (Widget Group Filter): the group glyph top-start,\n    the stamp row, and the emptied group\'s face.', strip),
 }
+overlays = {'widget_strip': strip_overlay}
 for name, (comment, content) in faces.items():
-    base = frame(comment, ind(content, 12))
+    base = frame(comment, ind(content, 12), overlays.get(name, ''))
     for suffix, style in [('', 'WFace'), ('_sd', 'WFace.ShadowDark'), ('_sl', 'WFace.ShadowLight')]:
         open(f'{RES}/layout/{name}{suffix}.xml', 'w').write(base.replace('@style/STYLE', f'@style/{style}'))
 print('ok')

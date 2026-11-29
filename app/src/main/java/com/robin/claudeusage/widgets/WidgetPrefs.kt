@@ -2,11 +2,13 @@ package com.robin.claudeusage.widgets
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.robin.claudeusage.data.SummaryFilter
 
 /**
  * Per-widget settings (CCRM-78 (Widgets Reborn) §Config), in their own `widget_prefs`
  * file. **The keys are a permanent contract (R9)** — `w<id>.account`, `w<id>.window`,
- * `w<id>.bg`, `w<id>.v` — and so are the stored values below: a rename after release
+ * `w<id>.bg`, `w<id>.v`, and since v2.1 the Strip's `w<id>.group` (CCRM-123 (Widget Group Filter)) — and so
+ * are the stored values below: a rename after release
  * would silently repoint or reset every user's placed widgets.
  *
  * An empty or missing account is the **unassigned** state (R5), never a guess stored on
@@ -25,6 +27,11 @@ class WidgetPrefs(context: Context) {
         val window: FaceWindow,
         val background: FaceBackground,
         val version: Int,
+        /**
+         * CCRM-123 (Widget Group Filter): the Strip's `w<id>.group` — `all` / `personal` / `work`; absent or unknown
+         * reads as All, so every Strip placed before v2.1 is unchanged. The other faces never write it.
+         */
+        val group: SummaryFilter = SummaryFilter.ALL,
     ) {
         val assigned: Boolean get() = accountKey != null
     }
@@ -34,16 +41,23 @@ class WidgetPrefs(context: Context) {
         window = decodeWindow(prefs.getString(key(id, WINDOW), null)),
         background = decodeBackground(prefs.getString(key(id, BG), null)),
         version = prefs.getInt(key(id, VERSION), 0),
+        group = decodeGroup(prefs.getString(key(id, GROUP), null)),
     )
 
-    /** The config activity's Save: writes all four keys, `w<id>.v = 1` included. */
-    fun save(id: Int, accountKey: String?, window: FaceWindow, background: FaceBackground) {
-        prefs.edit()
+    /**
+     * The config activity's Save: writes all four keys, `w<id>.v = 1` included, and the Strip's [group]
+     * (CCRM-123 (Widget Group Filter)); a null [group] (every other face) leaves `w<id>.group` unwritten.
+     */
+    fun save(
+        id: Int, accountKey: String?, window: FaceWindow, background: FaceBackground, group: SummaryFilter? = null,
+    ) {
+        val e = prefs.edit()
             .putString(key(id, ACCOUNT), accountKey ?: "")
             .putString(key(id, WINDOW), encode(window))
             .putString(key(id, BG), encode(background))
             .putInt(key(id, VERSION), CURRENT_VERSION)
-            .apply()
+        if (group != null) e.putString(key(id, GROUP), group.key)
+        e.apply()
     }
 
     /**
@@ -117,7 +131,9 @@ class WidgetPrefs(context: Context) {
         const val VERSION = "v"
         /** CCBG-48: 1 once the widget has been drawn. Not a setting, but it moves with the id. */
         const val DRAWN = "drawn"
-        private val NAMES = listOf(ACCOUNT, WINDOW, BG, VERSION, DRAWN)
+        /** CCRM-123 (Widget Group Filter): the Strip's group, `all` / `personal` / `work`. */
+        const val GROUP = "group"
+        private val NAMES = listOf(ACCOUNT, WINDOW, BG, VERSION, DRAWN, GROUP)
 
         const val CURRENT_VERSION = 1
 
@@ -138,6 +154,9 @@ class WidgetPrefs(context: Context) {
         /** Anything unknown reads as the default: 5h, and Solid (Q4). */
         fun decodeWindow(s: String?): FaceWindow =
             if (s == "weekly") FaceWindow.WEEKLY else FaceWindow.SESSION
+
+        /** Absent or unknown reads as All (CCRM-123 (Widget Group Filter)). */
+        fun decodeGroup(s: String?): SummaryFilter = SummaryFilter.parse(s) ?: SummaryFilter.ALL
 
         fun decodeBackground(s: String?): FaceBackground = when (s) {
             "gradient" -> FaceBackground.GRADIENT

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,21 +46,27 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
+import com.robin.claudeusage.data.AccountTag
 import com.robin.claudeusage.data.Profile
+import com.robin.claudeusage.data.SummaryFilter
+import com.robin.claudeusage.data.SummaryFilters
 import com.robin.claudeusage.data.UsageCache
 import com.robin.claudeusage.notify.Surfaces
 import com.robin.claudeusage.ui.Palette
 import com.robin.claudeusage.ui.ProviderMark
+import com.robin.claudeusage.ui.TagGlyph
 import com.robin.claudeusage.ui.resolveDark
 
 /**
  * Placing or reconfiguring a widget (CCRM-78 (Widgets Reborn) §Config; wireframe rev D
- * §6): a live preview, then Account (none on the Strip), Window (a note when the account
+ * §6): a live preview, then Account (on the Strip, CCRM-123 (Widget Group Filter)'s Accounts group row), Window (a note when the account
  * has one or on the Strip; not shown on the Ring and Number, whose window is fixed) and Background, then "Add widget" — or "Save changes" when
  * reached by long-press → "Widget settings".
  *
@@ -84,6 +91,8 @@ class WidgetConfigActivity : ComponentActivity() {
         val stored = prefs.read(id)
         val cache = UsageCache(this)
         val profiles = cache.registry().all()
+        // CCRM-123 (Widget Group Filter): which groups have accounts, for the Strip's dimmed chips.
+        val tags = profiles.map { cache.tag(it) }
         // CCBG-48 (Reconfigure Label): from whether the widget is placed, not from saved
         // prefs, so one the launcher placed without config reads "Save changes" later too.
         val reconfigure = prefs.placed(id)
@@ -107,6 +116,8 @@ class WidgetConfigActivity : ComponentActivity() {
                 mutableStateOf(if (fresh) WidgetHost.headlineWindow(cache, accountKey) else stored.window)
             }
             var bg by rememberSaveable { mutableStateOf(stored.background) }
+            var groupKey by rememberSaveable { mutableStateOf(stored.group.key) }
+            val group = WidgetPrefs.decodeGroup(groupKey)
 
             ConfigScreen(
                 face = face,
@@ -116,6 +127,8 @@ class WidgetConfigActivity : ComponentActivity() {
                 account = account,
                 window = windowPick,
                 background = bg,
+                group = group,
+                tags = tags,
                 reconfigure = reconfigure,
                 onAccount = {
                     accountKey = it.key
@@ -126,11 +139,13 @@ class WidgetConfigActivity : ComponentActivity() {
                     windowTouched = true
                 },
                 onBackground = { bg = it },
+                onGroup = { groupKey = it.key },
                 onBack = { finish() },
                 preview = {
                     val config = WidgetPrefs.Config(
                         accountKey = if (face == Face.STRIP) null else account?.key,
                         window = windowPick, background = bg, version = 1,
+                        group = if (face == Face.STRIP) group else SummaryFilter.ALL,
                     )
                     val state = WidgetHost.state(
                         this, cache, id, face, FaceWidgetProvider.UNAVAILABLE.getValue(face), config = config,
@@ -142,6 +157,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 onSave = {
                     prefs.save(
                         id, if (face == Face.STRIP) null else account?.key, windowPick, bg,
+                        group = if (face == Face.STRIP) group else null,
                     )
                     WidgetHost.update(
                         this, cache, AppWidgetManager.getInstance(this), id, face,
@@ -182,10 +198,13 @@ private fun ConfigScreen(
     account: Profile?,
     window: FaceWindow,
     background: FaceBackground,
+    group: SummaryFilter,
+    tags: List<AccountTag>,
     reconfigure: Boolean,
     onAccount: (Profile) -> Unit,
     onWindow: (FaceWindow) -> Unit,
     onBackground: (FaceBackground) -> Unit,
+    onGroup: (SummaryFilter) -> Unit,
     onBack: () -> Unit,
     preview: () -> Pair<Frame, android.widget.RemoteViews>?,
     onSave: () -> Unit,
@@ -218,7 +237,7 @@ private fun ConfigScreen(
             // The live preview: the very render the launcher gets, at the widget's size.
             // Rebuilt only when a pick changes; a preview that fails to draw is left out
             // rather than taking the screen down.
-            val built = remember(account, window, background) { runCatching(preview).getOrNull() }
+            val built = remember(account, window, background, group) { runCatching(preview).getOrNull() }
             if (built != null) BoxWithConstraints(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -239,11 +258,10 @@ private fun ConfigScreen(
                 }
             }
 
-            ConfigRow(
-                if (face == Face.STRIP) "Account — not shown, the Strip carries every account" else "Account",
-                ink, divider,
-            ) {
-                if (face != Face.STRIP) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (face == Face.STRIP) ConfigRow("Accounts", ink, divider) {
+                GroupChips(group, tags, ink, surface, outline, onGroup)
+            } else ConfigRow("Account", ink, divider) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in profiles) {
                         val sel = p == account
                         val color = Palette.color(Palette.accentName(cache, p), dark)
@@ -296,6 +314,55 @@ private fun ConfigScreen(
     }
 }
 
+/**
+ * CCRM-123 (Widget Group Filter), wireframe 2026-11-29 §3a: the Strip's All · Personal · Work chips, the tags led by
+ * their 12 dp glyph. The Strip has no account accent, so the chosen chip fills with ink. A group with no accounts is
+ * dimmed (38 %); a tap selects nothing and shows "No Work accounts yet. Tag one in Settings." under the row for 3 s.
+ * A stored group that has since emptied shows chosen and dimmed.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GroupChips(
+    group: SummaryFilter,
+    tags: List<AccountTag>,
+    ink: Color,
+    surface: Color,
+    outline: Color,
+    onGroup: (SummaryFilter) -> Unit,
+) {
+    var note by remember { mutableStateOf<SummaryFilter?>(null) }
+    LaunchedEffect(note) {
+        if (note != null) {
+            kotlinx.coroutines.delay(SummaryFilters.NOTE_MS)
+            note = null
+        }
+    }
+    Column {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (f in SummaryFilter.entries) {
+                val enabled = groupChipEnabled(f, tags)
+                val sel = f == group
+                Chip(
+                    label = f.label, selected = sel, fill = ink, onFill = surface, ink = ink, outline = outline,
+                    onClick = { if (enabled) onGroup(f) else note = f },
+                    dimmed = !enabled,
+                    description = if (enabled) f.label else "${f.label}, dimmed",
+                    leading = f.tag?.let { t -> { TagGlyph(t, 12.dp, if (sel) surface else ink) } },
+                )
+            }
+        }
+        note?.let {
+            Text(
+                SummaryFilters.disabledNote(it), color = ink.copy(alpha = 0.7f), fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+/** A group chip can be chosen while its group has an account; All always can (as the Summary's control). */
+internal fun groupChipEnabled(group: SummaryFilter, tags: List<AccountTag>): Boolean = SummaryFilters.enabled(group, tags)
+
 @Composable
 private fun ConfigRow(label: String, ink: Color, divider: Color, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -323,11 +390,15 @@ private fun Chip(
     ink: Color,
     outline: Color,
     onClick: () -> Unit,
+    dimmed: Boolean = false,
+    description: String? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(17.dp)
     Row(
         Modifier.height(34.dp)
+            .then(if (dimmed) Modifier.alpha(0.38f) else Modifier)
+            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier)
             .then(if (selected) Modifier.background(fill, shape) else Modifier)
             .border(1.dp, if (selected) Color.Transparent else outline, shape)
             .clickable(onClick = onClick)
