@@ -432,7 +432,8 @@ extension TrendChart.Model {
 /// The figure is SF Pro with monospaced digits (0.25 S, 0.29 S at 48 and under), fitted to the bore. No "5h" text; the
 /// accessibility label says "5-hour window, 34 percent".
 struct GrammarRing: View {
-    enum State { case normal, grey, notApplicable }
+    /// CCRM-121 (No 5h Hidden): no "not applicable" state — a plan with no 5h draws no ring at all.
+    enum State { case normal, grey }
 
     let pct: Double?
     let pace: Double?
@@ -457,7 +458,7 @@ struct GrammarRing: View {
             let s = min(geo.size.width, geo.size.height)
             ZStack {
                 Canvas { ctx, size in draw(ctx, s: min(size.width, size.height)) }
-                if let figure, state != .notApplicable {
+                if let figure {
                     let small = s <= 48
                     let base = s * (figure.count >= 4 ? (small ? 0.24 : 0.21) : (small ? 0.29 : 0.25))
                     Display.grammarFigure(figure, size: base, weight: loud && figureColour == nil ? .heavy : .bold)
@@ -470,9 +471,11 @@ struct GrammarRing: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement()
-        .accessibilityLabel(state == .notApplicable ? "No 5-hour window"
-                            : pct.map { "5-hour window, \(Int($0)) percent" } ?? "5-hour window, no reading")
+        .accessibilityLabel(Self.spoken(pct))
     }
+
+    /// VoiceOver's label: "5-hour window, 34 percent", or "5-hour window, no reading".
+    static func spoken(_ pct: Double?) -> String { pct.map { "5-hour window, \(Int($0)) percent" } ?? "5-hour window, no reading" }
 
     static func band(_ s: CGFloat) -> CGFloat { max(3, (s <= 48 ? 0.10 : 0.13) * s) }
     static func bore(_ s: CGFloat) -> CGFloat { 0.39 * s - band(s) / 2 }
@@ -499,14 +502,6 @@ struct GrammarRing: View {
         }
         ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
                    with: .color(ink.opacity(state == .normal ? 0.16 : 0.22)), lineWidth: sw)
-        if state == .notApplicable {
-            let k = 0.12 * s
-            var x = Path()
-            x.move(to: CGPoint(x: c.x - k, y: c.y - k)); x.addLine(to: CGPoint(x: c.x + k, y: c.y + k))
-            x.move(to: CGPoint(x: c.x + k, y: c.y - k)); x.addLine(to: CGPoint(x: c.x - k, y: c.y + k))
-            ctx.stroke(x, with: .color(ink.opacity(0.45)), style: StrokeStyle(lineWidth: max(1.5, s / 28), lineCap: .round))
-            return
-        }
         guard state == .normal, let pct else { return }
         let f = pct <= 0 ? 0 : max(min(pct, 100) / 100, 0.09)
         let fill = mono ?? p.severity(pct, accent: accent)

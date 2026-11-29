@@ -519,7 +519,7 @@ wherever the two disagree; the rules are in BEHAVIOR-MOBILE §5 ("Shape grammar"
 
 - **Two shapes, one meaning each.** The 5-hour window is a hollow ring, always on the left; the 7-day windows are
   bars, always on the right. No "5h" text anywhere; a ring's accessibility label is "5-hour window, 34 percent"
-  ("No 5-hour window" for the cross).
+  ("No 5-hour window" for the cross; iOS has no cross since CCRM-121 (No 5h Hidden), so no such label).
 - **The ring** (Android `ui/ShapeGrammar.kt GrammarRing`): centre-line radius 0.39 S; band 0.13 S, 0.10 S at 48 dp
   and under (never under 3 dp); track ink 16% (22% greyed); fill the account colour with the §1.4 step, round cap
   only under Round, at least 9% when non-zero; the red slice from the tick to the fill tip more than 3 points over;
@@ -528,8 +528,9 @@ wherever the two disagree; the rules are in BEHAVIOR-MOBILE §5 ("Shape grammar"
   dropped under 28 dp; the open app tile's dotted projection arc. The figure is a real text: 0.25 S (0.29 S at 48 and
   under; four characters 0.21 / 0.24 S), fitted to clear the band's inner edge by 1.5 dp; ink, or the severity colour
   above 90. States: greyed (a spent week, CCRM-102 (Spent Week Gate)): the track only, the figure at 45%; not
-  applicable (a plan with no 5h): the track and a cross (arms 0.12 S, ink 45%), no figure; no reading: the track and
-  "—".
+  applicable (a plan with no 5h): the track and a cross (arms 0.12 S, ink 45%), no figure — **retired on iOS** by
+  CCRM-121 (No 5h Hidden): a plan with no 5h draws no ring at all and `GrammarRing.State.notApplicable` is gone; no
+  reading: the track and "—".
 - **Figures** (rev C §1c, rev B §1b): the system sans with tabular, lining digits (`tnum`, `lnum`; iOS
   `.monospacedDigit()`), the "%" at 58% of the digits' size on the baseline.
 - **Usage end mark** (rev D §1e): Round (E0, the pre-v2.0 cap) · Line (E1, default) · Pace colour (E2b). Line and Pace

@@ -574,7 +574,7 @@ final class TileInteraction {
 struct AccountTile: View {
     let weekly: WindowContent?
     var cap: WindowContent? = nil
-    /// nil = the plan has no 5h window: the ring slot stays, greyed with a cross (rev D §7).
+    /// nil = the plan has no 5h window: no ring, and the bars span the card (CCRM-121 (No 5h Hidden) §1b).
     let five: WindowContent?
     let accent: Color
     @Binding var open: Bool
@@ -624,7 +624,7 @@ struct AccountTile: View {
         let c = chip ?? defaultChip
         return chips.contains(c) ? c : chips.first ?? .all
     }
-    private var ringState: GrammarRing.State { five == nil ? .notApplicable : weekGate != nil ? .grey : .normal }
+    private var ringState: GrammarRing.State { weekGate != nil ? .grey : .normal }
     /// The ring's readout; a greyed 5h (spent week) has none.
     private var ringReadout: String? { weekGate == nil ? five?.caption : nil }
 
@@ -653,7 +653,7 @@ struct AccountTile: View {
 
     private var head: some View {
         HStack(alignment: .center, spacing: 14) {
-            ring
+            if let five { ring(five) }
             VStack(alignment: .leading, spacing: 8) {
                 if let weekly { barRow(weekly, lead: true) }
                 if let cap { barRow(cap, lead: false) }
@@ -664,22 +664,22 @@ struct AccountTile: View {
 
     // MARK: The ring
 
-    private var ring: some View {
-        let pct = five?.pct, pace = five?.pace
+    private func ring(_ five: WindowContent) -> some View {
+        let pct = five.pct, pace = five.pace
         return GrammarRing(
             pct: pct, pace: pace, accent: accent,
-            figure: five == nil ? nil : Display.ringNumber(pct, pace: pace),
+            figure: Display.ringNumber(pct, pace: pace),
             figureColour: ringState == .normal && Display.isDistance(pct, pace: pace)
                 ? Display.figureColour(pct, pace: pace, ink: p.ink, usage: p.ink, scheme) : nil,
             state: ringState,
-            projection: isOpen && selected == .five && weekGate == nil ? five?.chart?.projection : nil,
+            projection: isOpen && selected == .five && weekGate == nil ? five.chart?.projection : nil,
             surface: p.card)
             .frame(width: ringSize, height: ringSize)
             .opacity(dimmed ? 0.45 : 1)
             .contentShape(Circle())
             .onTapGesture { tapRing() }
             .accessibilityHint(ringReadout ?? "")
-            .accessibilityAddTraits(five == nil ? [] : .isButton)
+            .accessibilityAddTraits(.isButton)
             .accessibilityAction { tapRing() }
     }
 

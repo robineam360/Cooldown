@@ -269,7 +269,7 @@ enum SummaryWords {
 }
 
 /// CCRM-103 (Hybrid Notification) rev D §2 S1: a 48 pt ring (the 5h) on the row's left, spanning its lines, in place of
-/// the "5h 34%" companion; a plan with no 5h keeps the slot, greyed with a cross, so every row has the same frame.
+/// the "5h 34%" companion; a plan with no 5h has no ring and its row closes up (CCRM-121 (No 5h Hidden) §1c).
 struct SummaryRow: View {
     let entry: SummaryEntry
     let nowMs: Int64
@@ -291,7 +291,7 @@ struct SummaryRow: View {
         let readout = SummaryWords.caption(entry)
         let used = entry.usedPct, pace = entry.elapsedPct
         HStack(alignment: .center, spacing: 12) {
-            ring(accent: accent)
+            if showsRing { ring(accent: accent) }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
                     // CCRM-115 (Row Tag Glyph): a person or briefcase, 14 pt box + 4, before the mark; the list drops the
@@ -333,7 +333,7 @@ struct SummaryRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 - 48 - 12 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 - (showsRing ? 48 + 12 : 0) }
         .preference(key: RowFitKey.self, value: [fitMetric])
         .opacity(spent ? 0.6 : 1)
         .contentShape(Rectangle())
@@ -350,16 +350,17 @@ struct SummaryRow: View {
         return RowFitMetric(id: entry.id, full: .init(line: Double(lineWidth), name: Double(name), fixed: fixed), oneLine: nil)
     }
 
-    /// The 5h ring: greyed while the week is spent (CCRM-102 (Spent Week Gate)), a cross for a plan with no 5h, "—"
-    /// with no reading.
+    /// CCRM-121 (No 5h Hidden) §1c: a plan with no 5h has no ring, and the row closes up.
+    private var showsRing: Bool { NoFiveHour.rowShowsRing(group: entry.group, hasSession: entry.hasSession) }
+
+    /// The 5h ring: greyed while the week is spent (CCRM-102 (Spent Week Gate)), "—" with no reading.
     private func ring(accent: Color) -> some View {
         let f = entry.face
-        let state: GrammarRing.State = entry.group == .noReading ? .normal
-            : !entry.hasSession ? .notApplicable : entry.group == .spent ? .grey : .normal
-        let pct = state == .notApplicable ? nil : f.pct
+        let state: GrammarRing.State = entry.group == .spent ? .grey : .normal
+        let pct = f.pct
         return GrammarRing(
             pct: pct, pace: f.pace, accent: accent,
-            figure: state == .notApplicable ? nil : Display.ringNumber(pct, pace: f.pace),
+            figure: Display.ringNumber(pct, pace: f.pace),
             figureColour: state == .normal && Display.isDistance(pct, pace: f.pace)
                 ? Display.figureColour(pct, pace: f.pace, ink: p.ink, usage: p.ink, scheme) : nil,
             state: state, surface: p.card)

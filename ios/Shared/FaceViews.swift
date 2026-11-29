@@ -346,14 +346,6 @@ struct FaceModelRow: View {
     }
 }
 
-/// The greyed ring with a cross: a plan with no 5h, on the Overview's tiles (rev C).
-struct FaceCrossRing: View {
-    @Environment(\.palette) private var p
-    var body: some View {
-        GrammarRing(pct: nil, pace: nil, accent: p.sub, figure: nil, state: .notApplicable, surface: p.card)
-    }
-}
-
 // MARK: - Number (small)
 
 /// Window 5h: the ring hero (84 pt, the figure 24 pt), the label without "· 5h" (rev D §6 iNum5). Window Weekly:
@@ -754,17 +746,15 @@ struct AccountCard: View {
 
     // MARK: Full, Chart-narrow, Regular — the tile
 
-    /// Rev D §6 T3 (`itile`): ring S left (72 from 300 pt, else 64; a plan with no 5h keeps the slot, greyed with a
-    /// cross), the Weekly's name, figure (0.25 S) and 8 pt bar right; under the tile the Weekly line, then the 5h line
-    /// led by the ring glyph. Full and Chart-narrow add the Weekly's chart under it, as the app.
+    /// Rev D §6 T3 (`itile`): ring S left (72 from 300 pt, else 64; a plan with no 5h has no ring and the title, figure
+    /// and bar span the cell, CCRM-121 (No 5h Hidden) §1d), the Weekly's name, figure (0.25 S) and 8 pt bar right; under
+    /// the tile the Weekly line, then the 5h line led by the ring glyph. Full and Chart-narrow add the Weekly's chart
+    /// under it, as the app.
     private var tile: some View {
         let s: CGFloat = width >= 300 ? 72 : 64
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 14) {
-                Group {
-                    if let five = face.fiveHour { ring(five) } else { FaceCrossRing() }
-                }
-                .frame(width: s, height: s)
+                if let five = face.fiveHour { ring(five).frame(width: s, height: s) }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         ProviderMark(provider: face.account.provider, size: 16)
@@ -836,14 +826,12 @@ struct AccountCard: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// Rev D §6 t5: one row — ring 30 with "34" (11 pt, no "%"; an empty slot for a plan with no 5h), the mark, the
-    /// name (58 pt), the Weekly's 5 pt bar and figure (12 pt).
+    /// Rev D §6 t5: one row — ring 30 with "34" (11 pt, no "%"; none for a plan with no 5h, whose mark leads and whose
+    /// bar takes the room, CCRM-121 (No 5h Hidden) §1d), the mark, the name (58 pt), the Weekly's 5 pt bar and figure
+    /// (12 pt).
     private var mini: some View {
         HStack(spacing: 8) {
-            Group {
-                if let five = face.fiveHour { ring(five, figure: .digits, figureSize: 11) } else { Color.clear }
-            }
-            .frame(width: 30, height: 30)
+            if let five = face.fiveHour { ring(five, figure: .digits, figureSize: 11).frame(width: 30, height: 30) }
             ProviderMark(provider: face.account.provider, size: 13)
             Text(face.account.label).font(.system(size: 13)).foregroundStyle(p.txt).lineLimit(1).frame(width: 58, alignment: .leading)
             bar(5)
@@ -979,7 +967,8 @@ func colorSchemeFor(_ p: Palette) -> ColorScheme { p.bg == Palette.dark.bg ? .da
 
 /// The lock-screen panel: one or two rows, or the final frame at a reset. Rev D §6 laRow: the 5h ring (48 pt alone,
 /// 36 pt in the Duet) left, the Weekly stack — "Teams · Weekly", its bar, its lines — and the Weekly figure (44 / 36
-/// pt) right; the thin 5h line is gone. A plan with no 5h keeps an empty ring slot, so both bars start at one x.
+/// pt) right; the thin 5h line is gone. A plan with no 5h has no ring and no slot: its label and bar start at the
+/// leading edge (CCRM-121 (No 5h Hidden) §1d).
 struct LockPanel: View {
     let state: CooldownActivityAttributes.ContentState
     @Environment(\.palette) private var p
@@ -1006,15 +995,11 @@ struct LockPanel: View {
 
     private func laRow(_ row: CooldownActivityAttributes.Row, ring: CGFloat, big: CGFloat, single: Bool) -> some View {
         HStack(spacing: 12) {
-            Group {
-                if let five = row.five {
-                    FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
-                             surface: p.card)
-                } else {
-                    Color.clear
-                }
+            if let five = row.five {
+                FaceRing(five: five, accent: row.accent, greyed: row.isWeekGated, blank: row.signIn, dimmed: row.asOf != nil,
+                         surface: p.card)
+                    .frame(width: ring, height: ring)
             }
-            .frame(width: ring, height: ring)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 5) {
                     ProviderMark(provider: row.providerValue, size: 15)
