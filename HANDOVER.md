@@ -26,7 +26,6 @@ CCBG-111 (Header Bars Drift), fixed. Both are on `main` and still need a device 
   - The expanded headers' bars lining up when the time lines differ ("in 18m" against "in 1h 42m").
   - The condition strip at the largest font (needs an account with a fault).
   - The empty group's "Choose group".
-  - The inner screen.
 - **iPhone/iPad (TestFlight):**
   - Leave the app closed for an hour or more. The home widget's "as of" line should clear (CCBG-109).
   - The Live Activity with 1, 2 and 3 rows, and row-boundary ring taps.

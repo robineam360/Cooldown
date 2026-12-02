@@ -40,6 +40,12 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > glyph going away again on All on the real launcher. Not tested: the condition strip at large fonts (no account had a
 > fault), the empty group and "Choose group" (no group was empty), the inner screen. Found CCBG-110 and CCBG-111.
 
+> **Fold 7 inner screen, 2026-12-02 (release-signed build of main 129087a).** Passed: Settings › Alerts card in the
+> two-column layout (group chips, Summary order line, How many), with no 5h reset row for ChatGPT (CCRM-121 (No 5h Hidden));
+> the expanded notification with three accounts (Claude, ChatGPT without a ring, Gemini), nothing clipped; CCRM-124 (Tap
+> to All): Claude's ring opens the Claude tab, the body opens All with All selected. Seen in passing: each notification
+> tap adds a new copy of the screen on top of the open one (the tap intents carry no launch flags, as since CCRM-2).
+
 ### CCBG-112 · Ring Box Squeeze — at the largest font with a condition strip, the first header clips its ring
 - **Status:** **Fixed** (64d8f7d; **verified on the Fold 7 cover screen 2026-12-02** at font 2.0 + display size 480, three accounts, Gemini Stale strip: both ring boxes hold their whole ring, the time lines yield, the strip stays; found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing; rule approved by Robin 2026-11-29: the rings' time lines yield with the sub lines, Third's first, and the ring box holds 44 dp at least — `Duet.yieldFor`/`headerDp`, `notif_duet_expanded.xml` `minHeight`, `notification.md` §2.3) · Android always-on notification, expanded
 - **Severity:** Low (only at the largest font with a fault strip; the figures and the strip stay readable)
