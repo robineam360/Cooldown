@@ -3628,6 +3628,27 @@ keys) would still make this a different product. Not filed, not an open question
 
 ## Needs design — decide the shape before building
 
+### CCRM-125 · Plan Changes — an upgrade or downgrade is recorded and marked in History
+- **Status:** **Filed 2026-12-02** (Robin) · needs a wireframe and a shared-core decision with Desktop before building
+  (plan tags, readouts and History are shared, so talk to the Desktop session first) · Robin plans a ChatGPT Pro → Plus
+  downgrade in about a month (around 2027-01-02); that is the real-world test.
+- **Why:** usage is a percentage of the *current* plan's limit. A downgrade makes the same work read higher (Plus's
+  limits are several times smaller than Pro's), an upgrade lower. Today the plan pill just changes on the next check
+  (ChatGPT's `plan_type` in every usage reply, Claude's `/api/oauth/profile`, Gemini's `paidTier`) and nothing else
+  knows: History shows an unexplained step, and that week's pace line, projection and Pace map position mix two plans'
+  percentages.
+- **Scope to design:**
+  - Record each plan change per account (time, old label, new label) when a check reads a different plan; never from
+    a sign-in or a first read.
+  - Mark it in History and on the account's charts (a labelled marker such as "Pro 100 → Plus"). The old points stay as
+    measured; no payload gives the limits, so they cannot be rescaled.
+  - The week of the change: the projection and rate use only points read after the change; the pace readout says what
+    it is based on.
+  - A 5h window appearing or going with the plan already follows CCRM-121 (No 5h Hidden); check it on the real switch.
+  - States: upgrade, downgrade, a change back within the week, a change while signed out, Team ↔ personal, Free.
+- **Bug check on the real switch:** a weekly reset at the change, a sign-in that stops working, the 5h window
+  appearing, the Summary ranking jumping.
+
 ### CCRM-119 · Share Tint — a model cap drawn inside the Weekly bar instead of its own row
 - **Status:** **Parked, after v2.0** (Robin 2026-11-13) · mobile (iOS and Android); Desktop told once the design is
   frozen · first wireframe by Fable (high): `design/2026-11-13-model-share-tint.html`, decisions D1–D8 open
