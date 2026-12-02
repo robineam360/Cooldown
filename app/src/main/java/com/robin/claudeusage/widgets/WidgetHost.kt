@@ -382,15 +382,14 @@ object WidgetHost {
         }
         // CCRM-123 (Widget Group Filter), §3b: an emptied group's face opens Cooldown on Settings › Accounts.
         if (state.message == FaceMessage.GROUP_EMPTY) {
-            val accounts = Intent(context, MainActivity::class.java)
+            // CCBG-113 (Tap Stack): NavRequest.openApp reuses the open screen instead of stacking a second one.
+            val accounts = com.robin.claudeusage.NavRequest.openApp(context)
                 .setData(uri(id, "accounts"))
                 .putExtra(PinnedTaps.EXTRA_SETTINGS, PinnedTaps.SETTINGS_ACCOUNTS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return PendingIntent.getActivity(context, requestCode(id, TAP_OPEN), accounts, flags)
         }
-        val open = Intent(context, MainActivity::class.java)
+        val open = com.robin.claudeusage.NavRequest.openApp(context)
             .setData(uri(id, "open"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         // The Strip shows every account, so it opens the app as it was.
         if (state.face != Face.STRIP) state.cells.firstOrNull()?.let { open.putExtra("profile", it.key) }
         return PendingIntent.getActivity(context, requestCode(id, TAP_OPEN), open, flags)

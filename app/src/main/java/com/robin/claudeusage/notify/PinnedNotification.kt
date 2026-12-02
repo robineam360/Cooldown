@@ -446,7 +446,8 @@ object PinnedNotification {
      * an account's intent also carries [PinnedTaps.dataUri], so a reorder never rewrites one account's intent with another's.
      */
     private fun tapIntent(context: Context, target: PinnedTaps.Target, rank: Int = 0): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
+        // CCBG-113 (Tap Stack): reuses the open screen instead of stacking a second one.
+        val intent = com.robin.claudeusage.NavRequest.openApp(context)
         when (target) {
             is PinnedTaps.Target.Account -> intent.putExtra(PinnedTaps.EXTRA_PROFILE, target.key)
             PinnedTaps.Target.All -> intent.putExtra(PinnedTaps.EXTRA_SUMMARY_ALL, true)
