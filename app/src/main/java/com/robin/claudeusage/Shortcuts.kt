@@ -43,7 +43,7 @@ object Shortcuts {
                     .setLongLabel("${cache.profileLabel(profile)} usage")
                     .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
                     .setIntent(
-                        Intent(context, MainActivity::class.java)
+                        NavRequest.openApp(context)
                             .setAction(Intent.ACTION_VIEW)
                             .putExtra("profile", profile.key)
                     )
@@ -53,9 +53,10 @@ object Shortcuts {
                 .setLongLabel("Refresh usage now")
                 .setIcon(IconCompat.createWithResource(context, R.drawable.ic_refresh))
                 .setIntent(
-                    Intent(context, MainActivity::class.java)
+                    // CCBG-113 (Tap Stack): NavRequest.openApp reuses the open screen instead of stacking a second one.
+                    NavRequest.openApp(context)
                         .setAction(Intent.ACTION_VIEW)
-                        .putExtra("refresh", true)
+                        .putExtra(NavRequest.EXTRA_REFRESH, true)
                 )
                 .build()
             ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)

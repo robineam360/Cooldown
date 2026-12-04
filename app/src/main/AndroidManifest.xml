@@ -46,9 +46,13 @@
              fold or unfold tears the activity down mid-refresh: the spinner and
              any error message live in remember{} state and would vanish with it.
              uiMode is deliberately absent — a day/night switch should still
-             recreate, which is how the theme gets reapplied. -->
+             recreate, which is how the theme gets reapplied.
+             CCBG-113 (Tap Stack): singleTop, so a tap from outside (notification, reset ping,
+             widget, shortcut — each with NavRequest.TAP_FLAGS) reaches the open screen through
+             onNewIntent instead of stacking a second one. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
             android:exported="true">
             <intent-filter>

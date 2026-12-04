@@ -46,6 +46,25 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > to All): Claude's ring opens the Claude tab, the body opens All with All selected. Seen in passing: each notification
 > tap adds a new copy of the screen on top of the open one (the tap intents carry no launch flags, as since CCRM-2).
 
+### CCBG-113 · Tap Stack — every notification, widget or shortcut tap stacks a new Cooldown screen
+- **Status:** **Fixed, device check pending** (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
+- **Severity:** Low (the right screen shows; Back walks through stale copies, and one case drops the tap's target)
+- **Symptom:** since CCRM-2 (Notification Tap Target) the tap intents carried no launch flags, MainActivity had the standard
+  launch mode and no `onNewIntent`. (1) A tap whose intent differs from the task's root intent started a second
+  MainActivity on top of the open one (`dumpsys activity activities`: Hist #0 and #1 after one tap); Back returned to
+  the old screen and repeated taps kept stacking. (2) A tap whose intent equals the root intent (`filterEquals` ignores
+  extras) only brought the task forward and its extras were dropped — e.g. the app opened plainly, then the
+  notification body's `summaryAll` did nothing.
+- **Fix:** MainActivity is `singleTop`, and every tap intent (`PinnedNotification.tapIntent`, the reset ping in
+  `Alerts`, `WidgetHost.faceTap`'s open and Settings › Accounts intents, the CCRM-33 (App Shortcuts) entries incl.
+  Refresh now) is built by `NavRequest.openApp` with `NEW_TASK | CLEAR_TOP | SINGLE_TOP`, so the tap reaches the open
+  MainActivity through `onNewIntent`. The intent → request mapping is one pure function (`NavRequest.of`, unit-tested)
+  shared with the cold launch; a tap that names a target re-keys the app body on a new request id, so it shows exactly
+  what a cold launch shows (account tab, All with All selected for the visit, Settings › Alerts or › Accounts, open
+  Settings/History giving way), leaves the sample and runs Refresh now as before; a tap that names none (the Strip)
+  leaves the app as it was. One screen in the stack, so Back leaves the app. The widget config tap targets its own
+  activity and is unchanged.
+
 ### CCBG-112 · Ring Box Squeeze — at the largest font with a condition strip, the first header clips its ring
 - **Status:** **Fixed** (64d8f7d; **verified on the Fold 7 cover screen 2026-12-02** at font 2.0 + display size 480, three accounts, Gemini Stale strip: both ring boxes hold their whole ring, the time lines yield, the strip stays; found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing; rule approved by Robin 2026-11-29: the rings' time lines yield with the sub lines, Third's first, and the ring box holds 44 dp at least — `Duet.yieldFor`/`headerDp`, `notif_duet_expanded.xml` `minHeight`, `notification.md` §2.3) · Android always-on notification, expanded
 - **Severity:** Low (only at the largest font with a fault strip; the figures and the strip stay readable)

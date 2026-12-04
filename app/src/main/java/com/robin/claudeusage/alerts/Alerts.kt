@@ -199,7 +199,8 @@ object Alerts {
         // a Work alert's intent isn't recycled with the Personal extra.
         val openApp = PendingIntent.getActivity(
             context, id,
-            Intent(context, MainActivity::class.java).putExtra("profile", profile.key),
+            // CCBG-113 (Tap Stack): reuses the open screen instead of stacking a second one.
+            com.robin.claudeusage.NavRequest.openApp(context).putExtra("profile", profile.key),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         // Prefixed here, where nothing else names the account.

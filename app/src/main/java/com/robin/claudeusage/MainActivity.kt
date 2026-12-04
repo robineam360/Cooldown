@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.material3.LocalTextStyle
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -151,37 +152,55 @@ class MainActivity : ComponentActivity() {
         Alerts.retireOldChannels(this, UsageCache(this))
         // CCRM-24 (Share Card): the last share's snapshot never outlives the process.
         ShareCard.Files.clear(this)
-        val startProfile =
-            ProfileRegistry(this).resolve(intent?.getStringExtra(PinnedTaps.EXTRA_PROFILE) ?: LastAccount.get(this))
         // CCRM-124 (Tap to All): a multi-account notification tap opens the All tab with All selected for that visit;
-        // the empty group's "Choose group" opens Settings › Alerts (CCRM-122 (Third Account)).
-        val summaryAll = intent?.getBooleanExtra(PinnedTaps.EXTRA_SUMMARY_ALL, false) == true
-        val openAlwaysOn = intent?.getStringExtra(PinnedTaps.EXTRA_SETTINGS) == PinnedTaps.SETTINGS_ALWAYS_ON
-        // CCRM-123 (Widget Group Filter): an emptied group's Strip opens Settings › Accounts.
-        val openAccounts = intent?.getStringExtra(PinnedTaps.EXTRA_SETTINGS) == PinnedTaps.SETTINGS_ACCOUNTS
+        // the empty group's "Choose group" opens Settings › Alerts (CCRM-122 (Third Account)); CCRM-123 (Widget Group
+        // Filter): an emptied group's Strip opens Settings › Accounts. CCBG-113 (Tap Stack): read through NavRequest,
+        // the same mapping onNewIntent uses for a tap while the app is open.
+        val request = NavRequest.of(0L, intent)
         // CCRM-33 (App Shortcuts): the "Refresh now" shortcut opens the app with
         // this extra — a manual poll of every signed-in account, the same path
         // the pinned notification's Refresh action takes.
-        if (intent?.getBooleanExtra("refresh", false) == true) {
+        if (request?.refresh == true) {
             Polling.refreshOnce(this, manual = true)
         }
         // Republish so shortcut labels track renamed profiles even when the
         // rename happened on another device restore or a cleared cache.
         Shortcuts.publish(this)
-        // Measured at the root so every screen sees the same window width, and so
-        // it re-measures on a fold/unfold without the activity being torn down.
-        // CCRM-98 (Summary Tab): a launch that names an account (a notification or a
-        // shortcut) opens that account; only a plain launch may open on the All tab.
-        val explicitProfile = intent?.getStringExtra(PinnedTaps.EXTRA_PROFILE) != null
         // CCRM-113 (Sample Port): a real surface (the notification, a widget, a shortcut, a reset ping) never opens
         // made-up numbers — a launch that names an account, or asks for a refresh, leaves the sample first.
         // Only on a fresh launch: a recreation (dark mode, font scale, locale) keeps the sample, and keeps its intent.
-        if (savedInstanceState == null &&
-            (explicitProfile || summaryAll || openAlwaysOn || openAccounts || intent?.getBooleanExtra("refresh", false) == true)
-        ) SampleMode.exit()
-        setContent { ProvideWidthClass { App(startProfile, explicitProfile, summaryAll, openAlwaysOn, openAccounts) } }
+        if (savedInstanceState == null && request != null) SampleMode.exit()
+        nav.value = Nav(0L, request, startProfile(request))
+        // Measured at the root so every screen sees the same window width, and so
+        // it re-measures on a fold/unfold without the activity being torn down.
+        setContent { ProvideWidthClass { App(nav.value) } }
     }
+
+    /**
+     * CCBG-113 (Tap Stack): with singleTop and the taps' CLEAR_TOP | SINGLE_TOP, a tap while the app is open lands
+     * here instead of stacking a second MainActivity. A tap that names a target re-opens the app body on it, exactly
+     * as a cold launch shows it (any open Settings or History gives way); one that names none (the Strip widget)
+     * leaves the app as it was.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val seq = nav.value.seq + 1
+        val request = NavRequest.of(seq, intent) ?: return
+        if (request.refresh) Polling.refreshOnce(this, manual = true)
+        SampleMode.exit()
+        nav.value = Nav(seq, request, startProfile(request))
+    }
+
+    /** The account a request opens on: the named one, else the last account looked at (CCRM-98 (Summary Tab)). */
+    private fun startProfile(request: NavRequest?): Profile =
+        ProfileRegistry(this).resolve(request?.profileKey ?: LastAccount.get(this))
+
+    private val nav = mutableStateOf(Nav(0L, null, null))
 }
+
+/** CCBG-113 (Tap Stack): the current launch request; a new [seq] re-keys the app body so the request applies afresh. */
+private data class Nav(val seq: Long, val request: NavRequest?, val startProfile: Profile?)
 
 private enum class Screen { MAIN, SETTINGS, HISTORY }
 
@@ -206,10 +225,12 @@ internal object LastAccount {
  * (isolation rule C1-3). Anything the tree opens binds to the repository it was composed with, never to the flag.
  */
 @Composable
-private fun App(
-    startProfile: Profile, explicitProfile: Boolean, summaryAll: Boolean = false, openAlwaysOn: Boolean = false,
-    openAccounts: Boolean = false,
-) {
+private fun App(nav: Nav) {
+    val startProfile = nav.startProfile ?: return
+    val explicitProfile = nav.request?.explicitProfile == true
+    val summaryAll = nav.request?.summaryAll == true
+    val openAlwaysOn = nav.request?.openAlwaysOn == true
+    val openAccounts = nav.request?.openAccounts == true
     val context = LocalContext.current
     // CCBG-46 (Keystore Wedge): the one repository allowed to reset an unreadable
     // credential store — opening the app is the only path that may sign accounts out.
@@ -230,14 +251,17 @@ private fun App(
     val sampleOn by SampleMode.active.collectAsState()
     val sampleRepo = if (sampleOn) SampleMode.repo() else null
     // Where Exit returns to: the tab the user was on before entering (null: the launch's own choice).
-    var resumeKey by remember { mutableStateOf<String?>(null) }
+    // CCBG-113 (Tap Stack): a new tap request starts from its own target, not from where a sample exit would return.
+    var resumeKey by remember(nav.seq) { mutableStateOf<String?>(null) }
     val repo = sampleRepo ?: realRepo
     val start = when {
         sampleRepo != null -> sampleRepo.registry().first()
         resumeKey != null && resumeKey != ALL_KEY -> realRepo.registry().resolve(resumeKey)
         else -> startProfile
     }
-    key(sampleRepo != null) {
+    // CCBG-113 (Tap Stack): a tap while the app is open bumps nav.seq, so the body re-opens on the request with fresh
+    // state — tab, screen, Settings tab and the All visit — exactly as a cold launch would show it.
+    key(sampleRepo != null, nav.seq) {
         AppBody(
             repo = repo, realRepo = realRepo, startProfile = start, explicitProfile = explicitProfile,
             summaryAll = summaryAll, openAlwaysOn = openAlwaysOn, openAccounts = openAccounts,
