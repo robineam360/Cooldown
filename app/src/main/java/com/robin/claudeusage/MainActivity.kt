@@ -159,8 +159,9 @@ class MainActivity : ComponentActivity() {
         val request = NavRequest.of(0L, intent)
         // CCRM-33 (App Shortcuts): the "Refresh now" shortcut opens the app with
         // this extra — a manual poll of every signed-in account, the same path
-        // the pinned notification's Refresh action takes.
-        if (request?.refresh == true) {
+        // the pinned notification's Refresh action takes. Only on a fresh launch (CCBG-113 (Tap Stack)): a
+        // recreation (dark mode, font scale, locale) replays the same intent and must not poll again.
+        if (savedInstanceState == null && request?.refresh == true) {
             Polling.refreshOnce(this, manual = true)
         }
         // Republish so shortcut labels track renamed profiles even when the

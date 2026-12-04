@@ -14,7 +14,8 @@ opened in a console. "Not verified" marks what the repo does not record.
   (`RUNBOOK.md:1643-1665`). Robin then held both stores until all three providers consent (`RUNBOOK.md:1684-1686`).
 - **The 2026-12-04 lift of the hold is not recorded anywhere in the repo.** `RUNBOOK.md:1692` still reads "The store
   hold stands". The memory index points at a ROADMAP "Plan of record"; no such section exists in `ROADMAP.md` (grep).
-  Record Robin's decision first (step 1 of §5).
+  Record Robin's decision first (step 1 of §5). *Coordinator's note, same day: recorded since in `c6396a6` —
+  ROADMAP "Plan of record", RUNBOOK Step 8 Log, HANDOVER.*
 - **Conflict on the Play account.** `ROADMAP.md:2176-2180` (CCRM-66 (Play Store Launch) status) still says a
   **personal** account with a 12-tester, 14-day closed test. The newer records say EAM360's **organisation** account and
   no closed test: `release/play/CONSOLE-STEPS.md:7-12`, `release/play/CHECKLIST.md:3`, `RUNBOOK.md:1573-1574`, and the

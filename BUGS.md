@@ -63,7 +63,9 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   what a cold launch shows (account tab, All with All selected for the visit, Settings › Alerts or › Accounts, open
   Settings/History giving way), leaves the sample and runs Refresh now as before; a tap that names none (the Strip)
   leaves the app as it was. One screen in the stack, so Back leaves the app. The widget config tap targets its own
-  activity and is unchanged.
+  activity and is unchanged. Follow-up 2026-12-04 (the other family's build check): the launch-time
+  "Refresh now" poll runs only on a fresh launch (`savedInstanceState == null`), since `setIntent` makes a recreation
+  (dark mode, font scale) replay the last tap's intent.
 
 ### CCBG-112 · Ring Box Squeeze — at the largest font with a condition strip, the first header clips its ring
 - **Status:** **Fixed** (64d8f7d; **verified on the Fold 7 cover screen 2026-12-02** at font 2.0 + display size 480, three accounts, Gemini Stale strip: both ring boxes hold their whole ring, the time lines yield, the strip stays; found 2026-11-29 on the Fold 7 recheck, cover screen, font scale 2.0 + display size 480, three accounts, Gemini's "Sign-in stopped working" strip showing; rule approved by Robin 2026-11-29: the rings' time lines yield with the sub lines, Third's first, and the ring box holds 44 dp at least — `Duet.yieldFor`/`headerDp`, `notif_duet_expanded.xml` `minHeight`, `notification.md` §2.3) · Android always-on notification, expanded
