@@ -1690,6 +1690,12 @@ rollout) and replaced by a new versionCode on both channels.
     - Robin posted the EAM360 Slack beta announcement in two channels, with the brochure and the banner attached.
       It covers both installs (the GitHub APK and TestFlight 2.0 (3)) and asks for feedback before the store release.
     - **Still waiting on:** replies from Anthropic, OpenAI and Google. The store hold stands.
+  - **2026-12-04 — Robin lifts the store hold.** No consent has been logged from any of the three since 2026-11-19.
+    Robin: "Assume we will not be waiting anymore for the AI providers permission and we can take the app down anyway
+    if they request us." Play and the App Store go ahead after the next beta (Android 28, iOS 2.0 (4)); the order is
+    in ROADMAP's "Plan of record". The submission still passes its gate and needs Robin's Go. Open with Robin: the
+    provider logos in store builds (Anthropic's auto-reply asks for written approval), and the risk a store strike
+    carries for EAM360's developer accounts.
 
 ---
 

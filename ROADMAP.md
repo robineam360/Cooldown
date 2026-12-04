@@ -10,6 +10,33 @@ in priority order.** Bugs live in [BUGS.md](BUGS.md) (`CCBG-N`), not here.
 
 ---
 
+## ▶ Plan of record — what we do next, in order · **Robin, 2026-12-04**
+
+**Decision (Robin, 2026-12-04):** the stores no longer wait for the providers' consent. If Anthropic, OpenAI or Google
+asks, the app comes down. This ends the hold of 2026-11-19 (RUNBOOK Step 8 Log). Work is driven by one coordinating
+session; Opus or Sonnet workers build by severity and complexity.
+
+1. **The next beta** — Android versionCode 28 (GitHub APK) and iOS 2.0 (4) (TestFlight).
+   - Land CCBG-113 (Tap Stack) and check it on the Fold 7 (taps reuse the open screen; Back leaves the app; a tap
+     during a sign-in keeps the sign-in).
+   - Fold 7: the empty group's "Choose group".
+   - Cut both builds (RELEASING.md; the Gemini secret is checked before each build), then the iPhone and iPad checks:
+     CCBG-109 (Widget Refresh Stall), the Live Activity with 1, 2 and 3 rows, Overviews surviving the update.
+   - Tell Gautham in his Slack thread when 2.0 (4) is on TestFlight.
+2. **Store submission from that beta build** — CCRM-66 (Play Store Launch) and the App Store.
+   - Play release 26 is stale: prepare the release from build 28 or later, and refresh the store screenshots that
+     show the notification (CCRM-122 (Third Account) changed it).
+   - Recheck the "Before you install" wording in the guide (page 4) and the README against the new decision.
+   - The submission gate (a fresh judge and the other family, since it publishes) and Robin's Go.
+3. **CCRM-125 (Plan Changes)** — wireframe and the Desktop talk in December; Robin's ChatGPT Pro → Plus downgrade
+   around 2027-01-02 is the real test.
+4. **Desktop parity for CCRM-121 to CCRM-124** — send the frozen designs to the Mac session once the beta holds up.
+5. **Parked design items,** in this order: CCRM-119 (Share Tint), CCRM-31 (Combined Total), CCRM-52 (Spend Meter).
+6. **Housekeeping:** sweep the v2.0 items that still say "Built, device check pending" (v2.0 shipped 2026-11-19),
+   CCRM-37 (Contract Tests), CCBG-108 (Wedge Word Bounds, Low, shared core: talk to Desktop first).
+
+---
+
 ## Multi-provider — Claude + ChatGPT + Gemini (Antigravity) · **the next thing we build**
 
 **Decided 2026-09-06: the "Claude usage only" scope line is retired.** The app tracks the

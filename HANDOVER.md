@@ -4,7 +4,27 @@ The prompt for the next session lives here. Each session that ends with a next s
 the "Next session" block below (RUNBOOK.md Conventions §5). Statuses stay in ROADMAP.md and
 BUGS.md; the ordered plan stays in RUNBOOK.md.
 
-## ▶ Next session — device pass for Robin's beta batch, then the next beta builds (written 2026-11-29)
+## ▶ Next session — the next beta, then the stores (written 2026-12-04)
+
+**Robin, 2026-12-04:** the stores no longer wait for the providers' consent (RUNBOOK Step 8 Log). The order of work is
+ROADMAP's "Plan of record" at the top of that file. One session coordinates; Opus or Sonnet workers on the Product
+account build (`model-mesh-review worker build --account ~/.claude-product --model opus|sonnet`, one worktree each).
+
+Done since 2026-11-29: the Fold 7 cover and inner passes; CCBG-110 (Glyph In The Corner), CCBG-111 (Header Bars Drift)
+and CCBG-112 (Ring Box Squeeze) verified; CCBG-113 (Tap Stack) fixed in code (ebf787f, merged); CCRM-125 (Plan Changes)
+filed. The Gemini client secret is back on this Mac (`~/.gradle/gradle.properties`, the main checkout's
+`ios/Config/Antigravity.secrets.xcconfig`; a copy in `~/.cooldown-private/`). Release builds are local, not CI.
+
+Still to do before the beta builds:
+- **Fold 7 (needs the phone on USB):** CCBG-113 — a ring tap and a body tap leave one screen in the stack, Back leaves
+  the app from a tapped Alerts or Accounts, a tap during a Gemini or ChatGPT sign-in keeps the sign-in, the share
+  chooser survives a widget tap. Then the empty group's "Choose group".
+- The Sol build check on CCBG-113 raised one small follow-up: a recreation (dark mode) replays the last tap's intent,
+  so a "Refresh" shortcut polls twice. Guard the refresh with `savedInstanceState == null`.
+- Then cut Android 28 and iOS 2.0 (4), run the iPhone and iPad checks below, and tell Gautham.
+- Open with Robin: the provider logos in store builds, and the risk a store strike carries for EAM360's accounts.
+
+## ▶ (superseded by the block above) — device pass for Robin's beta batch, then the next beta builds (written 2026-11-29)
 
 Robin's five v2.0 beta items of 2026-11-29 are built on `main` on Android and iOS. Wireframe
 `design/2026-11-29-beta-feedback-wireframes.html` (rev C, approved). The decisions are in ROADMAP's "v2.1 beta feedback —
