@@ -10,7 +10,7 @@ Cooldown shows how much of your Claude, ChatGPT and Gemini plan limits you have 
 
 ## Get it
 
-Cooldown is in beta. Get the Android build from GitHub Releases and the iPhone and iPad build from TestFlight. We plan to release on Google Play and the App Store once Anthropic, OpenAI and Google have each reviewed and approved how Cooldown reads plan usage from their services.
+Cooldown is in beta. Get the Android build from GitHub Releases and the iPhone and iPad build from TestFlight. Google Play and App Store releases are planned after the next beta.
 
 - **Android:** download the APK from [GitHub Releases](https://github.com/robineam360/Cooldown/releases).
 - **iPhone and iPad:** join the beta on [TestFlight](https://testflight.apple.com/join/TncpZQFM). The current build is 2.0 (3). It is available until 17 Feb 2027.
@@ -33,7 +33,7 @@ Under every window, one line compares your use with an even pace. "1d 12h behind
 
 ### Two accounts in one notification
 
-The always-on notification can carry two accounts side by side. Each account has its own ring and its own weekly bar. Expand the notification to see both reset times and refresh with one tap.
+The always-on notification shows a group of accounts, All, Personal or Work, from one to three of them. Each account has its own weekly bar, and its own 5-hour ring where the plan has a 5-hour window. Expand the notification to see the reset times and refresh with one tap. A tap on it opens Cooldown.
 
 ### The 5-hour ring and the weekly bar
 
@@ -83,7 +83,7 @@ Install the app first. On Android, open the APK and allow installs from unknown 
 3. Copy the code the page shows.
 4. Return to Cooldown and paste it.
 
-To turn on the notification, open Settings, then Alerts, then Always-on notification. Pick a first account and, if you like, a second.
+To turn on the notification, open Settings, then Alerts, then Always-on notification. Pick a group (All, Personal or Work) and how many accounts to show, from one to three.
 
 ## Docs
 

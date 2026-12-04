@@ -200,8 +200,8 @@ anything new) so a published GitHub release never has to be replaced before the 
 ## 6. The iOS channel — early beta before v2.0 (CCRM-95 (Dual Release) phase B)
 
 Written 2026-11-04 for the day phase B starts; **nothing here is a step yet**. Robin approves it, and
-settles the open decisions below, before any session follows it. Until v2.0 ships, iOS distribution is
-GitHub plus TestFlight only; Google Play and the public App Store come after v2.0.
+settles the open decisions below, before any session follows it. For now, iOS distribution is
+GitHub plus TestFlight only; Google Play and App Store releases are planned after the next beta.
 
 **Settled by Robin, 2026-11-05** (details in `release/testflight/README.md`): EAM360 publishes (Sedin and EAM360 are one Apple
 team); bundle ids stay; one public TestFlight link (external testers, Beta App Review once); an early beta before v2.0 with the

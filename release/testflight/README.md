@@ -1,11 +1,11 @@
 # TestFlight copy — READY TO PASTE (CCRM-95 (Dual Release) phase B)
 
 Written 2026-11-04, updated 2026-11-05 after Robin's decisions. **Nothing here is uploaded or entered anywhere; only Robin
-opens App Store Connect.** Google Play and the public App Store stay out until after v2.0.
+opens App Store Connect.** Google Play and App Store releases are planned after the next beta.
 
 **Settled by Robin, 2026-11-05**
 - Publisher: EAM360 may publish the app. Sedin Technologies and EAM360 are the same Apple team; the question is closed.
-  It is a TestFlight-only app for colleagues, not on the public App Store.
+  For now it is a TestFlight app; an App Store release is planned after the next beta.
 - Robin can already sign in to App Store Connect with his own Apple ID on that team.
 - Bundle ids stay: `com.robinrichardrajan.cooldown`, its `.widgets` extension and the App Group.
 - Sharing: one public TestFlight link (external testers, Beta App Review once).

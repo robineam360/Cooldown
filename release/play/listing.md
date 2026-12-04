@@ -25,7 +25,7 @@ v2.0 release build before pasting** (Step 5 shoots the same build).
 | Sharing | Add | One account's card or the Summary snapshot (CCRM-112 (Summary Snapshot)) | in the full text |
 | — | New | *Try it first*: the sample mode, CCRM-113 (Sample Port) | in the full text |
 | Privacy, recipients | Wrong for v2.0 | Each token goes only to its own service: Anthropic, OpenAI or Google | in the full text |
-| Full description, whole | — | Measured after the rows above | 3,930 / 4000 |
+| Full description, whole | — | Measured after the rows above | 3,985 / 4000 |
 
 Kept as they were: the app name, "Please read: this app is unofficial", the account-risk line, category,
 contact, website and the privacy policy URL (the policy itself gains the Google rows in the same
@@ -56,7 +56,7 @@ No provider names in any of these (checked). v2.0: the weekly window leads, CCRM
 
 ## 3. Full description (limit 4000)
 
-**3,930 characters** for v2.0 (measured on the text inside the block, trailing newline excluded; blank
+**3,985 characters** for v2.0 (measured on the text inside the block, trailing newline excluded; blank
 lines count). Plain text with "•" bullets, no markdown inside the copy. Every claim is taken from the
 approved v2.0 designs and ROADMAP.md; it deliberately omits the GitHub update check (the Play build has
 none), the build story and version history. Gemini is named only as an account the app reads.
@@ -77,13 +77,13 @@ Summary
 With two or more accounts, the app opens on All: every account's week on one page, ranked by the most room for the time left, or in your own order. The Pace map plots each account against its own week; tap a dot for its details.
 
 Always-on notification
-A silent notification shows the weekly window as a bar with the pace tick and a big figure, and the 5-hour window as a ring beside it. It can carry two accounts at once. Expand it for reset times and a one-tap refresh. A small ring in the status bar fills as your 5-hour window does.
+A silent notification shows the weekly window as a bar with the pace tick and a big figure, and the 5-hour window, where your plan has one, as a ring beside it. It shows All, Personal or Work, one to three accounts. Expand it for reset times and a one-tap refresh. The status-bar ring follows the first.
 
 Reset pings
 For every account, choose Off, If busy or Always for a ping when the 5-hour window resets, and again for the weekly window.
 
 Home-screen widgets
-Four faces: Ring, Number, Countdown and Strip, which carries up to four accounts. Each fills whatever size you place it at.
+Four faces: Ring, Number, Countdown and Strip, which carries up to four accounts and can show just Personal or Work. Each fills whatever size you place it at.
 
 Several accounts
 Mix as many Claude, ChatGPT and Gemini accounts as you use. Each has its own tab, colour and pings, and a Personal or Work tag filters the Summary. Light and dark themes, 15 theme colours and Material You.
@@ -178,7 +178,7 @@ Cooldown 2.0, the first release on Google Play.
 • Gemini accounts, beside Claude and ChatGPT
 • The weekly limit leads, with the 5-hour window as a ring and a pace line that says when it resets
 • A Summary page with every account and a Pace map
-• An always-on notification that carries two accounts, and four home-screen widgets
+• An always-on notification for one to three accounts, and four home-screen widgets
 • Personal and Work tags, and a shareable snapshot
 • Try with sample data, no account needed
 ```
