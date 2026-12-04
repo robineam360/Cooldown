@@ -1696,6 +1696,14 @@ rollout) and replaced by a new versionCode on both channels.
     in ROADMAP's "Plan of record". The submission still passes its gate and needs Robin's Go. Open with Robin: the
     provider logos in store builds (Anthropic's auto-reply asks for written approval), and the risk a store strike
     carries for EAM360's developer accounts.
+  - **2026-12-04 — Robin closes the three open points.** Asked with the risks stated
+    (`release/STORE-READINESS-2026-12.md` §4: Google's Antigravity terms and the confirmed suspensions, Anthropic's
+    logo approval, a strike landing on EAM360's account and its other live apps; the coordinator advised leaving
+    Gemini out), Robin: "Keep Gemini. Keep logos. Submit under EAM360." So the store builds carry all three providers
+    and their logos, published by EAM360. This is the risk acceptance for the gate's Device and Network Abuse finding
+    (P20 in that file). Apple's guideline 5.2.2 answer (A10) stays open: no written permission exists. The docs
+    wording for the lifted hold landed the same day (`f942135`, Robin: "Yes land it"). The Fold 7 is back on
+    2026-12-07; CCBG-113 (Tap Stack)'s device check and the beta cut wait for it.
 
 ---
 

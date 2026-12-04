@@ -16,6 +16,10 @@ in priority order.** Bugs live in [BUGS.md](BUGS.md) (`CCBG-N`), not here.
 asks, the app comes down. This ends the hold of 2026-11-19 (RUNBOOK Step 8 Log). Work is driven by one coordinating
 session; Opus or Sonnet workers build by severity and complexity.
 
+**Also decided (Robin, 2026-12-04):** the store builds keep **Gemini** and the **provider logos**, and both stores are
+submitted under **EAM360**, with the risks stated first (`release/STORE-READINESS-2026-12.md` §4; RUNBOOK Step 8 Log).
+That file is the checklist for step 2. The Fold 7 is back on 2026-12-07, so step 1's device check starts then.
+
 1. **The next beta** — Android versionCode 28 (GitHub APK) and iOS 2.0 (4) (TestFlight).
    - Land CCBG-113 (Tap Stack) and check it on the Fold 7 (taps reuse the open screen; Back leaves the app; a tap
      during a sign-in keeps the sign-in).
@@ -26,13 +30,16 @@ session; Opus or Sonnet workers build by severity and complexity.
 2. **Store submission from that beta build** — CCRM-66 (Play Store Launch) and the App Store.
    - Play release 26 is stale: prepare the release from build 28 or later, and refresh the store screenshots that
      show the notification (CCRM-122 (Third Account) changed it).
-   - Recheck the "Before you install" wording in the guide (page 4) and the README against the new decision.
+   - The store wording in the README, guide and brochure is updated (`f942135`); the guide and brochure PDFs are
+     rebuilt at the release.
+   - Open: what to tell Apple under guideline 5.2.2 (no written permission exists), and the four findings of the
+     November gate (staged rollout, Data safety "required", "full access", the "independent project" wording).
    - The submission gate (a fresh judge and the other family, since it publishes) and Robin's Go.
 3. **CCRM-125 (Plan Changes)** — wireframe and the Desktop talk in December; Robin's ChatGPT Pro → Plus downgrade
    around 2027-01-02 is the real test.
 4. **Desktop parity for CCRM-121 to CCRM-124** — send the frozen designs to the Mac session once the beta holds up.
 5. **Parked design items,** in this order: CCRM-119 (Share Tint), CCRM-31 (Combined Total), CCRM-52 (Spend Meter).
-6. **Housekeeping:** sweep the v2.0 items that still say "Built, device check pending" (v2.0 shipped 2026-11-19),
+6. **Housekeeping:** ~~sweep the v2.0 items that still say "Built, device check pending"~~ (done 2026-12-04, `dde99cf`),
    CCRM-37 (Contract Tests), CCBG-108 (Wedge Word Bounds, Low, shared core: talk to Desktop first).
 
 ---

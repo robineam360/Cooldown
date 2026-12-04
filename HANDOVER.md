@@ -19,10 +19,14 @@ Still to do before the beta builds:
 - **Fold 7 (needs the phone on USB):** CCBG-113 — a ring tap and a body tap leave one screen in the stack, Back leaves
   the app from a tapped Alerts or Accounts, a tap during a Gemini or ChatGPT sign-in keeps the sign-in, the share
   chooser survives a widget tap. Then the empty group's "Choose group".
-- The Sol build check on CCBG-113 raised one small follow-up: a recreation (dark mode) replays the last tap's intent,
-  so a "Refresh" shortcut polls twice. Guard the refresh with `savedInstanceState == null`.
+  **The Fold 7 is back on 2026-12-07.** The APK to install is a fresh `assembleGithubRelease` from main.
+- Done 2026-12-04: the refresh follow-up from the Sol build check (`5f7f6bb`), the v2.0 status sweep (`dde99cf`), the
+  store readiness audit (`release/STORE-READINESS-2026-12.md`, the checklist for the store step) and the docs wording
+  for the lifted hold (`f942135`).
 - Then cut Android 28 and iOS 2.0 (4), run the iPhone and iPad checks below, and tell Gautham.
-- Open with Robin: the provider logos in store builds, and the risk a store strike carries for EAM360's accounts.
+- Decided by Robin 2026-12-04 (RUNBOOK Step 8 Log): the store builds keep Gemini and the provider logos; both stores
+  go under EAM360. Still open for the store step: the Apple 5.2.2 answer and the four November gate findings (audit §5
+  step 2), the store screenshots and FGS video on build 28, the App Store metadata (audit §2).
 
 ## ▶ (superseded by the block above) — device pass for Robin's beta batch, then the next beta builds (written 2026-11-29)
 
