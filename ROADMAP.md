@@ -1596,7 +1596,7 @@ The launch and the provider check are one gated decision, and it is Robin's. The
 in [RUNBOOK.md](RUNBOOK.md).
 
 ### CCRM-86 · Play Readiness — a Play-uploadable build from the same commit as the GitHub APK
-- **Status:** **Shipped v1.9 (2026-11-05)** as a GitHub APK release; the Play side waits until after v2.0 (CCRM-66 (Play Store Launch)).
+- **Status:** **Shipped v1.9 (2026-11-05)** as a GitHub APK release; the Play side is CCRM-66 (Play Store Launch): release 26 was prepared on EAM360's organisation account and never submitted, and the hold on it was lifted by Robin on 2026-12-04 (ROADMAP "Plan of record" step 2; RUNBOOK.md Step 8 Log 2026-11-18).
 - **What:** v1.9 produces two artefacts from one commit, signed by one permanent key, with one
   versionCode sequence across both channels: the GitHub APK as always, and an AAB for Play. Calls
   made (Fable, 2026-09-27):
@@ -1934,10 +1934,10 @@ desktop repo picks it up with its pinned core. Every visible change waits for an
   explain, and it happens on every provider.
 
 ### CCRM-104 · Pace Line Parity — mobile adopts the Mac's 2026-11-06 pace line, signed Vs pace and map labels
-- **Status:** **Building** · spec landed 2026-11-06 (core §6.3 "Printed form", `spec/core/fixtures/pace-distance/printed.json`)
+- **Status:** **Built** · spec landed 2026-11-06 (core §6.3 "Printed form", `spec/core/fixtures/pace-distance/printed.json`)
   · wireframe `design/2026-11-06-mobile-pace-line-wireframe.html` **approved 2026-11-06 under Robin's delegation**
   (Fable drew it, Astra reviewed: concerns, four adopted, nothing parked) · Android built on main · iOS by the iOS
-  session before the iPad pass · device check pending · **in v2.0**.
+  session before the iPad pass · **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1207, signed Vs pace) and on the iPad, 2026-11-13 (RUNBOOK.md:1278-1280, 1294).
 - **What:** Robin approved the Mac callout redesign on 2026-11-06 (CooldownDesktop CCM-198…204 (Panel), CCM-200
   (Readout), CCM-201 (Pace)) and asked mobile to follow it closely: "Ensure we align the spec with Desktop app as
   well and don't deviate too much." Mobile adopts (1) the signed Vs pace figure, "+19%" green under the mark,
@@ -1969,7 +1969,7 @@ rows then the map; "Weekly · All models" stays; collapsed Duet text is capped a
 sample mode, was added and approved the same day as CCRM-113 (Sample Port).
 
 ### CCRM-105 · Duet Stack — the two-account notification: two rings left, two stacked Weekly rows
-- **Status:** **Built, device check pending** · Android `abb323f`, `2a97300`, `6fa4ea8` (RUNBOOK A2; captures `design/research/2026-11-v20-build/A2/`) · wireframe approved 2026-11-10 (§1) · **in v2.0** · Android only (iOS has no ongoing notification) · the cover's and inner shade's real widths are checked on the Fold 7 in RUNBOOK Step 3.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7 cover and inner shades, 2026-11-12 (RUNBOOK.md:1197-1198) and 2026-11-13 (RUNBOOK.md:1240-1244) · Android `abb323f`, `2a97300`, `6fa4ea8` (RUNBOOK A2; captures `design/research/2026-11-v20-build/A2/`) · wireframe approved 2026-11-10 (§1) · **in v2.0** · Android only (iOS has no ongoing notification) · the cover's and inner shade's real widths are checked on the Fold 7 in RUNBOOK Step 3.
 - **What:** collapsed at 52 dp: two 36 dp 5h rings (First left, unsigned, each in its account colour), then two
   rows — mark 14 dp + name 12 sp with a right-aligned 11 sp state word, under it an 8 dp Weekly bar with tick and
   red slice; both bars share one edge and length; the figure 18 sp bold tabular in a fixed 42 dp slot, signed Vs
@@ -1979,19 +1979,19 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
 - **Amended 2026-11-11:** the narrow shade is CCRM-114 (Narrow Duet), built in RUNBOOK Step A6 after A5.
 
 ### CCRM-106 · 7d Chip — the 7-day "All" chip and label read "7d"
-- **Status:** **Built, device check pending** · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1; captures `design/research/2026-11-v20-build/A1/`) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1; captures `design/research/2026-11-v20-build/I1/`; the classic `WeeklyCard`'s "7d" is in code but placed by no layout since CCRM-103 (Hybrid Notification)) · wireframe approved 2026-11-10 (§2) · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1199); the iPad check is not recorded · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1; captures `design/research/2026-11-v20-build/A1/`) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1; captures `design/research/2026-11-v20-build/I1/`; the classic `WeeklyCard`'s "7d" is in code but placed by no layout since CCRM-103 (Hybrid Notification)) · wireframe approved 2026-11-10 (§2) · **in v2.0** · both apps.
 - **What:** "All · Fable · 5h" → "7d · Fable · 5h" on the tile chips and the classic 7-day card; model-cap names
   and "Weekly · All models" unchanged; the stored chip key is unchanged; screen readers say "7-day, all models".
 
 ### CCRM-107 · Day Grid — day columns and sevenths on every 7-day chart and the Pace map, hours on 5h charts
-- **Status:** **Built, device check pending** · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1) · wireframe approved 2026-11-10 (§3) · core §6.3 "The day grid" · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1199); the iPad check is not recorded · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1) · wireframe approved 2026-11-10 (§3) · core §6.3 "The day grid" · **in v2.0** · both apps.
 - **What:** vertical lines at each window-relative day, horizontal lines at 1/7 steps so the crossings sit on the
   even-pace diagonal; labels start date, 2…6, reset date. 5h charts: five hourly columns and 1/5 steps. The map's
   axis reads "week start", 2…6, "reset"; "each account's own week" moves to the foot line. Every existing chart
   element stays.
 
 ### CCRM-108 · Reset Named — the pace line says "resets" before its clock
-- **Status:** **Built, device check pending** · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1; every pace-line surface incl. lock screen, Live Activity, Island) · wireframe approved 2026-11-10 (§4, form B) · core §6.3 "The pace line names the reset" · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1199-1200); the iOS lock screen, Live Activity and Island check is not recorded · Android `bdbb90a`, `3b4ded6` (RUNBOOK A1) · iOS `7d479ba`, `2047cd9` (RUNBOOK I1; every pace-line surface incl. lock screen, Live Activity, Island) · wireframe approved 2026-11-10 (§4, form B) · core §6.3 "The pace line names the reset" · **in v2.0** · both apps.
 - **What:** "6d 23h behind · resets Wed 12:30 PM", "On the mark · resets Sat 8:00 AM". Robin had read the clock
   as the reset, and it is the reset, so the line now says so. Where it does not fit, a bare clock always means
   today (Robin, 2026-11-10, on desktop's proposal): another day "· resets Wed 12:30 PM" → "· Wed 12:30 PM" →
@@ -2000,13 +2000,13 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   Since/until (the mark instant) was drawn and not chosen.
 
 ### CCRM-109 · Quiet Accounts — the Pace map hides accounts under 1% weekly
-- **Status:** **Built, device check pending** · Android `92b4244`, `e55cb5b` (RUNBOOK A3; captures `design/research/2026-11-v20-build/A3/`) · iOS `42ad02e`, `6158b37` (RUNBOOK I2; captures `design/research/2026-11-v20-build/I2/`) · wireframe approved 2026-11-10 (§5) · core §6.3 "Quiet accounts leave the map" (desktop adopted it as CCM-214, 2026-11-10; foot line: mobile keeps the count, desktop names the accounts in a sentence, Robin approved both) · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1200, "1 at 0%"); the iOS check is not recorded · Android `92b4244`, `e55cb5b` (RUNBOOK A3; captures `design/research/2026-11-v20-build/A3/`) · iOS `42ad02e`, `6158b37` (RUNBOOK I2; captures `design/research/2026-11-v20-build/I2/`) · wireframe approved 2026-11-10 (§5) · core §6.3 "Quiet accounts leave the map" (desktop adopted it as CCM-214, 2026-11-10; foot line: mobile keeps the count, desktop names the accounts in a sentence, Robin approved both) · **in v2.0** · both apps.
 - **What:** an account whose Weekly figure prints "0%" (under 1: a window row truncates; Robin, 2026-11-10: match the row, so a
   row reading "1%" is always plotted) leaves the map; the foot line counts them ("2 at 0%", "· 1 no reading"); all at
   0% keeps the frame with "Nothing to plot yet". The list still shows every account.
 
 ### CCRM-110 · Account Tags — Personal/Work, a Summary filter, and a sort menu
-- **Status:** **Built, device check pending** · Android `e2570e5`, `4e0b730` (RUNBOOK A4; captures `design/research/2026-11-v20-build/A4/`), the Add-sheet sign-in rule `8916028` (A5) · iOS `a43afb4`, `e02aeea` (RUNBOOK I3, the optional tag) converted to Personal/Work in `cfcd998`, `b3421b8`, `11b3a23` (RUNBOOK I4; captures `design/research/2026-11-v20-build/I4/`) · fixture fix `d4d1598` · wireframe approved 2026-11-10 (§6), amended 2026-11-11 (Personal or Work only, chosen on the Add account sheet) · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1201, 1206) and on the iPad, 2026-11-13 (RUNBOOK.md:1286-1289) · Android `e2570e5`, `4e0b730` (RUNBOOK A4; captures `design/research/2026-11-v20-build/A4/`), the Add-sheet sign-in rule `8916028` (A5) · iOS `a43afb4`, `e02aeea` (RUNBOOK I3, the optional tag) converted to Personal/Work in `cfcd998`, `b3421b8`, `11b3a23` (RUNBOOK I4; captures `design/research/2026-11-v20-build/I4/`) · fixture fix `d4d1598` · wireframe approved 2026-11-10 (§6), amended 2026-11-11 (Personal or Work only, chosen on the Add account sheet) · **in v2.0** · both apps.
 - **What:** every account is **Personal** or **Work** (Robin, 2026-11-11: no "None"), chosen on the Add account sheet
   when the account is added and changed from the account's menu (Android "Tag…", iOS account page and long-press);
   accounts that exist at the upgrade, and the very first account, are Personal, silently. Settings shows it on every
@@ -2021,7 +2021,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   `AccountTag` loses None, the Add sheet gains the control, a stored value that is not in force is rewritten to All.
 
 ### CCRM-111 · Map Layers — Figures · Trails · Projection chips, a callout, short dotted leaders
-- **Status:** **Built, device check pending** · Android `92b4244`, `e55cb5b` (RUNBOOK A3) · iOS `42ad02e`, `6158b37` (RUNBOOK I2) · wireframe approved 2026-11-10 (§7) · core §6.3 (the map's words, leaders, forecast, projection) · **in v2.0** · both apps · closes CCBG-79 (Leader Reads as Trail).
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1202, 1207); the iOS check is not recorded · Android `92b4244`, `e55cb5b` (RUNBOOK A3) · iOS `42ad02e`, `6158b37` (RUNBOOK I2) · wireframe approved 2026-11-10 (§7) · core §6.3 (the map's words, leaders, forecast, projection) · **in v2.0** · both apps · closes CCBG-79 (Leader Reads as Trail).
 - **What:** three chips right on the map's title line (defaults off / on / off, remembered; Android 32 dp, iOS
   13 pt; wrap under the title at large text). Figures puts the figure after the name; Projection draws a dashed tail
   to a hollow ring at the projected % (red on the 100% line when it runs out); the last 24 h of each trail is
@@ -2029,7 +2029,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   second tap opens the account). Leaders are dotted and at most 48 dp; with nothing free the name is not drawn.
 
 ### CCRM-112 · Summary Snapshot — a share card for the whole Summary
-- **Status:** **Built, device check pending** · Android `e2570e5`, `4e0b730` (RUNBOOK A4) · iOS `a43afb4`, `e02aeea` (RUNBOOK I3), the glyph column `cfcd998`, `11b3a23` (RUNBOOK I4) · wireframe approved 2026-11-10 (§8) · **in v2.0** · both apps · iOS opens a sheet with a preview, Android a dialog; the same image.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1202); the iPad check is not recorded · Android `e2570e5`, `4e0b730` (RUNBOOK A4) · iOS `a43afb4`, `e02aeea` (RUNBOOK I3), the glyph column `cfcd998`, `11b3a23` (RUNBOOK I4) · wireframe approved 2026-11-10 (§8) · **in v2.0** · both apps · iOS opens a sheet with a preview, Android a dialog; the same image.
 - **What:** "Share snapshot" from the Summary (Android top-bar ⋮, iOS ellipsis menu), the same share dialog as
   CCRM-24 (Share Card). One card: header with the filter's name and the time, the rows in the screen's order and
   filter (one-line rows from six accounts), then the map with the on-screen layers — never the chips or a pinned
@@ -2038,7 +2038,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   the rows on it carry both tags**; under a filter, or with every row the same tag, the card is as drawn in rev B.
 
 ### CCRM-113 · Sample Port — Android gets the iPhone app's reviewer sample-data mode
-- **Status:** **Built, device check pending** · Android `8916028` (RUNBOOK A5; captures `design/research/2026-11-v20-build/A5/`) · iOS follow-up `a43afb4`, `e02aeea` (RUNBOOK I3: Product swapped for Lab · Gemini) and `11b3a23` (RUNBOOK I4: Lab is Work) · wireframe approved 2026-11-10 (§9 of the same file; Fable drew, Astra: concerns, four isolation rules adopted, `reviews/v20-sample-mode-findings.md`) · **in v2.0**, so it is in the AAB for Play's closed track · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1202-1203) and on the iPad, 2026-11-13 (RUNBOOK.md:1296) · Android `8916028` (RUNBOOK A5; captures `design/research/2026-11-v20-build/A5/`) · iOS follow-up `a43afb4`, `e02aeea` (RUNBOOK I3: Product swapped for Lab · Gemini) and `11b3a23` (RUNBOOK I4: Lab is Work) · wireframe approved 2026-11-10 (§9 of the same file; Fable drew, Astra: concerns, four isolation rules adopted, `reviews/v20-sample-mode-findings.md`) · **in v2.0**, so it is in the AAB for Play's closed track · both apps.
 - **Why:** Robin, 2026-11-10: "Port sample mode" — so Play's reviewer gets in with no credentials (Play App access,
   `release/play/CONSOLE-STEPS.md` step 12).
 - **What:** "Try with sample data" under the first screen's "No Claude account yet" card and as the last row of Add
@@ -2054,7 +2054,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   stores' review notes describe the same three accounts.
 
 ### CCRM-114 · Narrow Duet — the two-account notification on a 360 dp phone's shade
-- **Status:** **Built, device check pending** · Android `3ab1181`, `a6c3525` (RUNBOOK A6; captures `design/research/2026-11-v20-build/A6/`) · wireframe approved 2026-11-11 (`design/2026-11-11-v20-narrow-duet-and-row-glyph-wireframes.html` §N1, variant C) · **in v2.0** · Android only · One UI's 360 dp widths are checked in RUNBOOK Step 3.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7 shades, 2026-11-12 (RUNBOOK.md:1203-1205) and 2026-11-13 (RUNBOOK.md:1240-1241) · Android `3ab1181`, `a6c3525` (RUNBOOK A6; captures `design/research/2026-11-v20-build/A6/`) · wireframe approved 2026-11-11 (`design/2026-11-11-v20-narrow-duet-and-row-glyph-wireframes.html` §N1, variant C) · **in v2.0** · Android only · One UI's 360 dp widths are checked in RUNBOOK Step 3.
 - **Why:** Step A2 measured the AOSP shade giving a 360 dp phone **220 dp** of collapsed content (rev B drew 328): a word
   with no tail ("No reading", "Not started", "Sign in") squeezed the account name to ".." (finding F1); the pace line
   was cut mid-clock instead of dropping its weekday (finding F2, CCBG-80 (Fixed Pace Columns)).
@@ -2072,7 +2072,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
 - **Unverified until Step 3:** One UI's real widths at 360 dp (assumed to match AOSP's 220).
 
 ### CCRM-115 · Row Tag Glyph — the Personal/Work glyph before the logo on Summary rows
-- **Status:** **Built, device check pending** · Android `e2570e5`, `4e0b730` (RUNBOOK A4) · iOS `cfcd998`, `b3421b8`, `11b3a23` (RUNBOOK I4; captures `design/research/2026-11-v20-build/I4/`) · wireframe approved 2026-11-11 (same page, §Row glyph and §Adding and tagging) · **in v2.0** · both apps.
+- **Status:** **Shipped in v2.0** (2026-11-19) · checked on the Fold 7, 2026-11-12 (RUNBOOK.md:1201) and on the iPad, 2026-11-13 (RUNBOOK.md:1286-1288) · Android `e2570e5`, `4e0b730` (RUNBOOK A4) · iOS `cfcd998`, `b3421b8`, `11b3a23` (RUNBOOK I4; captures `design/research/2026-11-v20-build/I4/`) · wireframe approved 2026-11-11 (same page, §Row glyph and §Adding and tagging) · **in v2.0** · both apps.
 - **Why:** Robin, 2026-11-11: "Also on summary rows please (next to or better: before the account logos?)".
 - **What:** a person (Personal) or briefcase (Work) glyph, neutral ink, before the provider mark on every Summary row,
   full (14 dp + 4) and one-line (12 dp + 4, between the rank disc and the name); the column leaves every row at once
@@ -2081,7 +2081,7 @@ sample mode, was added and approved the same day as CCRM-113 (Sample Port).
   Android builds it in Step A4, iOS in Step I4.
 
 ### CCRM-116 · Inner Panes — the iPhone Duo's inner screen gets a Usage | Pace layout of its own
-- **Status:** **Built 2026-11-13** (iOS; in v2.0 on Robin's word of 2026-11-13) · checked on the iPhone Duo simulator (cover; inner wide and tall, flat and half open) and an iPad Pro 11" simulator (portrait, landscape); captures `design/research/2026-11-13-ccrm116/`; spec `spec/mobile/surfaces/app.md` "Inner panes" · **real-device check pending** (the Duo's scroll position across a fold; the real fold region) · closes CCBG-90 (Inner Portrait Stretch) and CCBG-86 (Rail Marks Alike) · wireframe approved 2026-11-12 (`design/2026-11-12-iphone-duo-inner-screen.html`)
+- **Status:** **Built 2026-11-13** (iOS; in v2.0 on Robin's word of 2026-11-13) · checked on the iPhone Duo simulator (cover; inner wide and tall, flat and half open) and an iPad Pro 11" simulator (portrait, landscape); captures `design/research/2026-11-13-ccrm116/`; spec `spec/mobile/surfaces/app.md` "Inner panes" · **checked on the iPad Pro, 2026-11-13 (RUNBOOK.md:1282-1285); real-device check on a Duo not recorded** (the Duo's scroll position across a fold; the real fold region) · closes CCBG-90 (Inner Portrait Stretch) and CCBG-86 (Rail Marks Alike) · wireframe approved 2026-11-12 (`design/2026-11-12-iphone-duo-inner-screen.html`)
 - **Build notes (2026-11-13):** the reserved division region measured **40 pt** (margins included) on the Duo simulator,
   wide and tall, not 32; the panes read it from the system. The rail-colour spike passed (the iOS 27 rail keeps an
   original-rendering icon's colour), so CCBG-86 is B + C — and on Robin's answer (2026-11-13) on the folded cover's rail
@@ -2200,13 +2200,15 @@ the user sees, so each waits for an approved wireframe (CLAUDE.md §2).
 ## Next — small, high value, ready to build
 
 ### CCRM-66 · Play Store Launch — a public Google Play listing beside the GitHub releases
-- **Status:** **Planned v2.0 — reopened 2026-11-10 by Robin.** Play launches at v2.0 on a
-  **personal** developer account (Q4 answered; Robin registers and verifies it himself). The
-  closed test — 12 testers opted in for 14 continuous days, the rule for new personal accounts as
-  read 2026-11-10 — starts after the eight v2.0 feedback items land; production follows Google's
-  approval. iOS stays on TestFlight (EAM360 publishes). Prepared in `release/play/`:
+- **Status:** **Prepared, not submitted — hold lifted 2026-12-04.** Reopened 2026-11-10 by Robin; since
+  2026-11-17 Play is on **EAM360's organisation developer account**, with **no closed test** (an organisation
+  account has none; `release/play/CONSOLE-STEPS.md:7-12`, `release/play/CHECKLIST.md:3`, RUNBOOK.md Step 8 Log
+  2026-11-18). Release 26 (2.0) is prepared in the Console and was never submitted; it is stale, so the store
+  release is to be prepared from build 28 or later. The hold on submission (2026-11-18, "Ask providers first")
+  was lifted by Robin on 2026-12-04 (ROADMAP "Plan of record" decision and step 2). iOS stays on TestFlight
+  (EAM360 publishes). Prepared in `release/play/`:
   `CONSOLE-STEPS.md` (Robin's ordered Console checklist with the dated policy check),
-  `CLOSED-TEST-PLAN.md`, `TESTER-INVITE.md`, `V2.0-ASSET-CHECK.md`. The reopening condition
+  `V2.0-ASSET-CHECK.md`; `CLOSED-TEST-PLAN.md` and `TESTER-INVITE.md` are retired. The reopening condition
   below was not met (no sanctioned provider route); **Robin accepted that risk on 2026-11-10**
   ("Proceed, risk accepted"), recorded in `CLOSED-TEST-PLAN.md` § Risks. **Reviewer access,
   decided by Robin 2026-11-10: "Port sample mode"** — the Android app gets the iOS sample-data mode,
