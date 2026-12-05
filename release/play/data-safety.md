@@ -164,6 +164,10 @@ reviewer reading sample mode as a demo, not a use of the app: Play's FAQ says no
 required for any user. In that case, say so in the App access note and fall back to Required, which is the stricter,
 never-wrong answer. Robin decides; the form answers above are unchanged.
 
+**Coordinator's view, 2026-12-05: keep Required.** Reading usage is the app's primary function and it needs a
+signed-in account; sample mode is a demonstration with made-up numbers. Required cannot be wrong, and this submission
+already carries enough review risk. Robin decides.
+
 ## What the store page will say
 
 Roughly, from the answers above: "Data shared: personal info (user IDs). Data collected: personal
