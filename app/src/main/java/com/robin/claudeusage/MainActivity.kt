@@ -156,7 +156,10 @@ class MainActivity : ComponentActivity() {
         // the empty group's "Choose group" opens Settings › Alerts (CCRM-122 (Third Account)); CCRM-123 (Widget Group
         // Filter): an emptied group's Strip opens Settings › Accounts. CCBG-113 (Tap Stack): read through NavRequest,
         // the same mapping onNewIntent uses for a tap while the app is open.
-        val request = NavRequest.of(0L, intent)
+        // CCBG-121 (Recreation Reset): a recreation keeps the request counter, so the app body's key is unchanged and its
+        // saved screen, tab and visit come back; the restored state wins over the intent's target.
+        val seq = NavRequest.restoredSeq(savedInstanceState)
+        val request = NavRequest.of(seq, intent)
         // CCRM-33 (App Shortcuts): the "Refresh now" shortcut opens the app with
         // this extra — a manual poll of every signed-in account, the same path
         // the pinned notification's Refresh action takes. Only on a fresh launch (CCBG-113 (Tap Stack)): a
@@ -171,10 +174,15 @@ class MainActivity : ComponentActivity() {
         // made-up numbers — a launch that names an account, or asks for a refresh, leaves the sample first.
         // Only on a fresh launch: a recreation (dark mode, font scale, locale) keeps the sample, and keeps its intent.
         if (savedInstanceState == null && request != null) SampleMode.exit()
-        nav.value = Nav(0L, request, startProfile(request))
+        nav.value = Nav(seq, request, startProfile(request))
         // Measured at the root so every screen sees the same window width, and so
         // it re-measures on a fold/unfold without the activity being torn down.
         setContent { ProvideWidthClass { App(nav.value) } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(NavRequest.STATE_SEQ, nav.value.seq)
     }
 
     /**

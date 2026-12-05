@@ -31,6 +31,15 @@ data class NavRequest(
     companion object {
         const val EXTRA_REFRESH = "refresh"
 
+        /**
+         * CCBG-121 (Recreation Reset): the saved-state key of the request counter. A recreation (dark mode, font scale,
+         * locale) must keep the counter, or the app body's key changes and every saved screen, tab and visit is dropped.
+         */
+        const val STATE_SEQ = "navSeq"
+
+        /** The counter a new activity instance starts from: the saved one after a recreation, else 0 (fresh launch). */
+        fun restoredSeq(saved: android.os.Bundle?): Long = saved?.getLong(STATE_SEQ, 0L)?.coerceAtLeast(0L) ?: 0L
+
         /** The pure mapping from an intent's extras; unit-tested. */
         fun of(id: Long, profile: String?, summaryAll: Boolean, settings: String?, refresh: Boolean): NavRequest? {
             val alwaysOn = settings == PinnedTaps.SETTINGS_ALWAYS_ON

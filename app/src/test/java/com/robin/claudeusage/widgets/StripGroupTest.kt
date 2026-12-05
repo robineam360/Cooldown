@@ -233,6 +233,20 @@ class StripGroupTest {
         }
     }
 
+    /** CCBG-120 (Stale Strip Glyph): a message state re-applied onto a filled group Strip must hide the corner glyph and stamp row. */
+    @Test
+    fun reapplyingAMessageOverAFilledGroupStrip_hidesTheCornerGlyphAndStamp() {
+        val emptied = strip(listOf(pro(), CHATGPT), SummaryFilter.WORK)
+        val unavailable = strip(accounts, SummaryFilter.WORK).copy(message = FaceMessage.UNAVAILABLE)
+        for (bucket in Bucket.of(Face.STRIP)) for (message in listOf(emptied, unavailable)) {
+            val view = inflate(bucket, strip(accounts, SummaryFilter.WORK))
+            assertTrue("$bucket filled glyph", shown(view.findViewById(R.id.strip_group_glyph)))
+            WidgetFace.render(context, bucket.face, bucket, message).reapply(context, view)
+            assertEquals("$bucket ${message.message} glyph", View.GONE, view.findViewById<View>(R.id.strip_group_glyph).visibility)
+            assertEquals("$bucket ${message.message} stamp row", View.GONE, view.findViewById<View>(R.id.strip_stamp_row).visibility)
+        }
+    }
+
     @Test
     fun the4x2Stamp_leadsWithTheGroup() {
         val all = texts(inflate(Bucket.STRIP_4X2, strip(accounts, SummaryFilter.ALL)))
