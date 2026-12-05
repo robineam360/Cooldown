@@ -28,6 +28,8 @@ struct CooldownWidgets: WidgetBundle {
 /// next reset (so a closed window reads 0%) and every 30 minutes (so "as of" appears on time, and the next fetch can
 /// run). The app also reloads timelines after each fetch.
 struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvider {
+    /// The widget kind this provider serves (CCBG-115 (Reload-All Budget): its own fetch never reloads it).
+    let kind: String
     let key: @Sendable (Intent) -> String?
     var window: @Sendable (Intent) -> WindowChoice = { _ in .fiveHour }
     /// CCRM-123 (Widget Group Filter): the Overview's group; All for every other widget.
@@ -42,7 +44,7 @@ struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvide
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<FaceEntry> {
-        if !context.isPreview { await WidgetFetch.refreshIfDue() }
+        if !context.isPreview { await WidgetFetch.refreshIfDue(kind: kind) }
         let now = Date.now
         var dates = [now]
         let faces = Faces.load()
@@ -61,8 +63,8 @@ struct FaceProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvide
 
 struct NumberWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Number", intent: AccountWindowWidgetIntent.self,
-                               provider: FaceProvider<AccountWindowWidgetIntent>(key: { $0.account?.id }, window: { $0.window ?? .fiveHour })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.number, intent: AccountWindowWidgetIntent.self,
+                               provider: FaceProvider<AccountWindowWidgetIntent>(kind: WidgetKind.number, key: { $0.account?.id }, window: { $0.window ?? .fiveHour })) { entry in
             WidgetFrame(key: entry.face?.account.key) { NumberFace(entry: entry) }
         }
         .configurationDisplayName("Number")
@@ -75,8 +77,8 @@ struct NumberWidget: Widget {
 
 struct CountdownWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Countdown", intent: AccountWidgetIntent.self,
-                               provider: FaceProvider<AccountWidgetIntent>(key: { $0.account?.id })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.countdown, intent: AccountWidgetIntent.self,
+                               provider: FaceProvider<AccountWidgetIntent>(kind: WidgetKind.countdown, key: { $0.account?.id })) { entry in
             WidgetFrame(key: entry.face?.account.key) { CountdownFace(entry: entry) }
         }
         .configurationDisplayName("Countdown")
@@ -89,8 +91,8 @@ struct CountdownWidget: Widget {
 
 struct BarsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Bars", intent: AccountWidgetIntent.self,
-                               provider: FaceProvider<AccountWidgetIntent>(key: { $0.account?.id })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.bars, intent: AccountWidgetIntent.self,
+                               provider: FaceProvider<AccountWidgetIntent>(kind: WidgetKind.bars, key: { $0.account?.id })) { entry in
             WidgetFrame(key: entry.face?.account.key) { BarsFace(entry: entry) }
         }
         .configurationDisplayName("Bars")
@@ -103,8 +105,8 @@ struct BarsWidget: Widget {
 
 struct StripWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Strip", intent: AccountWidgetIntent.self,
-                               provider: FaceProvider<AccountWidgetIntent>(key: { $0.account?.id })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.strip, intent: AccountWidgetIntent.self,
+                               provider: FaceProvider<AccountWidgetIntent>(kind: WidgetKind.strip, key: { $0.account?.id })) { entry in
             WidgetFrame(key: entry.face?.account.key) { StripFace(entry: entry) }
         }
         .configurationDisplayName("Strip")
@@ -119,8 +121,8 @@ struct StripWidget: Widget {
 /// kind stays "Overview", so Overviews placed while it was static stay, reading as All (nothing stored).
 struct OverviewWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Overview", intent: OverviewWidgetIntent.self,
-                               provider: FaceProvider<OverviewWidgetIntent>(key: { _ in nil }, group: { $0.filter })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.overview, intent: OverviewWidgetIntent.self,
+                               provider: FaceProvider<OverviewWidgetIntent>(kind: WidgetKind.overview, key: { _ in nil }, group: { $0.filter })) { entry in
             WidgetFrame(key: nil, url: OverviewGroup.url(entry.faces, group: entry.group),
                         mark: OverviewGroup.mark(entry.faces, group: entry.group)) { OverviewFace(entry: entry) }
         }
@@ -134,8 +136,8 @@ struct OverviewWidget: Widget {
 
 struct LockWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Lock", intent: AccountWidgetIntent.self,
-                               provider: FaceProvider<AccountWidgetIntent>(key: { $0.account?.id })) { entry in
+        AppIntentConfiguration(kind: WidgetKind.lock, intent: AccountWidgetIntent.self,
+                               provider: FaceProvider<AccountWidgetIntent>(kind: WidgetKind.lock, key: { $0.account?.id })) { entry in
             LockFace(entry: entry)
                 .containerBackground(.clear, for: .widget)
                 .widgetURL(entry.face.map { DeepLink.account($0.account.key) })

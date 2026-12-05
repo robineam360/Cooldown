@@ -27,7 +27,7 @@ enum Surfaces {
 enum LiveActivities {
     /// What the Live Activity does after a fetch.
     enum Plan: Equatable {
-        /// The rows to show (empty: every shown window has reset — the final frame).
+        /// The rows to show (empty: no eligible row — the final frame if a shown window reset, else the activity ends).
         case rows([CooldownActivityAttributes.Row])
         /// CCRM-122 (Third Account) §2a″: the stored group has no accounts — no Live Activity; it starts again by itself
         /// the next time Cooldown runs once the group has accounts (the choice is kept).
@@ -87,17 +87,18 @@ enum LiveActivities {
         }
         note("rows=\(rows.map(\.key))")
         if rows.isEmpty {
-            // Every window it showed has reset: a final frame for a few minutes, then iOS removes it. It re-arms when
-            // a fetch sees a new window.
+            // No eligible row. CCBG-116 (False Reset Frame): only when a window the activity showed really reset does it
+            // get the final frame for a few minutes, naming that window; rows that went for another reason (a group with
+            // no window running, the account removed) end it at once. It re-arms when a fetch sees a new window.
             for activity in running {
-                let last = activity.content.state.rows.first
-                // CCRM-103: rows are Weekly-led; the final frame names the 5h's reset, so its peak is the 5h's.
-                let ended = last.map {
-                    CooldownActivityAttributes.Ended(label: $0.label, provider: $0.provider,
-                                                     peak: CooldownActivityAttributes.endedPeak($0))
+                if let ended = CooldownActivityAttributes.ended(after: activity.content.state.rows) {
+                    note("final frame: \(ended.windowName) reset")
+                    await activity.end(ActivityContent(state: .init(rows: [], ended: ended), staleDate: nil),
+                                       dismissalPolicy: .after(.now.addingTimeInterval(5 * 60)))
+                } else {
+                    note("no rows, nothing reset: ending at once")
+                    await activity.end(nil, dismissalPolicy: .immediate)
                 }
-                await activity.end(ActivityContent(state: .init(rows: [], ended: ended), staleDate: nil),
-                                   dismissalPolicy: .after(.now.addingTimeInterval(5 * 60)))
             }
             return
         }

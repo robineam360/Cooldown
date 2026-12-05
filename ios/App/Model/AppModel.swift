@@ -26,7 +26,10 @@ final class AppModel {
 
     /// A `cooldown://` link (widgets, the Live Activity, the Island): an account opens on its page; `summary` opens the All
     /// tab with All selected — or, with fewer than two accounts (no Summary), the first account.
+    /// CCBG-117 (Sheet Swap): while a sign-in sheet is up every link is dropped — Settings would replace the sheet and lose
+    /// the code being typed, and an account or the All tab would change the screen behind it unseen.
     func open(_ route: DeepLink.Route) {
+        guard !signInShowing else { return }
         switch route {
         case .account(let key):
             selectedKey = Self.validSelection(key, accounts: accounts)
@@ -42,6 +45,9 @@ final class AppModel {
     /// CCRM-123 (Widget Group Filter): an Overview whose group has no accounts asks for Settings (Accounts is its first
     /// section); the root view presents it and clears the request.
     var settingsRequested = false
+
+    /// CCBG-117 (Sheet Swap): a sign-in sheet (Claude, ChatGPT or Gemini) is up; the root view keeps it current.
+    var signInShowing = false
 
     /// A segment tapped on the All tab: remembered, and the one-time All view ends.
     func chooseSummaryFilter(_ filter: SummaryFilter) {
@@ -91,11 +97,12 @@ final class AppModel {
             DemoData.load(demo, into: self)
         } else {
             isDemo = false
-            storage = Shared.storage
+            let shared = Shared.storage
+            storage = shared
             // CCBG-109 (Widget Refresh Stall): the widget extension fetches too; the shared lock keeps one fetch at a time
-            // across both processes.
-            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage,
-                                   lock: FetchLock(storage: storage))
+            // across both processes. CCBG-119 (Forget Race): a fetch writes nothing for an account no longer listed.
+            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: shared,
+                                   lock: FetchLock(storage: shared), isKnown: { AccountsStore.lists($0, storage: shared) })
             accountsStore = AccountsStore(storage: storage)
             accounts = accountsStore.load()
             // CCRM-96 (Weekly First): settled once, at the first v2.0 launch — owed only to installs that already
@@ -197,16 +204,28 @@ final class AppModel {
 
     // MARK: - Refreshing
 
-    func refresh(manual: Bool) async {
-        guard let repo, !isRefreshing else { return }
+    /// `followsCaller`: whether cancelling the caller stops the fetch. CCBG-114 (Glance Fetch Cut): the opening fetch
+    /// passes false, so the phase change that cancels SwiftUI's `.task(id: phase)` does not cut it off — it finishes
+    /// under its background assertion, as in v2.0. The `BGAppRefreshTask` keeps the default, so its expiry stops it.
+    func refresh(manual: Bool, followsCaller: Bool = true) async {
+        guard repo != nil, !isRefreshing else { return }
         isRefreshing = true
-        // CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
-        // holding one (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch. When that
-        // time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes
-        // nothing and stays due) and the assertion ends at once. A renewal already sent still saves its rotated token
-        // inside the lock; if the app is killed first, the kernel drops the lock and the next refresh starts clean.
+        defer { isRefreshing = false }
         let keys = accounts.map(\.key)
-        let work = Task { _ = await repo.refreshAll(keys, manual: manual) }
+        await fetchUnderAssertion(followsCaller: followsCaller) { _ = await $0.refreshAll(keys, manual: manual) }
+        reload()
+        await Surfaces.update(self)
+    }
+
+    /// CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
+    /// holding one (0xdead10cc), so every fetch the app runs asks for time to finish if the app is sent to the background
+    /// mid-fetch — the refreshes and, since CCBG-118 (Lock Held At Suspend), the first fetch after a sign-in. When that
+    /// time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes nothing and stays due) and the
+    /// assertion ends at once. A renewal already sent still saves its rotated token inside the lock; if the app is killed
+    /// first, the kernel drops the lock and the next refresh starts clean.
+    private func fetchUnderAssertion(followsCaller: Bool, _ body: @escaping @Sendable (UsageRepository) async -> Void) async {
+        guard let repo else { return }
+        let work = Task { await body(repo) }
         let assertion = BackgroundAssertion()
         assertion.id = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch") {
             MainActor.assumeIsolated {
@@ -214,13 +233,8 @@ final class AppModel {
                 assertion.end()
             }
         }
-        defer {
-            isRefreshing = false
-            assertion.end()
-        }
-        await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-        reload()
-        await Surfaces.update(self)
+        defer { assertion.end() }
+        await FetchWait.value(of: work, followingCaller: followsCaller)
     }
 
     // MARK: - Accounts
@@ -311,12 +325,25 @@ final class AppModel {
 
     func remove(_ key: String) async {
         if reauthTarget == key { reauthTarget = nil }
-        await repo?.forget(key)
+        // CCBG-119 (Forget Race): off the account list first, so a fetch in either process that gets the lock after this
+        // finds it gone and writes nothing; then `forget` clears its files inside the lock, after any fetch running now.
         accounts.removeAll { $0.key == key }
         runFilterMemory()
         // The account on screen went: the All tab where it shows, else the first account (validSelection).
         selectedKey = Self.validSelection(selectedKey, accounts: accounts)
         save()
+        // CCBG-119: `Storage.writeAtomically` swallows a failed write, and the credentials must not go while the list on
+        // disk (what the widgets and the other process read) still holds the account. Then the list comes back from
+        // disk, so the list and the credentials stay consistent, and nothing is forgotten.
+        if !isDemo, let onDisk = accountsStore.removalNotSaved(key) {
+            accounts = onDisk
+            runFilterMemory()
+            selectedKey = Self.validSelection(selectedKey, accounts: accounts)
+            reload()
+            surfacesChanged()
+            return
+        }
+        await repo?.forget(key)
         reload()
     }
 
@@ -338,6 +365,13 @@ final class AppModel {
         return Account(key: key, label: label, provider: provider, addedAtMs: addedAtMs, tag: tag.rawValue)
     }
 
+    /// A new account's storage key, `"<provider>-<8 hex of a fresh UUID>"`, made at each new sign-in. CCBG-119 (Forget
+    /// Race): a key is reused only by "Sign in again" for an account still in the list, so a removed key never comes back
+    /// and a late write or a late clear for it can never land on another account.
+    static func newKey(_ provider: Provider) -> String {
+        "\(provider.rawValue)-\(UUID().uuidString.prefix(8).lowercased())"
+    }
+
     private func addAccount(provider: Provider, grant: TokenGrant) async throws {
         // Signing in again: the same account, new credentials (clears "sign-in stopped", restarts the 30-day clock).
         if let target = reauthTarget, let i = accounts.firstIndex(where: { $0.key == target && $0.provider == provider }) {
@@ -346,19 +380,20 @@ final class AppModel {
             accounts[i].addedAtMs = Self.clock()
             selectedKey = target
             save()
-            _ = await repo?.refresh(target, manual: true)
+            // CCBG-118 (Lock Held At Suspend): the first fetch takes the App Group lock, so it runs under the assertion too.
+            await fetchUnderAssertion(followsCaller: false) { _ = await $0.refresh(target, manual: true) }
             reload()
             await Surfaces.update(self)
             return
         }
-        let key = "\(provider.rawValue)-\(UUID().uuidString.prefix(8).lowercased())"
+        let key = Self.newKey(provider)
         try await repo?.adopt(grant, profileKey: key)
         accounts.append(Self.newAccount(key: key, provider: provider, existing: accounts, tag: pendingTag, addedAtMs: Self.clock()))
         pendingTag = .personal
         runFilterMemory()
         selectedKey = key
         save()
-        _ = await repo?.refresh(key, manual: true)
+        await fetchUnderAssertion(followsCaller: false) { _ = await $0.refresh(key, manual: true) }
         reload()
         // Reset alerts are on by default (5h If busy, Weekly Always, as on Android), so ask once, here.
         await ResetAlerts.requestPermission()

@@ -730,7 +730,11 @@ Line copy (short = Duet, long = single):
 | no window | "no window running" | same |
 
 Big number colour: severity, secondary when signIn or older than 30 min. **Final frame at a reset:** mark 26 + "<name> · 5h reset"
-16 pt semibold over "Usage is back at 0%. The last window peaked at 87%." 13.5 pt (the peak is the last reading).
+16 pt semibold over "Usage is back at 0%. The last window peaked at 87%." 13.5 pt (the peak is the last reading of that
+window). Shown only when a window the activity showed really reset (its reset time has passed); it names that window —
+"<name> · Weekly reset" for a Weekly, never "5h" on a plan with no 5h (CCRM-121 (No 5h Hidden)) — and of several, the
+latest. When the rows go for any other reason (a group with no window running, the account removed) the activity ends at
+once, with no final frame (CCBG-116 (False Reset Frame)).
 
 ### Dynamic Island (iPhone), first account only
 

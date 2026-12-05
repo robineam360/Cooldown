@@ -100,6 +100,144 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   three layout twins share the ids). Test: `StripGroupTest` re-applies an emptied group and an Unavailable face onto a filled
   Work Strip in every bucket and asserts both are GONE.
 
+> **iOS pre-release review, 2026-12-05 (before TestFlight 2.0 (4)).** CCBG-114 (Glance Fetch Cut) to CCBG-119 (Forget
+> Race) come from the independent review of the iOS changes since v2.0
+> (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
+> on `claude/ios-prerelease`, none seen on a device yet.
+
+### CCBG-119 · Forget Race — a widget fetch running while an account was removed wrote it back, token included
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 8; not confirmed on a device) · iOS app and widget extension, removing an account
+- **Severity:** Low (needs a removal during a widget fetch; leaves a live refresh token and orphan files for a removed account)
+- **Symptom (by reading):** an account removed in the app while the widget extension fetched it: the fetch finished
+  afterwards and wrote state, snapshot and history for the removed key, and a renewal saved its Keychain item again —
+  a live refresh token on the phone for an account the user removed. The orphan files were never read.
+- **Cause:** `UsageRepository.forget` did not take the cross-process `FetchLock`, and a fetch never checked that its
+  account still existed before saving.
+- **Fix:** `forget` runs inside the lock (after any running fetch; cleared anyway if the lock cannot be had in time),
+  `AppModel.remove` takes the account off the list before calling it, and the repository takes an `isKnown` check
+  (`AccountsStore.lists`, the App Group's account list read afresh) that a fetch makes when it starts and again before
+  it saves a state, a snapshot, history or a renewed token; a fetch for a removed account writes nothing (`superseded`).
+  Tests: `ForgetRaceTests` (3, CooldownCore).
+- **Build check (other family, 2026-12-05, on 1a245a4), three blocking points, closed:**
+  1. *`forget` clears outside the lock when the wait times out.* The account is off the list before `forget` runs, and
+     every write in `UsageRepository` that can follow an `await` is preceded by a fresh `stillKnown` with no suspension
+     point between check and write: the start of `fetch` (`UsageRepository.swift:150`), the success path before the
+     history sample (`:221`) and again before the snapshot, after the plan read (`:244`), the renewal before the
+     Keychain save (`:318`) and `finish` before the state and snapshot status (`:374`). Re-read in full; the only call
+     after an `await` with no check is `snapshots.clear` on the plan-refusal path (`:267`), a deletion. No code change
+     was needed. Tests: `ForgetTimeoutTests` (CooldownCore) — `usageReplyAfterTimedOutClear` (a fetch holds the lock
+     past a 100 ms `lockWaitMs`, `forget` times out and clears while the request is on the wire, the reply lands after;
+     for a 200, a 429 and a 500 no credentials, state, snapshot or history are left) and `clearDuringPlanRead` (the
+     timed-out clear lands after the history sample, during the plan read; nothing is left).
+  2. *The same key re-added during the wait.* A new sign-in's key is `"<provider>-<8 hex of a fresh UUID>"`
+     (`AppModel.newKey`, `ios/App/Model/AppModel.swift:371`, used at `:389`); "Sign in again" reuses a key only for an
+     account still in the list (`:377`). So a removed key never comes back, and a late write or late clear for it cannot
+     reach another account (a 32-bit collision with a key removed moments earlier is the only way, and it is
+     negligible). Test: `PreReleaseFixTests.newKeyRule` (app target: shape, and 200 keys per provider all different).
+  3. *Credentials deleted without checking that `accounts.json` kept the removal.* `Storage.writeAtomically` swallows a
+     failed write by design, so `AppModel.remove` now calls `forget` only when the list on disk no longer holds the key
+     (`AccountsStore.removalNotSaved`, `ios/Shared/Accounts.swift:56`, checked at `AppModel.swift:338`); if it still
+     does, the list in memory goes back to the disk's and nothing is forgotten, so the list and the credentials stay
+     consistent. Test: `PreReleaseFixTests.removalPersistedBeforeForget` (app target: a save that reached the disk, and
+     one made to fail by a folder in the temp file's place). `AppModel.remove` itself is not driven by a test: the real
+     model reads the App Group and the Keychain, and the demo model never saves.
+
+### CCBG-118 · Lock Held At Suspend — the first fetch after a sign-in held the App Group lock with no background time
+- **Status:** **Fixed, device check pending** for finding 5; findings 3 and 4 **left open** (below) (found 2026-12-05 by the pre-release review, findings 5, 3, 4; none seen on a device) · iOS app and widget extension, the cross-process fetch lock
+- **Severity:** Low (needs a suspension in a short window; the cost is a 0xdead10cc kill and, at worst, a lost rotated token and "Sign in again")
+- **Symptom (by reading):** a sign-in or "Sign in again" finishes and the user switches straight back to Safari while its
+  first fetch runs. That fetch holds the `flock` in the App Group with no background-task assertion, and iOS kills an app
+  suspended holding a lock in a shared container; if a renewal reply had not been saved yet, the rotated refresh token
+  is lost.
+- **Cause:** the two `repo.refresh` calls after a sign-in (`AppModel.addAccount`) bypassed the assertion wrapper that
+  CCBG-109 (Widget Refresh Stall) put around `refresh(manual:)`.
+- **Fix (finding 5):** both now run through `AppModel.fetchUnderAssertion`, the same wrapper as every other app fetch
+  (begin the assertion, cancel the fetch and end it on expiry), and finish even if their caller is cancelled
+  (CCBG-114 (Glance Fetch Cut)'s rule). No unit test: it is UIKit wiring, unchanged in behaviour apart from the
+  assertion; the wrapper itself is CCBG-109's.
+- **Left open — findings 3 and 4, a renewal still on the wire when the widget's timeline returns (3) or the app's
+  background time runs out (4):** the small change the review offered, a token-request timeout shorter than the 5 s
+  reserve, is not safe: `URLRequest.timeoutInterval` is an idle timeout, so it does not bound the request, and a client
+  that gives up after the server has rotated the refresh token loses that token — the very loss it is meant to prevent.
+  The real fixes (keep the timeline waiting until a renewal ends; start no renewal when `backgroundTimeRemaining` is
+  short) change the widget's and the app's time budgets and need a design call, so they are not in this batch.
+
+### CCBG-117 · Sheet Swap — a link from a widget replaced a sign-in sheet that was in progress
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 7) · iOS app, deep links over a sign-in sheet
+- **Severity:** Low (the sign-in has to be started again)
+- **Symptom:** with a sign-in sheet up (say Claude's paste-the-code sheet while the user is in Safari), coming back by
+  tapping an Overview whose group is empty (`cooldown://settings/accounts`, CCRM-123 (Widget Group Filter)) swapped the
+  sign-in sheet for Settings, losing the code being typed. An account or summary link in the same state changed the tab
+  behind the sheet, unseen.
+- **Cause:** `RootView` holds one `sheet` value and set it to `.settings` on any Settings request; `AppModel.open`
+  changed the selection whatever was presented.
+- **Fix:** while a sign-in sheet (Claude, ChatGPT or Gemini; `Sheet.isSignIn`) is up the sign-in sheet stays and the
+  link is dropped: `AppModel.open` ignores every route while `signInShowing` (kept by `RootView` from its sheet), and
+  the Settings request handler never replaces a sign-in sheet. Other sheets behave as before. Tests:
+  `PreReleaseFixTests` (2, app target).
+- **Known one-frame window (build check, 2026-12-05):** `signInShowing` is set by `RootView`'s `onChange(of: sheet?.id)`
+  (`ios/App/UI/MainScreens.swift:162`), which runs after the update that set the sheet, so a link handled in that same
+  pass would still go through `AppModel.open` (`AppModel.swift:32`). The Settings path is not affected (its handler
+  reads `sheet` itself). One source of truth would mean moving `sheet` from `RootView`'s `@State` into the model, through
+  every binding in four files; not small, so left. The window needs a link to arrive in the same pass as a tap that
+  opens a sign-in sheet.
+
+### CCBG-116 · False Reset Frame — the Live Activity said "5h reset" when nothing had reset
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 6) · iOS Live Activity, the final frame
+- **Severity:** Low (a wrong message for 5 minutes, then the activity goes)
+- **Symptom:** with the Live Activity running, switching its group to one whose accounts have no window running
+  (CCRM-122 (Third Account)), or removing the account it shows with no other eligible, showed the final frame "Teams · 5h
+  reset — Usage is back at 0%. The last window peaked at …%" for 5 minutes although nothing reset. On a plan with no 5h
+  the frame still said "5h reset", against CCRM-121 (No 5h Hidden).
+- **Cause:** `LiveActivities.sync` (`ios/App/Model/Surfaces.swift`) treated any empty row list as "every window has
+  reset" and always named the 5h.
+- **Fix (restores the approved design; the only new wording is "Weekly reset" in the existing frame):**
+  `CooldownActivityAttributes.ended(after:)` gives the final frame only when a window the activity showed really reset
+  (its reset time has passed), names that window ("5h" or "Weekly", the latest of several) and takes that window's last
+  reading as the peak; otherwise the activity ends at once. `Ended` gains an optional `window`, so a frame written before
+  it decodes and reads "5h". `spec/mobile/surfaces/widgets.md` (Live Activity, final frame) states the rule. Tests:
+  `PreReleaseFixTests` (4, app target).
+
+### CCBG-115 · Reload-All Budget — every widget fetch reloaded every placed widget, spending their daily budgets
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 2; not confirmed on a device) · iOS home-screen and lock-screen widgets
+- **Severity:** Medium (with several widgets placed, each could get several extra reloads an hour; a spent budget stops the timelines late in the day, the stall CCBG-109 (Widget Refresh Stall) set out to fix)
+- **Symptom (by reading):** each widget timeline that fetched successfully called `WidgetCenter.shared.reloadAllTimelines()`,
+  so every placed widget, its own kind included, reloaded again, whether or not anything shown had changed.
+- **Cause:** `WidgetFetch.refreshIfDue` (CCBG-109). Apple's [Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+  (read 2026-12-05) gives each placed widget its own budget, "typically … from 40 to 70 refreshes" a day for a widget
+  the user often views, and lists the cases WidgetKit does not count: the containing app in the foreground, an active
+  audio or navigation session, the Now Playing app, an app intent, an animation, a locale or Dynamic Type change. A
+  reload requested from the widget extension is not among them, so it is not free.
+- **Fix:** after a successful widget fetch the extension compares what the faces show before and after it
+  (`WidgetReload` in `ios/Shared/WidgetReload.swift`: each account's figures in half points, its reset, Weekly reset and
+  run-out times to the minute, its status and 5h capability) and, only when that changed, asks
+  `reloadTimelines(ofKind:)` for every other kind — never the kind whose timeline is running, which draws the new
+  reading itself. Other widgets of the running kind find nothing due on their next run and draw the same snapshot. The
+  app's own reload-all after its fetches is unchanged (mostly run in the foreground, which does not count; the rare
+  background refresh task's reload is left as it was).
+  Tests: `PreReleaseFixTests` (2, app target). Device check: reload counts over a day with several widgets placed.
+- **Global by choice (build check, 2026-12-05):** `WidgetReload.kinds` (`ios/Shared/WidgetReload.swift:48`) compares
+  every account's face, so a change on one account reloads kinds that may not show it. Kept as is by choice: it already
+  stops the reloads when nothing shown changed. Whether that is enough is read from the reload count on a device over a
+  day.
+
+### CCBG-114 · Glance Fetch Cut — opening the app and leaving within a second refreshes nothing
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 1; confirmed by reading) · iOS app, the opening fetch
+- **Severity:** Medium (a quick glance at the app, or pulling down Control Center or Notification Center while it opens, no longer refreshes anything)
+- **Symptom:** the app opens, starts its fetch, and the user leaves within about a second or pulls down Control Center or
+  Notification Center. The request is cut off and writes nothing (`superseded`); the background-task assertion meant to
+  let it finish is never used. In v2.0 the fetch finished.
+- **Cause:** `MainScreens.swift` starts the opening fetch in `.task(id: phase)`, which SwiftUI cancels when the phase
+  changes. Since CCBG-109 (Widget Refresh Stall) `AppModel.refresh` forwards its caller's cancellation to the fetch
+  (`withTaskCancellationHandler`, then `SerialGate`), so the phase change reached the request.
+- **Fix:** `AppModel.refresh(manual:followsCaller:)` waits for its fetch through CooldownCore's `FetchWait`: the opening
+  fetch passes `followsCaller: false`, so cancelling the `.task` no longer reaches the fetch, which finishes under its
+  background assertion as in v2.0. The assertion's expiry still cancels the fetch itself, and the `BGAppRefreshTask`
+  path keeps following its caller (its expiry stops the fetch). Tests: `GlanceFetchTests` (3, CooldownCore — the app
+  target is not unit-testable on the Mac, so the rule is tested there against the real repository): a refresh whose
+  caller is cancelled still finishes and saves; a followed one stops and writes nothing; an unfollowed one still stops
+  when the fetch itself is cancelled.
+
 ### CCBG-113 · Tap Stack — every notification, widget or shortcut tap stacks a new Cooldown screen
 - **Status:** **Fixed, device check pending** (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
 - **Severity:** Low (the right screen shows; Back walks through stale copies, and one case drops the tap's target)

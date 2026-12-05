@@ -128,6 +128,10 @@ struct CooldownActivityAttributes: ActivityAttributes {
         var label: String
         var provider: String
         var peak: Int
+        /// CCBG-116 (False Reset Frame): the window that reset, "5h" or "Weekly". Optional, so a final frame written
+        /// before it decodes (and reads "5h", which is all it could say then).
+        var window: String? = nil
+        var windowName: String { window ?? "5h" }
     }
 }
 
@@ -142,4 +146,27 @@ extension CooldownActivityAttributes {
     /// The final frame names the 5h's reset, so its peak is the 5h's last reading — the stored companion, not `five`,
     /// which reads 0% once that reset has passed — or the Weekly's on a plan with no 5h.
     static func endedPeak(_ row: Row) -> Int { Int((row.leadsWeekly ? row.weeklyPct : nil) ?? row.pct ?? 0) }
+
+    /// CCBG-116 (False Reset Frame): the final frame for the rows the activity showed — only when one of their windows
+    /// really reset (its reset time has passed), naming that window ("5h" or "Weekly"; never "5h" for a plan with no 5h,
+    /// CCRM-121 (No 5h Hidden)) with its own last reading as the peak. Of several, the latest reset. nil when nothing
+    /// reset — rows that went because the group or the accounts changed — and the activity then ends at once.
+    static func ended(after rows: [Row], now: Date = .now) -> Ended? {
+        var best: (at: Date, ended: Ended)?
+        func consider(_ row: Row, _ at: Date?, window: String, peak: Double?) {
+            guard let at, at <= now, at > (best?.at ?? .distantPast) else { return }
+            best = (at, Ended(label: row.label, provider: row.provider, peak: Int(peak ?? 0), window: window))
+        }
+        for row in rows {
+            if row.leadsWeekly {
+                // Weekly-led (every row since CCRM-103): `reset`/`pct` are the Weekly's, the 5h rides in the companion.
+                consider(row, row.reset, window: "Weekly", peak: row.pct)
+                if row.noFive != true, row.weeklyPct != nil { consider(row, row.fiveReset, window: "5h", peak: row.weeklyPct) }
+            } else if row.noFive != true {
+                // A 5h-led row from an older state: the main slot is the 5h.
+                consider(row, row.reset, window: "5h", peak: row.pct)
+            }
+        }
+        return best?.ended
+    }
 }

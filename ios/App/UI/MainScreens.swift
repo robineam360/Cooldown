@@ -27,7 +27,9 @@ struct CooldownApp: App {
                 .modifier(PaletteProvider())
                 .task(id: phase) {
                     // The app fetches when it opens or returns (spec mobile §1); the repository's floor keeps it polite.
-                    if phase == .active, !SampleStore.active { await realModel.refresh(manual: false) }
+                    // CCBG-114 (Glance Fetch Cut): the next phase change cancels this task, but not the fetch — it
+                    // finishes under its background assertion.
+                    if phase == .active, !SampleStore.active { await realModel.refresh(manual: false, followsCaller: false) }
                 }
                 .task {
                     // Countdowns and "ago" lines move with the clock, not with fetches.
@@ -91,6 +93,9 @@ enum Sheet: String, Identifiable {
     case settings, addAccount, claudeSignIn, chatGPTSignIn, geminiSignIn, layout, share, snapshot
     var id: String { rawValue }
 
+    /// CCBG-117 (Sheet Swap): a sheet holding a sign-in in progress, which a link must never replace.
+    var isSignIn: Bool { self == .claudeSignIn || self == .chatGPTSignIn || self == .geminiSignIn }
+
     /// The sign-in sheet for an account's provider.
     static func signIn(for provider: Provider) -> Sheet {
         switch provider {
@@ -147,11 +152,15 @@ struct RootView: View {
         // CCRM-123 (Widget Group Filter): the empty group Overview opens Settings › Accounts.
         .onChange(of: model.settingsRequested, initial: true) { _, asked in
             guard asked else { return }
-            sheet = .settings
+            // CCBG-117 (Sheet Swap): never over a sign-in in progress; the request is dropped.
+            if sheet?.isSignIn != true { sheet = .settings }
             model.settingsRequested = false
         }
         // A chosen tag is only for the sign-in in progress: it is dropped when the sheets close.
-        .onChange(of: sheet?.id) { _, new in if new == nil { model.pendingTag = .personal } }
+        .onChange(of: sheet?.id, initial: true) { _, new in
+            if new == nil { model.pendingTag = .personal }
+            model.signInShowing = sheet?.isSignIn == true
+        }
     }
 
     /// Demo screenshots can open a screen directly: `-screen settings|history|addAccount|claude|chatgpt`.
