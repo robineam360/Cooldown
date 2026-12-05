@@ -137,6 +137,33 @@ calendar, contacts, app activity, web browsing: none is collected. **App activit
 apps:** the `<queries>` checks for the three provider apps and for browsers run on the device only
 and are never sent, so the answer is No.
 
+## Decision for Robin — User IDs: required or optional (2026-12-05)
+
+The November gate's finding 3: the form says User IDs are **required**, but sample mode needs no account and sends
+nothing. Read on 2026-12-05 from Google's Data safety help
+(<https://support.google.com/googleplay/android-developer/answer/10787469>):
+
+- **Required:** "your app's primary functionality requires the data type, you should declare that data as 'required'".
+- **Optional:** the user "has control over its collection and can use the app without providing it". The form's label
+  is "Users can choose whether this data is collected". Its own example is data "only collected when a user signs in",
+  where the app still works without signing in.
+- The FAQ: do not call collection optional if it is required for any of your app's users.
+
+The two answers:
+
+| Answer | What it means on the store page |
+|---|---|
+| **Required** (now) | The listing says User IDs are collected and cannot be turned off. True for every real use: the app reads usage only through a signed-in account. |
+| **Optional** | The listing says users can choose whether User IDs are collected. True only because a user can use sample mode, or never add an account. |
+
+**Recommendation: Optional.** The help page's test is whether the user can use the app without providing the data, and
+the sample mode (a full app with three made-up accounts, no request made) passes it. Signing in is the user's own
+choice, as in Google's "only collected when a user signs in" example. Required also overstates: it tells users the data
+cannot be avoided, and the app does not collect it until they add an account. The risk in choosing Optional is a
+reviewer reading sample mode as a demo, not a use of the app: Play's FAQ says not to call collection optional when it is
+required for any user. In that case, say so in the App access note and fall back to Required, which is the stricter,
+never-wrong answer. Robin decides; the form answers above are unchanged.
+
 ## What the store page will say
 
 Roughly, from the answers above: "Data shared: personal info (user IDs). Data collected: personal

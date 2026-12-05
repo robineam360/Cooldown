@@ -170,15 +170,16 @@ Account risk: Cooldown reads undocumented usage endpoints using your own sign-in
 ## 6. Release notes on Play — the closed track and production (limit 500)
 
 Pasted at CONSOLE-STEPS.md step 26 (and again for production). Plain text, the app only. Written
-2026-11-11 (RUNBOOK Step D1) from `release/docs/release-notes-v2.0.md`; **420 characters**. Re-read
+2026-11-11 (RUNBOOK Step D1) from `release/docs/release-notes-v2.0.md`; **updated 2026-12-05 for version
+2.0.1** (the first Play release is built from v2.0.1, versionCode 28), now **443 characters**. Re-read
 Play's limit on the day.
 
 ```text
-Cooldown 2.0, the first release on Google Play.
+Cooldown 2.0.1, the first release on Google Play.
 • Gemini accounts, beside Claude and ChatGPT
-• The weekly limit leads, with the 5-hour window as a ring and a pace line that says when it resets
+• The weekly limit leads, with a 5-hour ring and a pace line that says when it resets
 • A Summary page with every account and a Pace map
-• An always-on notification for one to three accounts, and four home-screen widgets
+• An always-on notification for a group (All, Personal or Work) of one to three accounts, and four home-screen widgets
 • Personal and Work tags, and a shareable snapshot
 • Try with sample data, no account needed
 ```

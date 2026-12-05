@@ -17,7 +17,21 @@ In the Console, add one set of instructions with **no username and no password**
 allows that when no credentials are needed; **re-read on the day** whether it still does, and what
 its length limit is). The text below is 1,256 characters (Python `len()`).
 
-## What is in the Console (2026-11-18)
+## For Robin to paste (redrafted 2026-12-05)
+
+The November gate's finding 2: the form ticked "full access" through sample mode, but the always-on notification and
+the widgets need a signed-in account, so a reviewer cannot see them with sample data. This text says so plainly. Play's
+field takes **500 characters**; the count is below. Keep no username or password. Because part of the app needs a real
+account, **re-read on the day** whether Play wants "All or some functionality is restricted" ticked instead of "full
+access", and tick what is true.
+
+```text
+No account or password is needed to review most of the app. Open it and tap "Try with sample data" on the first screen (also Settings > Accounts > + Add account, last row). Three made-up accounts show every tab, chart, the Summary and Settings under a violet banner; "Exit" leaves. Needs a real Claude, ChatGPT or Gemini account: the always-on notification, status-bar icon, reset pings and home-screen widgets. The foreground-service video shows the notification working.
+```
+
+Count: **472** characters (Python `len()`).
+
+## Superseded 2026-12-05 — what was in the Console (2026-11-18)
 
 Play's form now calls this **Sign in details**, and its "any other information" field takes **500 characters**, so the
 long text below did not fit. Saved instead (496 characters), with no username or password and "full access" ticked:
