@@ -46,6 +46,60 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > to All): Claude's ring opens the Claude tab, the body opens All with All selected. Seen in passing: each notification
 > tap adds a new copy of the screen on top of the open one (the tap intents carry no launch flags, as since CCRM-2).
 
+> **Pre-release review, 2026-12-05 (before versionCode 28).** CCBG-120 (Stale Strip Glyph) to CCBG-123 (Signed-out Group
+> Wording) come from the Android half of the review (`design/research/2026-12-05-pre-release-review/android.md` on
+> `origin/claude/review-android`). Read from code; none seen on a device.
+
+### CCBG-123 · Signed-out Group Wording — the empty-group line says "No Work accounts" when the group's only account is signed out
+- **Status:** **Open — wording with Robin** (found 2026-12-05 by the pre-release review)
+- **Severity:** Low
+- **Symptom:** when the Work group's only account is signed out (Clear), not removed, the notification and its Settings block
+  count signed-in accounts only, so the notification says "No Work accounts" and Settings says "…Tag one in Accounts, or
+  choose All or Personal", while Accounts still lists a Work account. The advice is wrong: the account needs a sign-in, not
+  a tag. A Work-filtered Strip counts registered accounts, so it still shows that account while the notification says there
+  are none. iOS counts a signed-out account as a member.
+- **Cause:** `notify/PinnedNotification.kt:206`, `SettingsScreen.kt:491` and `data/PinnedPick.kt:82-85` use the signed-in set
+  for membership; the Strip uses the registry.
+- **Fix idea:** let the empty line say "Sign in to your Work account" when a tagged account exists but none is signed in,
+  or decide on one membership rule for both surfaces (and iOS). New text, so a wireframe and Robin's approval first.
+
+### CCBG-122 · Notification Build Cost — each always-on notification build now decrypts every account and reads every history
+- **Status:** **Open — measure on the Fold 7 first** (found 2026-12-05 by the pre-release review; not confirmed)
+- **Severity:** Low, not confirmed
+- **Symptom:** unmeasured. Each build (`notify/PinnedNotification.kt:205-212`) builds a `UsageRepository`, which decrypts one
+  credential per account, and reads every signed-in account's history file to rank them; v2.0 read history only for the one
+  or two shown accounts. Builds on the main thread (a Settings chip, a tag change, a Summary order change via
+  `Surfaces.refresh`, and `PinnedService.onStartCommand` before `startForeground`) pay it; on a cold boot the store open may
+  also hit its 200 ms retry. The risk grows with the account count and history size.
+- **To measure:** main-thread time of a notification build with three accounts, and on a cold boot, on the Fold 7.
+- **Fix idea:** read history only for accounts with a session (as `half()` already does), do the ranking off the main
+  thread, or cache the signed-in set.
+
+### CCBG-121 · Recreation Reset — a recreation after a tap from outside drops the screen, tab and visit state
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review)
+- **Severity:** Low
+- **Symptom:** the user taps the notification, a reset ping or a widget while the app is open (`onNewIntent`, so
+  `nav.seq` ≥ 1), then the activity is recreated (system dark mode, font scale, locale). The app jumps back to the launch
+  target: the screen, the Settings tab, the All visit and the selected account tab are lost.
+- **Cause:** `onCreate` rebuilt `Nav` with seq 0, so `key(sampleRepo != null, nav.seq)` differed from the saved one and every
+  `rememberSaveable` under the app body was dropped.
+- **Fix:** `MainActivity` saves `nav.seq` in `onSaveInstanceState` and restores it in `onCreate` (`NavRequest.restoredSeq`,
+  unit-tested), so the key survives and the saved state comes back over the intent's target. The Refresh-now poll and the
+  sample exit stay guarded by `savedInstanceState == null`, so a recreation replays no tap side effect. Not unit-testable:
+  the Compose restore itself and what `getIntent()` returns after `setIntent`; both need the device check (rotate or
+  switch dark mode after a notification tap while the app is open).
+
+### CCBG-120 · Stale Strip Glyph — a group Strip that turns to a message keeps its corner glyph
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review)
+- **Severity:** Low
+- **Symptom:** a Strip filtered to Work shows its corner glyph; then the group empties or the face turns Unavailable, and
+  the launcher re-applies the new RemoteViews onto the existing view. The briefcase stays over the message (which draws its
+  own glyph too); a freshly inflated face has none, so the same state looks two ways.
+- **Cause:** `widgets/WidgetFace.kt` message path returns early and never hid `strip_group_glyph` (set only in the fill path).
+- **Fix:** the reset block before the message branch sets `strip_group_glyph` and `strip_stamp_row` GONE for the Strip (all
+  three layout twins share the ids). Test: `StripGroupTest` re-applies an emptied group and an Unavailable face onto a filled
+  Work Strip in every bucket and asserts both are GONE.
+
 ### CCBG-113 · Tap Stack — every notification, widget or shortcut tap stacks a new Cooldown screen
 - **Status:** **Fixed, device check pending** (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
 - **Severity:** Low (the right screen shows; Back walks through stale copies, and one case drops the tap's target)

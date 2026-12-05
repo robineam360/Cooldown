@@ -1171,6 +1171,10 @@ object WidgetFace {
         if (face == Face.STRIP) {
             rv.setViewVisibility(R.id.strip_empty_row, View.GONE)
             rv.setViewVisibility(R.id.strip_empty_col, View.GONE)
+            // CCBG-120 (Stale Strip Glyph): the message path returns early, so a re-apply onto a filled group Strip
+            // would keep its corner glyph and stamp row; the fill path sets both again.
+            rv.setViewVisibility(R.id.strip_group_glyph, View.GONE)
+            rv.setViewVisibility(R.id.strip_stamp_row, View.GONE)
         }
         rv.setViewVisibility(R.id.w_msg, View.GONE)
         rv.setViewVisibility(contentId(face), if (message != null) View.GONE else View.VISIBLE)

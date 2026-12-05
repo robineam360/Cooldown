@@ -67,6 +67,15 @@ class NavRequestTest {
         assertNotEquals(first, second)
     }
 
+    /** CCBG-121 (Recreation Reset): the counter survives a recreation, so the app body's key doesn't change. */
+    @Test fun theRequestCounterSurvivesRecreation() {
+        assertEquals(0L, NavRequest.restoredSeq(null))
+        assertEquals(0L, NavRequest.restoredSeq(android.os.Bundle()))
+        val saved = android.os.Bundle().apply { putLong(NavRequest.STATE_SEQ, 3L) }
+        assertEquals(3L, NavRequest.restoredSeq(saved))
+        assertEquals(0L, NavRequest.restoredSeq(android.os.Bundle().apply { putLong(NavRequest.STATE_SEQ, -5L) }))
+    }
+
     @Test fun tapIntentsReuseTheOpenScreen() {
         val flags = NavRequest.openApp(context).flags
         assertEquals(NavRequest.TAP_FLAGS, flags and NavRequest.TAP_FLAGS)
