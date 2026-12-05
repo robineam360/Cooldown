@@ -244,6 +244,13 @@ class StripGroupTest {
             WidgetFace.render(context, bucket.face, bucket, message).reapply(context, view)
             assertEquals("$bucket ${message.message} glyph", View.GONE, view.findViewById<View>(R.id.strip_group_glyph).visibility)
             assertEquals("$bucket ${message.message} stamp row", View.GONE, view.findViewById<View>(R.id.strip_stamp_row).visibility)
+            // And back: the fill path must set both again, exactly as a freshly inflated filled Strip has them.
+            val filled = strip(accounts, SummaryFilter.WORK)
+            val fresh = inflate(bucket, filled)
+            WidgetFace.render(context, bucket.face, bucket, filled).reapply(context, view)
+            assertTrue("$bucket refilled glyph", shown(view.findViewById(R.id.strip_group_glyph)))
+            assertEquals("$bucket refilled stamp row", fresh.findViewById<View>(R.id.strip_stamp_row).visibility,
+                view.findViewById<View>(R.id.strip_stamp_row).visibility)
         }
     }
 
