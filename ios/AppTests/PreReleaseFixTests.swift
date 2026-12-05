@@ -118,6 +118,37 @@ struct PreReleaseFixTests {
         #expect(model.settingsRequested)
     }
 
+    // MARK: - CCBG-119 (Forget Race)
+
+    @Test("CCBG-119: a new account's key is <provider>-<8 lowercase hex>, different at every sign-in")
+    func newKeyRule() {
+        for provider in [Provider.claude, .chatgpt, .antigravity] {
+            let keys = (0..<200).map { _ in AppModel.newKey(provider) }
+            #expect(Set(keys).count == keys.count)
+            for key in keys {
+                let hex = key.dropFirst(provider.rawValue.count + 1)
+                #expect(key.hasPrefix("\(provider.rawValue)-"))
+                #expect(hex.count == 8 && hex.allSatisfy { "0123456789abcdef".contains($0) })
+            }
+        }
+    }
+
+    @Test("CCBG-119: a removal whose save reached the disk lets the credentials go; one that failed returns the disk's list")
+    func removalPersistedBeforeForget() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "cooldown-accounts-\(UUID().uuidString)")
+        let store = AccountsStore(storage: Storage(directory: dir))
+        let a = Account(key: "claude-0000000a", label: "Claude", provider: .claude)
+        let b = Account(key: "chatgpt-0000000b", label: "ChatGPT", provider: .chatgpt)
+        store.save([a, b])
+        store.save([b])
+        #expect(store.removalNotSaved(a.key) == nil)
+        // A write that fails (here the temp file's path is taken by a folder): `writeAtomically` swallows it.
+        store.save([a, b])
+        try FileManager.default.createDirectory(at: store.file.appendingPathExtension("tmp"), withIntermediateDirectories: true)
+        store.save([b])
+        #expect(store.removalNotSaved(a.key) == [a, b])
+    }
+
     @Test("CCBG-117: only the three sign-in sheets hold a sign-in")
     func signInSheets() {
         let signIn = [Sheet.claudeSignIn, .chatGPTSignIn, .geminiSignIn].map(\.isSignIn)

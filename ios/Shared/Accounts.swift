@@ -50,6 +50,13 @@ struct AccountsStore: Sendable {
     static func lists(_ key: String, storage: Storage) -> Bool {
         AccountsStore(storage: storage).load().contains { $0.key == key }
     }
+
+    /// CCBG-119: after a removal was saved, nil when the list on disk no longer holds `key` (its credentials may go);
+    /// otherwise the save failed and this is the list on disk, which the app puts back in memory instead.
+    func removalNotSaved(_ key: String) -> [Account]? {
+        let onDisk = load()
+        return onDisk.contains { $0.key == key } ? onDisk : nil
+    }
 }
 
 /// Where the app and its widget extension share files and tokens (CCRM-93 (iOS Spike) proved both on the iPad).

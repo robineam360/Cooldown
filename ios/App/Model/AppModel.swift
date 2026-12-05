@@ -332,6 +332,17 @@ final class AppModel {
         // The account on screen went: the All tab where it shows, else the first account (validSelection).
         selectedKey = Self.validSelection(selectedKey, accounts: accounts)
         save()
+        // CCBG-119: `Storage.writeAtomically` swallows a failed write, and the credentials must not go while the list on
+        // disk (what the widgets and the other process read) still holds the account. Then the list comes back from
+        // disk, so the list and the credentials stay consistent, and nothing is forgotten.
+        if !isDemo, let onDisk = accountsStore.removalNotSaved(key) {
+            accounts = onDisk
+            runFilterMemory()
+            selectedKey = Self.validSelection(selectedKey, accounts: accounts)
+            reload()
+            surfacesChanged()
+            return
+        }
         await repo?.forget(key)
         reload()
     }
@@ -354,6 +365,13 @@ final class AppModel {
         return Account(key: key, label: label, provider: provider, addedAtMs: addedAtMs, tag: tag.rawValue)
     }
 
+    /// A new account's storage key, `"<provider>-<8 hex of a fresh UUID>"`, made at each new sign-in. CCBG-119 (Forget
+    /// Race): a key is reused only by "Sign in again" for an account still in the list, so a removed key never comes back
+    /// and a late write or a late clear for it can never land on another account.
+    static func newKey(_ provider: Provider) -> String {
+        "\(provider.rawValue)-\(UUID().uuidString.prefix(8).lowercased())"
+    }
+
     private func addAccount(provider: Provider, grant: TokenGrant) async throws {
         // Signing in again: the same account, new credentials (clears "sign-in stopped", restarts the 30-day clock).
         if let target = reauthTarget, let i = accounts.firstIndex(where: { $0.key == target && $0.provider == provider }) {
@@ -368,7 +386,7 @@ final class AppModel {
             await Surfaces.update(self)
             return
         }
-        let key = "\(provider.rawValue)-\(UUID().uuidString.prefix(8).lowercased())"
+        let key = Self.newKey(provider)
         try await repo?.adopt(grant, profileKey: key)
         accounts.append(Self.newAccount(key: key, provider: provider, existing: accounts, tag: pendingTag, addedAtMs: Self.clock()))
         pendingTag = .personal

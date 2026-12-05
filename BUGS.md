@@ -64,6 +64,29 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   (`AccountsStore.lists`, the App Group's account list read afresh) that a fetch makes when it starts and again before
   it saves a state, a snapshot, history or a renewed token; a fetch for a removed account writes nothing (`superseded`).
   Tests: `ForgetRaceTests` (3, CooldownCore).
+- **Build check (other family, 2026-12-05, on 1a245a4), three blocking points, closed:**
+  1. *`forget` clears outside the lock when the wait times out.* The account is off the list before `forget` runs, and
+     every write in `UsageRepository` that can follow an `await` is preceded by a fresh `stillKnown` with no suspension
+     point between check and write: the start of `fetch` (`UsageRepository.swift:150`), the success path before the
+     history sample (`:221`) and again before the snapshot, after the plan read (`:244`), the renewal before the
+     Keychain save (`:318`) and `finish` before the state and snapshot status (`:374`). Re-read in full; the only call
+     after an `await` with no check is `snapshots.clear` on the plan-refusal path (`:267`), a deletion. No code change
+     was needed. Tests: `ForgetTimeoutTests` (CooldownCore) — `usageReplyAfterTimedOutClear` (a fetch holds the lock
+     past a 100 ms `lockWaitMs`, `forget` times out and clears while the request is on the wire, the reply lands after;
+     for a 200, a 429 and a 500 no credentials, state, snapshot or history are left) and `clearDuringPlanRead` (the
+     timed-out clear lands after the history sample, during the plan read; nothing is left).
+  2. *The same key re-added during the wait.* A new sign-in's key is `"<provider>-<8 hex of a fresh UUID>"`
+     (`AppModel.newKey`, `ios/App/Model/AppModel.swift:371`, used at `:389`); "Sign in again" reuses a key only for an
+     account still in the list (`:377`). So a removed key never comes back, and a late write or late clear for it cannot
+     reach another account (a 32-bit collision with a key removed moments earlier is the only way, and it is
+     negligible). Test: `PreReleaseFixTests.newKeyRule` (app target: shape, and 200 keys per provider all different).
+  3. *Credentials deleted without checking that `accounts.json` kept the removal.* `Storage.writeAtomically` swallows a
+     failed write by design, so `AppModel.remove` now calls `forget` only when the list on disk no longer holds the key
+     (`AccountsStore.removalNotSaved`, `ios/Shared/Accounts.swift:56`, checked at `AppModel.swift:338`); if it still
+     does, the list in memory goes back to the disk's and nothing is forgotten, so the list and the credentials stay
+     consistent. Test: `PreReleaseFixTests.removalPersistedBeforeForget` (app target: a save that reached the disk, and
+     one made to fail by a folder in the temp file's place). `AppModel.remove` itself is not driven by a test: the real
+     model reads the App Group and the Keychain, and the demo model never saves.
 
 ### CCBG-118 · Lock Held At Suspend — the first fetch after a sign-in held the App Group lock with no background time
 - **Status:** **Fixed, device check pending** for finding 5; findings 3 and 4 **left open** (below) (found 2026-12-05 by the pre-release review, findings 5, 3, 4; none seen on a device) · iOS app and widget extension, the cross-process fetch lock
@@ -98,6 +121,12 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   link is dropped: `AppModel.open` ignores every route while `signInShowing` (kept by `RootView` from its sheet), and
   the Settings request handler never replaces a sign-in sheet. Other sheets behave as before. Tests:
   `PreReleaseFixTests` (2, app target).
+- **Known one-frame window (build check, 2026-12-05):** `signInShowing` is set by `RootView`'s `onChange(of: sheet?.id)`
+  (`ios/App/UI/MainScreens.swift:162`), which runs after the update that set the sheet, so a link handled in that same
+  pass would still go through `AppModel.open` (`AppModel.swift:32`). The Settings path is not affected (its handler
+  reads `sheet` itself). One source of truth would mean moving `sheet` from `RootView`'s `@State` into the model, through
+  every binding in four files; not small, so left. The window needs a link to arrive in the same pass as a tap that
+  opens a sign-in sheet.
 
 ### CCBG-116 · False Reset Frame — the Live Activity said "5h reset" when nothing had reset
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 6) · iOS Live Activity, the final frame
@@ -133,6 +162,10 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   app's own reload-all after its fetches is unchanged (mostly run in the foreground, which does not count; the rare
   background refresh task's reload is left as it was).
   Tests: `PreReleaseFixTests` (2, app target). Device check: reload counts over a day with several widgets placed.
+- **Global by choice (build check, 2026-12-05):** `WidgetReload.kinds` (`ios/Shared/WidgetReload.swift:48`) compares
+  every account's face, so a change on one account reloads kinds that may not show it. Kept as is by choice: it already
+  stops the reloads when nothing shown changed. Whether that is enough is read from the reload count on a device over a
+  day.
 
 ### CCBG-114 · Glance Fetch Cut — opening the app and leaving within a second refreshes nothing
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 1; confirmed by reading) · iOS app, the opening fetch
