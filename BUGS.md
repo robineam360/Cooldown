@@ -51,6 +51,25 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
 > on `claude/ios-prerelease`, none seen on a device yet.
 
+### CCBG-115 · Reload-All Budget — every widget fetch reloaded every placed widget, spending their daily budgets
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 2; not confirmed on a device) · iOS home-screen and lock-screen widgets
+- **Severity:** Medium (with several widgets placed, each could get several extra reloads an hour; a spent budget stops the timelines late in the day, the stall CCBG-109 (Widget Refresh Stall) set out to fix)
+- **Symptom (by reading):** each widget timeline that fetched successfully called `WidgetCenter.shared.reloadAllTimelines()`,
+  so every placed widget, its own kind included, reloaded again, whether or not anything shown had changed.
+- **Cause:** `WidgetFetch.refreshIfDue` (CCBG-109). Apple's [Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+  (read 2026-12-05) gives each placed widget its own budget, "typically … from 40 to 70 refreshes" a day for a widget
+  the user often views, and lists the cases WidgetKit does not count: the containing app in the foreground, an active
+  audio or navigation session, the Now Playing app, an app intent, an animation, a locale or Dynamic Type change. A
+  reload requested from the widget extension is not among them, so it is not free.
+- **Fix:** after a successful widget fetch the extension compares what the faces show before and after it
+  (`WidgetReload` in `ios/Shared/WidgetReload.swift`: each account's figures in half points, its reset, Weekly reset and
+  run-out times to the minute, its status and 5h capability) and, only when that changed, asks
+  `reloadTimelines(ofKind:)` for every other kind — never the kind whose timeline is running, which draws the new
+  reading itself. Other widgets of the running kind find nothing due on their next run and draw the same snapshot. The
+  app's own reload-all after its fetches is unchanged (mostly run in the foreground, which does not count; the rare
+  background refresh task's reload is left as it was).
+  Tests: `PreReleaseFixTests` (2, app target). Device check: reload counts over a day with several widgets placed.
+
 ### CCBG-114 · Glance Fetch Cut — opening the app and leaving within a second refreshes nothing
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 1; confirmed by reading) · iOS app, the opening fetch
 - **Severity:** Medium (a quick glance at the app, or pulling down Control Center or Notification Center while it opens, no longer refreshes anything)
