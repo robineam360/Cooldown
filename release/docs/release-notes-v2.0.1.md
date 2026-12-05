@@ -4,7 +4,7 @@ The always-on notification and the iOS Live Activity now show a group of account
 
 ## What you will notice after updating
 
-- **The notification and the Live Activity show a group.** Pick **All**, **Personal** or **Work**, and one to three accounts from it, in the same order as the Summary. This replaces the old first and second account picks. **The old picks are not carried over:** after updating, open Settings and choose your group and count once.
+- **The notification and the Live Activity show a group.** Pick **All**, **Personal** or **Work**, and one to three accounts from it, in the same order as the Summary. This replaces the old first and second account picks. **The old picks are not carried over:** after updating it shows the top accounts of **All**, in the Summary's order. Change the group and the count in Settings if you want something else.
 - **No 5-hour window, no 5-hour ring.** Where a plan has no 5-hour window, the ring and its figures are hidden instead of showing an empty one.
 - **A tap opens the right place.** Tapping the notification or a widget opens **All**, or the account it shows. The settings **Tapping a number opens** and **Status-bar icon shows** are gone, because the group decides both.
 
