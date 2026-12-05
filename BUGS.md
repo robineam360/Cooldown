@@ -51,6 +51,20 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
 > on `claude/ios-prerelease`, none seen on a device yet.
 
+### CCBG-117 · Sheet Swap — a link from a widget replaced a sign-in sheet that was in progress
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 7) · iOS app, deep links over a sign-in sheet
+- **Severity:** Low (the sign-in has to be started again)
+- **Symptom:** with a sign-in sheet up (say Claude's paste-the-code sheet while the user is in Safari), coming back by
+  tapping an Overview whose group is empty (`cooldown://settings/accounts`, CCRM-123 (Widget Group Filter)) swapped the
+  sign-in sheet for Settings, losing the code being typed. An account or summary link in the same state changed the tab
+  behind the sheet, unseen.
+- **Cause:** `RootView` holds one `sheet` value and set it to `.settings` on any Settings request; `AppModel.open`
+  changed the selection whatever was presented.
+- **Fix:** while a sign-in sheet (Claude, ChatGPT or Gemini; `Sheet.isSignIn`) is up the sign-in sheet stays and the
+  link is dropped: `AppModel.open` ignores every route while `signInShowing` (kept by `RootView` from its sheet), and
+  the Settings request handler never replaces a sign-in sheet. Other sheets behave as before. Tests:
+  `PreReleaseFixTests` (2, app target).
+
 ### CCBG-116 · False Reset Frame — the Live Activity said "5h reset" when nothing had reset
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 6) · iOS Live Activity, the final frame
 - **Severity:** Low (a wrong message for 5 minutes, then the activity goes)

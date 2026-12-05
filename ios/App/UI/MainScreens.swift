@@ -93,6 +93,9 @@ enum Sheet: String, Identifiable {
     case settings, addAccount, claudeSignIn, chatGPTSignIn, geminiSignIn, layout, share, snapshot
     var id: String { rawValue }
 
+    /// CCBG-117 (Sheet Swap): a sheet holding a sign-in in progress, which a link must never replace.
+    var isSignIn: Bool { self == .claudeSignIn || self == .chatGPTSignIn || self == .geminiSignIn }
+
     /// The sign-in sheet for an account's provider.
     static func signIn(for provider: Provider) -> Sheet {
         switch provider {
@@ -149,11 +152,15 @@ struct RootView: View {
         // CCRM-123 (Widget Group Filter): the empty group Overview opens Settings › Accounts.
         .onChange(of: model.settingsRequested, initial: true) { _, asked in
             guard asked else { return }
-            sheet = .settings
+            // CCBG-117 (Sheet Swap): never over a sign-in in progress; the request is dropped.
+            if sheet?.isSignIn != true { sheet = .settings }
             model.settingsRequested = false
         }
         // A chosen tag is only for the sign-in in progress: it is dropped when the sheets close.
-        .onChange(of: sheet?.id) { _, new in if new == nil { model.pendingTag = .personal } }
+        .onChange(of: sheet?.id, initial: true) { _, new in
+            if new == nil { model.pendingTag = .personal }
+            model.signInShowing = sheet?.isSignIn == true
+        }
     }
 
     /// Demo screenshots can open a screen directly: `-screen settings|history|addAccount|claude|chatgpt`.

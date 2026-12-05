@@ -95,4 +95,32 @@ struct PreReleaseFixTests {
                                            from: Data(#"{"label":"Teams","provider":"claude","peak":87}"#.utf8))
         #expect(old.windowName == "5h")
     }
+
+    // MARK: - CCBG-117 (Sheet Swap)
+
+    @Test("CCBG-117: while a sign-in sheet is up, a Settings, account or summary link is dropped")
+    func linksDroppedDuringSignIn() throws {
+        let model = AppModel(demo: .standard)
+        let before = model.selectedKey
+        let other = try #require(model.accounts.first { $0.key != before })
+        model.signInShowing = true
+        model.open(.settingsAccounts)
+        #expect(!model.settingsRequested)
+        model.open(.account(other.key))
+        model.open(.summary)
+        #expect(model.selectedKey == before)
+        #expect(!model.oneTimeAll)
+        // Once the sheet is gone, links work again.
+        model.signInShowing = false
+        model.open(.account(other.key))
+        #expect(model.selectedKey == other.key)
+        model.open(.settingsAccounts)
+        #expect(model.settingsRequested)
+    }
+
+    @Test("CCBG-117: only the three sign-in sheets hold a sign-in")
+    func signInSheets() {
+        #expect([Sheet.claudeSignIn, .chatGPTSignIn, .geminiSignIn].allSatisfy(\.isSignIn))
+        #expect(![Sheet.settings, .addAccount, .layout, .share, .snapshot].contains(where: \.isSignIn))
+    }
 }

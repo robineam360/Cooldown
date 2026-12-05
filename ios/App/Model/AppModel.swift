@@ -26,7 +26,10 @@ final class AppModel {
 
     /// A `cooldown://` link (widgets, the Live Activity, the Island): an account opens on its page; `summary` opens the All
     /// tab with All selected — or, with fewer than two accounts (no Summary), the first account.
+    /// CCBG-117 (Sheet Swap): while a sign-in sheet is up every link is dropped — Settings would replace the sheet and lose
+    /// the code being typed, and an account or the All tab would change the screen behind it unseen.
     func open(_ route: DeepLink.Route) {
+        guard !signInShowing else { return }
         switch route {
         case .account(let key):
             selectedKey = Self.validSelection(key, accounts: accounts)
@@ -42,6 +45,9 @@ final class AppModel {
     /// CCRM-123 (Widget Group Filter): an Overview whose group has no accounts asks for Settings (Accounts is its first
     /// section); the root view presents it and clears the request.
     var settingsRequested = false
+
+    /// CCBG-117 (Sheet Swap): a sign-in sheet (Claude, ChatGPT or Gemini) is up; the root view keeps it current.
+    var signInShowing = false
 
     /// A segment tapped on the All tab: remembered, and the one-time All view ends.
     func chooseSummaryFilter(_ filter: SummaryFilter) {
