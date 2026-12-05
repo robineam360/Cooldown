@@ -120,7 +120,9 @@ struct PreReleaseFixTests {
 
     @Test("CCBG-117: only the three sign-in sheets hold a sign-in")
     func signInSheets() {
-        #expect([Sheet.claudeSignIn, .chatGPTSignIn, .geminiSignIn].allSatisfy(\.isSignIn))
-        #expect(![Sheet.settings, .addAccount, .layout, .share, .snapshot].contains(where: \.isSignIn))
+        let signIn = [Sheet.claudeSignIn, .chatGPTSignIn, .geminiSignIn].map(\.isSignIn)
+        let others = [Sheet.settings, .addAccount, .layout, .share, .snapshot].map(\.isSignIn)
+        #expect(signIn == [true, true, true])
+        #expect(others == [false, false, false, false, false])
     }
 }
