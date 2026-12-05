@@ -39,4 +39,60 @@ struct PreReleaseFixTests {
         // "As of" going away (a stale reading made fresh) is a shown change too.
         #expect(!WidgetReload.kinds(before: [Self.face(status: .aging)], after: [Self.face()], running: WidgetKind.lock).isEmpty)
     }
+
+    // MARK: - CCBG-116 (False Reset Frame)
+
+    /// A Weekly-led row (every row since CCRM-103): Weekly 61% resetting at `weekly`, the 5h companion 87% at `five`.
+    static func row(_ label: String = "Teams", weekly: Date?, five: Date?, noFive: Bool = false) -> CooldownActivityAttributes.Row {
+        var row = CooldownActivityAttributes.Row(face(label))
+        row.label = label
+        row.weeklyLeads = true
+        row.pct = 61
+        row.reset = weekly
+        row.weeklyPct = noFive ? nil : 87
+        row.fiveReset = noFive ? nil : five
+        row.noFive = noFive ? true : nil
+        return row
+    }
+
+    @Test("CCBG-116: rows that went with nothing reset (a group with no window running, an account removed) end at once")
+    func noFrameWithoutReset() {
+        let now = Date()
+        let future = now.addingTimeInterval(3_600)
+        #expect(CooldownActivityAttributes.ended(after: [Self.row(weekly: future, five: future)], now: now) == nil)
+        #expect(CooldownActivityAttributes.ended(after: [], now: now) == nil)
+    }
+
+    @Test("CCBG-116: a 5h that reset names the 5h, with the 5h's last reading as the peak")
+    func fiveHourFrame() throws {
+        let now = Date()
+        let ended = try #require(CooldownActivityAttributes.ended(
+            after: [Self.row(weekly: now.addingTimeInterval(86_400), five: now.addingTimeInterval(-30))], now: now))
+        #expect(ended.windowName == "5h")
+        #expect(ended.peak == 87)
+        #expect(ended.label == "Teams")
+    }
+
+    @Test("CCBG-116: a plan with no 5h whose Weekly reset says Weekly, never 5h (CCRM-121 (No 5h Hidden))")
+    func weeklyFrameOnNoFiveHourPlan() throws {
+        let now = Date()
+        let ended = try #require(CooldownActivityAttributes.ended(
+            after: [Self.row("ChatGPT", weekly: now.addingTimeInterval(-30), five: nil, noFive: true)], now: now))
+        #expect(ended.windowName == "Weekly")
+        #expect(ended.peak == 61)
+        #expect(ended.label == "ChatGPT")
+    }
+
+    @Test("CCBG-116: of several resets the latest is named; a frame written before the field still reads 5h")
+    func latestResetAndOldState() throws {
+        let now = Date()
+        let rows = [Self.row("Teams", weekly: now.addingTimeInterval(86_400), five: now.addingTimeInterval(-600)),
+                    Self.row("Work", weekly: now.addingTimeInterval(-20), five: now.addingTimeInterval(7_200))]
+        let ended = try #require(CooldownActivityAttributes.ended(after: rows, now: now))
+        #expect(ended.label == "Work")
+        #expect(ended.windowName == "Weekly")
+        let old = try JSONDecoder().decode(CooldownActivityAttributes.Ended.self,
+                                           from: Data(#"{"label":"Teams","provider":"claude","peak":87}"#.utf8))
+        #expect(old.windowName == "5h")
+    }
 }

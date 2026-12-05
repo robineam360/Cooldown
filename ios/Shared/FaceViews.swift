@@ -1089,7 +1089,7 @@ struct LockPanel: View {
                 HStack(spacing: 12) {
                     ProviderMark(provider: Provider(rawValue: ended.provider) ?? .claude, size: 26)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(ended.label) · 5h reset").font(.system(size: 16, weight: .semibold))
+                        Text("\(ended.label) · \(ended.windowName) reset").font(.system(size: 16, weight: .semibold))
                         Text("Usage is back at 0%. The last window peaked at \(ended.peak)%.").font(.system(size: 13.5)).foregroundStyle(p.txt)
                     }
                 }

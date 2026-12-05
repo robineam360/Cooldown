@@ -51,6 +51,22 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
 > on `claude/ios-prerelease`, none seen on a device yet.
 
+### CCBG-116 · False Reset Frame — the Live Activity said "5h reset" when nothing had reset
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 6) · iOS Live Activity, the final frame
+- **Severity:** Low (a wrong message for 5 minutes, then the activity goes)
+- **Symptom:** with the Live Activity running, switching its group to one whose accounts have no window running
+  (CCRM-122 (Third Account)), or removing the account it shows with no other eligible, showed the final frame "Teams · 5h
+  reset — Usage is back at 0%. The last window peaked at …%" for 5 minutes although nothing reset. On a plan with no 5h
+  the frame still said "5h reset", against CCRM-121 (No 5h Hidden).
+- **Cause:** `LiveActivities.sync` (`ios/App/Model/Surfaces.swift`) treated any empty row list as "every window has
+  reset" and always named the 5h.
+- **Fix (restores the approved design; the only new wording is "Weekly reset" in the existing frame):**
+  `CooldownActivityAttributes.ended(after:)` gives the final frame only when a window the activity showed really reset
+  (its reset time has passed), names that window ("5h" or "Weekly", the latest of several) and takes that window's last
+  reading as the peak; otherwise the activity ends at once. `Ended` gains an optional `window`, so a frame written before
+  it decodes and reads "5h". `spec/mobile/surfaces/widgets.md` (Live Activity, final frame) states the rule. Tests:
+  `PreReleaseFixTests` (4, app target).
+
 ### CCBG-115 · Reload-All Budget — every widget fetch reloaded every placed widget, spending their daily budgets
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 2; not confirmed on a device) · iOS home-screen and lock-screen widgets
 - **Severity:** Medium (with several widgets placed, each could get several extra reloads an hour; a spent budget stops the timelines late in the day, the stall CCBG-109 (Widget Refresh Stall) set out to fix)
