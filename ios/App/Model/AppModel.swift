@@ -197,16 +197,28 @@ final class AppModel {
 
     // MARK: - Refreshing
 
-    func refresh(manual: Bool) async {
-        guard let repo, !isRefreshing else { return }
+    /// `followsCaller`: whether cancelling the caller stops the fetch. CCBG-114 (Glance Fetch Cut): the opening fetch
+    /// passes false, so the phase change that cancels SwiftUI's `.task(id: phase)` does not cut it off — it finishes
+    /// under its background assertion, as in v2.0. The `BGAppRefreshTask` keeps the default, so its expiry stops it.
+    func refresh(manual: Bool, followsCaller: Bool = true) async {
+        guard repo != nil, !isRefreshing else { return }
         isRefreshing = true
-        // CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
-        // holding one (0xdead10cc), so ask for time to finish if the app is sent to the background mid-fetch. When that
-        // time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes
-        // nothing and stays due) and the assertion ends at once. A renewal already sent still saves its rotated token
-        // inside the lock; if the app is killed first, the kernel drops the lock and the next refresh starts clean.
+        defer { isRefreshing = false }
         let keys = accounts.map(\.key)
-        let work = Task { _ = await repo.refreshAll(keys, manual: manual) }
+        await fetchUnderAssertion(followsCaller: followsCaller) { _ = await $0.refreshAll(keys, manual: manual) }
+        reload()
+        await Surfaces.update(self)
+    }
+
+    /// CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
+    /// holding one (0xdead10cc), so every fetch the app runs asks for time to finish if the app is sent to the background
+    /// mid-fetch. When that time runs out the fetch
+    /// is cancelled (no new account, lock wait or request starts; what was cut off writes nothing and stays due) and the
+    /// assertion ends at once. A renewal already sent still saves its rotated token inside the lock; if the app is killed
+    /// first, the kernel drops the lock and the next refresh starts clean.
+    private func fetchUnderAssertion(followsCaller: Bool, _ body: @escaping @Sendable (UsageRepository) async -> Void) async {
+        guard let repo else { return }
+        let work = Task { await body(repo) }
         let assertion = BackgroundAssertion()
         assertion.id = UIApplication.shared.beginBackgroundTask(withName: "cooldown.fetch") {
             MainActor.assumeIsolated {
@@ -214,13 +226,8 @@ final class AppModel {
                 assertion.end()
             }
         }
-        defer {
-            isRefreshing = false
-            assertion.end()
-        }
-        await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-        reload()
-        await Surfaces.update(self)
+        defer { assertion.end() }
+        await FetchWait.value(of: work, followingCaller: followsCaller)
     }
 
     // MARK: - Accounts

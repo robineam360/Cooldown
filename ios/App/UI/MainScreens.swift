@@ -27,7 +27,9 @@ struct CooldownApp: App {
                 .modifier(PaletteProvider())
                 .task(id: phase) {
                     // The app fetches when it opens or returns (spec mobile §1); the repository's floor keeps it polite.
-                    if phase == .active, !SampleStore.active { await realModel.refresh(manual: false) }
+                    // CCBG-114 (Glance Fetch Cut): the next phase change cancels this task, but not the fetch — it
+                    // finishes under its background assertion.
+                    if phase == .active, !SampleStore.active { await realModel.refresh(manual: false, followsCaller: false) }
                 }
                 .task {
                     // Countdowns and "ago" lines move with the clock, not with fetches.

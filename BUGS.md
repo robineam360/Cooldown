@@ -46,6 +46,28 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > to All): Claude's ring opens the Claude tab, the body opens All with All selected. Seen in passing: each notification
 > tap adds a new copy of the screen on top of the open one (the tap intents carry no launch flags, as since CCRM-2).
 
+> **iOS pre-release review, 2026-12-05 (before TestFlight 2.0 (4)).** CCBG-114 (Glance Fetch Cut) to CCBG-119 (Forget
+> Race) come from the independent review of the iOS changes since v2.0
+> (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
+> on `claude/ios-prerelease`, none seen on a device yet.
+
+### CCBG-114 · Glance Fetch Cut — opening the app and leaving within a second refreshes nothing
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 1; confirmed by reading) · iOS app, the opening fetch
+- **Severity:** Medium (a quick glance at the app, or pulling down Control Center or Notification Center while it opens, no longer refreshes anything)
+- **Symptom:** the app opens, starts its fetch, and the user leaves within about a second or pulls down Control Center or
+  Notification Center. The request is cut off and writes nothing (`superseded`); the background-task assertion meant to
+  let it finish is never used. In v2.0 the fetch finished.
+- **Cause:** `MainScreens.swift` starts the opening fetch in `.task(id: phase)`, which SwiftUI cancels when the phase
+  changes. Since CCBG-109 (Widget Refresh Stall) `AppModel.refresh` forwards its caller's cancellation to the fetch
+  (`withTaskCancellationHandler`, then `SerialGate`), so the phase change reached the request.
+- **Fix:** `AppModel.refresh(manual:followsCaller:)` waits for its fetch through CooldownCore's `FetchWait`: the opening
+  fetch passes `followsCaller: false`, so cancelling the `.task` no longer reaches the fetch, which finishes under its
+  background assertion as in v2.0. The assertion's expiry still cancels the fetch itself, and the `BGAppRefreshTask`
+  path keeps following its caller (its expiry stops the fetch). Tests: `GlanceFetchTests` (3, CooldownCore — the app
+  target is not unit-testable on the Mac, so the rule is tested there against the real repository): a refresh whose
+  caller is cancelled still finishes and saves; a followed one stops and writes nothing; an unfollowed one still stops
+  when the fetch itself is cancelled.
+
 ### CCBG-113 · Tap Stack — every notification, widget or shortcut tap stacks a new Cooldown screen
 - **Status:** **Fixed, device check pending** (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
 - **Severity:** Low (the right screen shows; Back walks through stale copies, and one case drops the tap's target)

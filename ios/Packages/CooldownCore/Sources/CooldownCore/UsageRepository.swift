@@ -380,6 +380,18 @@ public actor UsageRepository {
     }
 }
 
+/// CCBG-114 (Glance Fetch Cut): how a caller waits for a fetch it started as an unstructured task. Following the caller
+/// forwards the caller's cancellation to the fetch (the `BGAppRefreshTask` path, whose expiry must stop it); not
+/// following lets the fetch finish whatever happens to the caller — the app's opening fetch, which SwiftUI's
+/// `.task(id: phase)` cancels as soon as the phase changes (leaving within a second, Control Center, Notification
+/// Center). Such a fetch is still stopped by cancelling `work` itself (the background assertion's expiry).
+public enum FetchWait {
+    public static func value<T: Sendable>(of work: Task<T, Never>, followingCaller: Bool) async -> T {
+        guard followingCaller else { return await work.value }
+        return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+    }
+}
+
 /// Runs async work one at a time, in arrival order — the "one mutex for all fetches" rule (API-CONTRACT §6).
 /// An actor alone isn't enough: it lets a second call in at every `await`.
 actor SerialGate {
