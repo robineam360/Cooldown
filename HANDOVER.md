@@ -19,7 +19,26 @@ Still to do before the beta builds:
 - **Fold 7 (needs the phone on USB):** CCBG-113 — a ring tap and a body tap leave one screen in the stack, Back leaves
   the app from a tapped Alerts or Accounts, a tap during a Gemini or ChatGPT sign-in keeps the sign-in, the share
   chooser survives a widget tap. Then the empty group's "Choose group".
-  **The Fold 7 is back on 2026-12-07.** The APK to install is a fresh `assembleGithubRelease` from main.
+  **Robin connects the Fold 7 on 2026-12-06.** The APK to install is a fresh `assembleGithubRelease` from main.
+  Added 2026-12-05 by the pre-release review, same visit: CCBG-120 (Stale Strip Glyph) — a Work-filtered Strip, then
+  empty the group: no corner glyph over the message; CCBG-121 (Recreation Reset) — tap the notification, move to
+  another screen, switch dark mode: the app stays where it was; CCBG-122 (Notification Build Cost) — time a
+  notification build with three accounts and on a cold boot before changing any code. Then the Play screenshots (8
+  phone, 5 foldable) and the foreground-service video on the same build (`release/STORE-READINESS-2026-12.md` §1).
+- **Pre-release review, 2026-12-05** (`design/research/2026-12-05-pre-release-review/` on branches
+  `claude/review-android` and `claude/review-ios`): no High finding. Fixed and on main: Android CCBG-120, CCBG-121
+  (`44d675a`); iOS CCBG-114 (Glance Fetch Cut), CCBG-115 (Reload-All Budget), CCBG-116 (False Reset Frame), CCBG-117
+  (Sheet Swap), CCBG-118 (Lock Held At Suspend), CCBG-119 (Forget Race) (`5ecff22`; the other family's check blocked
+  on CCBG-119 and was closed by named tests and one code fix). All eight wait for a device check. Open: CCBG-122,
+  CCBG-123 (Signed-out Group Wording — Robin to choose: match iOS, new wording, or leave), and two findings inside
+  CCBG-118 that need a design call on the fetch time budgets.
+- **iPhone and iPad, after 2.0 (4) is on TestFlight:** besides the checks below, an Overview placed under 2.0 (3)
+  surviving the update, the widget reload count over a day (CCBG-115), opening and leaving the app at once
+  (CCBG-114), and the Live Activity's final frame (CCBG-116).
+- **Version:** Android v2.0.1, versionCode 28; iOS stays 2.0, build (4) (RUNBOOK Step 8 Log, 2026-12-05). Release
+  notes drafted: `release/docs/release-notes-v2.0.1.md` (fill the marked iOS line, the digest and the size).
+- **Store drafts ready:** `release/appstore/` (listing, review notes with two 5.2.2 wordings), `release/play/`
+  (listing §3 and §6, App access redraft, Data safety "Decision for Robin": the coordinator says keep Required).
 - Done 2026-12-04: the refresh follow-up from the Sol build check (`5f7f6bb`), the v2.0 status sweep (`dde99cf`), the
   store readiness audit (`release/STORE-READINESS-2026-12.md`, the checklist for the store step) and the docs wording
   for the lifted hold (`f942135`).
