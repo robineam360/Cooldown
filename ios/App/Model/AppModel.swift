@@ -97,11 +97,12 @@ final class AppModel {
             DemoData.load(demo, into: self)
         } else {
             isDemo = false
-            storage = Shared.storage
+            let shared = Shared.storage
+            storage = shared
             // CCBG-109 (Widget Refresh Stall): the widget extension fetches too; the shared lock keeps one fetch at a time
-            // across both processes.
-            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: storage,
-                                   lock: FetchLock(storage: storage))
+            // across both processes. CCBG-119 (Forget Race): a fetch writes nothing for an account no longer listed.
+            repo = UsageRepository(api: api, credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup), storage: shared,
+                                   lock: FetchLock(storage: shared), isKnown: { AccountsStore.lists($0, storage: shared) })
             accountsStore = AccountsStore(storage: storage)
             accounts = accountsStore.load()
             // CCRM-96 (Weekly First): settled once, at the first v2.0 launch — owed only to installs that already
@@ -324,12 +325,14 @@ final class AppModel {
 
     func remove(_ key: String) async {
         if reauthTarget == key { reauthTarget = nil }
-        await repo?.forget(key)
+        // CCBG-119 (Forget Race): off the account list first, so a fetch in either process that gets the lock after this
+        // finds it gone and writes nothing; then `forget` clears its files inside the lock, after any fetch running now.
         accounts.removeAll { $0.key == key }
         runFilterMemory()
         // The account on screen went: the All tab where it shows, else the first account (validSelection).
         selectedKey = Self.validSelection(selectedKey, accounts: accounts)
         save()
+        await repo?.forget(key)
         reload()
     }
 

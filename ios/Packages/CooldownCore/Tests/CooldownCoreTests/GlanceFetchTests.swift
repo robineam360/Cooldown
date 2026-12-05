@@ -57,6 +57,71 @@ struct GlanceFetchTests {
     }
 }
 
+/// CCBG-119 (Forget Race): removing an account while a fetch for it runs in the other process.
+@Suite("Forgetting an account during a fetch")
+struct ForgetRaceTests {
+
+    final class Listed: @unchecked Sendable {
+        private let lock = NSLock()
+        private var keys: Set<String>
+        init(_ keys: Set<String>) { self.keys = keys }
+        func remove(_ key: String) { _ = lock.withLock { keys.remove(key) } }
+        func contains(_ key: String) -> Bool { lock.withLock { keys.contains(key) } }
+    }
+
+    @Test("forget waits for the running fetch, then clears; the fetch, finding the account gone, wrote nothing")
+    func forgetDuringFetch() async throws {
+        let h = Harness()
+        let listed = Listed(["teams"])
+        let lock = FetchLock(storage: h.storage)
+        let clock = h.clock
+        let widget = UsageRepository(api: SlowAPI(h.api, delayNs: 300_000_000), credentials: h.creds, storage: h.storage,
+                                     lock: lock, isKnown: { listed.contains($0) }, now: { clock.now })
+        let app = UsageRepository(api: h.api, credentials: h.creds, storage: h.storage, lock: lock,
+                                  isKnown: { listed.contains($0) }, now: { clock.now })
+        h.api.queueUsage(HTTPResult(code: 200, body: claudeBody(session: 42, sessionReset: t0 + 3_600_000)))
+        h.api.queueProfile(HTTPResult(code: 200, body: proProfile))
+        let fetch = Task { await widget.refresh("teams", manual: false) }
+        try await Task.sleep(nanoseconds: 50_000_000)       // the widget holds the lock, its request on the wire
+        listed.remove("teams")                              // AppModel.remove: off the list first
+        await app.forget("teams")                           // then forget, inside the lock
+        #expect(await fetch.value.outcome == .superseded)
+        #expect(h.creds.load(profileKey: "teams") == nil)
+        #expect(AccountStateStore(storage: h.storage).load("teams").lastAttemptAtMs == 0)
+        #expect(SnapshotStore(storage: h.storage).load("teams") == nil)
+        #expect(HistoryStore(storage: h.storage).points(Profile(key: "teams", label: "teams")).isEmpty)
+    }
+
+    @Test("a renewal that lands after the account was removed is not saved")
+    func renewalAfterRemoval() async throws {
+        let h = Harness(expiresAtMs: t0 + 60_000)
+        let listed = Listed(["teams"])
+        let api = ScriptedAPI(usageHangs: false, renewGated: true)
+        let clock = h.clock
+        let repo = UsageRepository(api: api, credentials: h.creds, storage: h.storage, lock: FetchLock(storage: h.storage),
+                                   isKnown: { listed.contains($0) }, now: { clock.now })
+        let fetch = Task { await repo.refresh("teams", manual: false) }
+        try await api.waitForRenewal()
+        listed.remove("teams")
+        h.creds.clear(profileKey: "teams")                  // forget could not get the lock in time and cleared anyway
+        api.releaseRenewal(HTTPResult(code: 200, body: tokenBody(access: "a1", refresh: "r1")))
+        #expect(await fetch.value.outcome == .superseded)
+        #expect(h.creds.load(profileKey: "teams") == nil)   // no live refresh token left for a removed account
+        #expect(AccountStateStore(storage: h.storage).load("teams").lastAttemptAtMs == 0)
+    }
+
+    @Test("a fetch that gets the lock after the account went does not run")
+    func fetchAfterRemoval() async {
+        let h = Harness()
+        let clock = h.clock
+        let repo = UsageRepository(api: h.api, credentials: h.creds, storage: h.storage, isKnown: { _ in false },
+                                   now: { clock.now })
+        #expect(await repo.refresh("teams", manual: false).outcome == .superseded)
+        #expect(h.api.usageTokens.isEmpty)
+        #expect(AccountStateStore(storage: h.storage).load("teams").lastAttemptAtMs == 0)
+    }
+}
+
 /// The fake API with a usage request that takes `delayNs` (and stops early only if its own task is cancelled).
 final class SlowAPI: UsageAPI, @unchecked Sendable {
     let inner: FakeAPI

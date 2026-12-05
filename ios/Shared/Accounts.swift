@@ -45,6 +45,11 @@ struct AccountsStore: Sendable {
         guard let data = try? JSONEncoder().encode(accounts), let text = String(data: data, encoding: .utf8) else { return }
         storage.writeAtomically(text, to: file)
     }
+
+    /// CCBG-119 (Forget Race): whether the list on disk (either process's latest save) still holds `key`.
+    static func lists(_ key: String, storage: Storage) -> Bool {
+        AccountsStore(storage: storage).load().contains { $0.key == key }
+    }
 }
 
 /// Where the app and its widget extension share files and tokens (CCRM-93 (iOS Spike) proved both on the iPad).

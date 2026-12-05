@@ -35,12 +35,17 @@ public actor UsageRepository {
     let lock: FetchLock?
     /// How long a fetch waits for the other process's fetch before it gives up (`.inFlight`, nothing written).
     let lockWaitMs: Int64
+    /// CCBG-119 (Forget Race): whether an account is still in the account list (the App Group's `accounts.json`, read
+    /// afresh, so a removal in the other process counts). nil in tests that keep no list: every key counts as known.
+    let isKnown: (@Sendable (String) -> Bool)?
 
     public init(
         api: any UsageAPI, credentials: any CredentialStoring, storage: Storage,
         lock: FetchLock? = nil, lockWaitMs: Int64 = 30_000,
+        isKnown: (@Sendable (String) -> Bool)? = nil,
         now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
+        self.isKnown = isKnown
         self.lock = lock
         self.lockWaitMs = lockWaitMs
         self.api = api
@@ -105,7 +110,17 @@ public actor UsageRepository {
     public func snapshot(_ profileKey: String) -> Snapshot? { snapshots.load(profileKey) }
 
     /// Signing out: the token, the state, the snapshot and the history all go.
-    public func forget(_ profileKey: String) {
+    ///
+    /// CCBG-119 (Forget Race): inside the cross-process lock, so a fetch the other process (or this one) is running
+    /// finishes before anything is cleared; the caller removes the account from the account list first, so a fetch that
+    /// gets the lock afterwards finds it gone (`isKnown`) and writes nothing. If the lock cannot be had in time the
+    /// account is cleared anyway, and any fetch still running re-checks before it writes.
+    public func forget(_ profileKey: String) async {
+        guard let lock else { return clear(profileKey) }
+        if await lock.withLock(timeoutMs: lockWaitMs, { self.clear(profileKey) }) == nil { clear(profileKey) }
+    }
+
+    private nonisolated func clear(_ profileKey: String) {
         credentials.clear(profileKey: profileKey)
         states.clear(profileKey)
         snapshots.clear(profileKey)
@@ -113,6 +128,9 @@ public actor UsageRepository {
         history.clear(profile)
         sessions.clear(profile)
     }
+
+    /// CCBG-119: whether the account is still listed; a fetch writes nothing for one that was removed meanwhile.
+    private func stillKnown(_ key: String) -> Bool { isKnown?(key) ?? true }
 
     /// After a sign-in: save the grant and start the account clean.
     public func adopt(_ grant: TokenGrant, profileKey: String) throws {
@@ -128,6 +146,8 @@ public actor UsageRepository {
 
     private func fetch(_ key: String, manual: Bool, deadlineMs: Int64? = nil) async -> Result {
         let t0 = now()
+        // CCBG-119 (Forget Race): an account removed while this fetch waited for the lock is not fetched at all.
+        if !stillKnown(key) { return Self.skipped }
         var state = states.load(key)
         if Task.isCancelled { return Self.skipped }
         let creds: Credentials
@@ -198,6 +218,7 @@ public actor UsageRepository {
     private func handle(_ response: HTTPResult, key: String, creds: Credentials, state: inout AccountState, at t0: Int64) async -> Result {
         let parsed: UsageData? = response.code == 200 ? parse(response.body, creds.provider, at: t0) : nil
         if let parsed {
+            if !stillKnown(key) { return Self.skipped }
             let at = now()
             state.lastSuccessAtMs = at
             state.consecutive429 = 0
@@ -220,6 +241,7 @@ public actor UsageRepository {
                 _ = await readPlan(creds, &state, at: at)
             }
             let body = creds.provider == .chatgpt ? ChatGPTUsageParser.redactedBodyForStorage(response.body) : response.body
+            if !stillKnown(key) { return Self.skipped }     // removed during the plan read
             snapshots.save(Snapshot(profileKey: key, provider: creds.provider, body: body, fetchedAtMs: at,
                                     lastAttemptAtMs: at, lastKind: "success", lastMessage: "", plan: state.plan))
             let result = finish(key, &state, .success, at: at)
@@ -292,6 +314,8 @@ public actor UsageRepository {
             case .antigravity: TokenGrant.antigravity(body: response.body, previous: creds, nowMs: now())
             }
             guard let grant else { state.lastMessage = "no token in response"; return nil }
+            // CCBG-119 (Forget Race): never save a live refresh token for an account the user removed meanwhile.
+            guard stillKnown(key) else { state.lastMessage = "account removed"; return nil }
             try credentials.save(grant.credentials, profileKey: key)
             state.reauthNeeded = false
             state.firstRenewalFailAtMs = 0
@@ -346,6 +370,8 @@ public actor UsageRepository {
     // MARK: - Bookkeeping
 
     private func finish(_ key: String, _ state: inout AccountState, _ outcome: FetchOutcome, at t0: Int64) -> Result {
+        // CCBG-119 (Forget Race): no state or snapshot for an account removed during the fetch.
+        if !stillKnown(key) { return Self.skipped }
         state.lastAttemptAtMs = t0
         state.lastKind = Self.kind(outcome)
         if outcome != .success { state.lastMessage = outcome.message } else { state.lastMessage = "" }

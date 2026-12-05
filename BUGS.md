@@ -51,6 +51,20 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
 > on `claude/ios-prerelease`, none seen on a device yet.
 
+### CCBG-119 · Forget Race — a widget fetch running while an account was removed wrote it back, token included
+- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 8; not confirmed on a device) · iOS app and widget extension, removing an account
+- **Severity:** Low (needs a removal during a widget fetch; leaves a live refresh token and orphan files for a removed account)
+- **Symptom (by reading):** an account removed in the app while the widget extension fetched it: the fetch finished
+  afterwards and wrote state, snapshot and history for the removed key, and a renewal saved its Keychain item again —
+  a live refresh token on the phone for an account the user removed. The orphan files were never read.
+- **Cause:** `UsageRepository.forget` did not take the cross-process `FetchLock`, and a fetch never checked that its
+  account still existed before saving.
+- **Fix:** `forget` runs inside the lock (after any running fetch; cleared anyway if the lock cannot be had in time),
+  `AppModel.remove` takes the account off the list before calling it, and the repository takes an `isKnown` check
+  (`AccountsStore.lists`, the App Group's account list read afresh) that a fetch makes when it starts and again before
+  it saves a state, a snapshot, history or a renewed token; a fetch for a removed account writes nothing (`superseded`).
+  Tests: `ForgetRaceTests` (3, CooldownCore).
+
 ### CCBG-118 · Lock Held At Suspend — the first fetch after a sign-in held the App Group lock with no background time
 - **Status:** **Fixed, device check pending** for finding 5; findings 3 and 4 **left open** (below) (found 2026-12-05 by the pre-release review, findings 5, 3, 4; none seen on a device) · iOS app and widget extension, the cross-process fetch lock
 - **Severity:** Low (needs a suspension in a short window; the cost is a 0xdead10cc kill and, at worst, a lost rotated token and "Sign in again")

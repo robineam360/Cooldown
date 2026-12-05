@@ -18,7 +18,8 @@ enum WidgetFetch {
         Antigravity.configure(clientSecret: info["AntigravityClientSecret"] as? String)
         let storage = Shared.storage
         return UsageRepository(api: APIClient(), credentials: CredentialStore.shared(accessGroup: Shared.keychainGroup),
-                               storage: storage, lock: FetchLock(storage: storage), lockWaitMs: WidgetRefresh.lockWaitMs)
+                               storage: storage, lock: FetchLock(storage: storage), lockWaitMs: WidgetRefresh.lockWaitMs,
+                               isKnown: { AccountsStore.lists($0, storage: storage) })
     }()
 
     /// Fetches every due account for the timeline of `kind`. CCBG-115 (Reload-All Budget): a reload the extension asks
