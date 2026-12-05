@@ -51,6 +51,26 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > (`design/research/2026-12-05-pre-release-review/ios.md` on `claude/review-ios`, findings 1–9). All iOS only; all fixed
 > on `claude/ios-prerelease`, none seen on a device yet.
 
+### CCBG-118 · Lock Held At Suspend — the first fetch after a sign-in held the App Group lock with no background time
+- **Status:** **Fixed, device check pending** for finding 5; findings 3 and 4 **left open** (below) (found 2026-12-05 by the pre-release review, findings 5, 3, 4; none seen on a device) · iOS app and widget extension, the cross-process fetch lock
+- **Severity:** Low (needs a suspension in a short window; the cost is a 0xdead10cc kill and, at worst, a lost rotated token and "Sign in again")
+- **Symptom (by reading):** a sign-in or "Sign in again" finishes and the user switches straight back to Safari while its
+  first fetch runs. That fetch holds the `flock` in the App Group with no background-task assertion, and iOS kills an app
+  suspended holding a lock in a shared container; if a renewal reply had not been saved yet, the rotated refresh token
+  is lost.
+- **Cause:** the two `repo.refresh` calls after a sign-in (`AppModel.addAccount`) bypassed the assertion wrapper that
+  CCBG-109 (Widget Refresh Stall) put around `refresh(manual:)`.
+- **Fix (finding 5):** both now run through `AppModel.fetchUnderAssertion`, the same wrapper as every other app fetch
+  (begin the assertion, cancel the fetch and end it on expiry), and finish even if their caller is cancelled
+  (CCBG-114 (Glance Fetch Cut)'s rule). No unit test: it is UIKit wiring, unchanged in behaviour apart from the
+  assertion; the wrapper itself is CCBG-109's.
+- **Left open — findings 3 and 4, a renewal still on the wire when the widget's timeline returns (3) or the app's
+  background time runs out (4):** the small change the review offered, a token-request timeout shorter than the 5 s
+  reserve, is not safe: `URLRequest.timeoutInterval` is an idle timeout, so it does not bound the request, and a client
+  that gives up after the server has rotated the refresh token loses that token — the very loss it is meant to prevent.
+  The real fixes (keep the timeline waiting until a renewal ends; start no renewal when `backgroundTimeRemaining` is
+  short) change the widget's and the app's time budgets and need a design call, so they are not in this batch.
+
 ### CCBG-117 · Sheet Swap — a link from a widget replaced a sign-in sheet that was in progress
 - **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review, finding 7) · iOS app, deep links over a sign-in sheet
 - **Severity:** Low (the sign-in has to be started again)

@@ -218,8 +218,8 @@ final class AppModel {
 
     /// CCBG-109 (Widget Refresh Stall): the fetch holds a file lock in the App Group; iOS kills an app suspended while
     /// holding one (0xdead10cc), so every fetch the app runs asks for time to finish if the app is sent to the background
-    /// mid-fetch. When that time runs out the fetch
-    /// is cancelled (no new account, lock wait or request starts; what was cut off writes nothing and stays due) and the
+    /// mid-fetch — the refreshes and, since CCBG-118 (Lock Held At Suspend), the first fetch after a sign-in. When that
+    /// time runs out the fetch is cancelled (no new account, lock wait or request starts; what was cut off writes nothing and stays due) and the
     /// assertion ends at once. A renewal already sent still saves its rotated token inside the lock; if the app is killed
     /// first, the kernel drops the lock and the next refresh starts clean.
     private func fetchUnderAssertion(followsCaller: Bool, _ body: @escaping @Sendable (UsageRepository) async -> Void) async {
@@ -359,7 +359,8 @@ final class AppModel {
             accounts[i].addedAtMs = Self.clock()
             selectedKey = target
             save()
-            _ = await repo?.refresh(target, manual: true)
+            // CCBG-118 (Lock Held At Suspend): the first fetch takes the App Group lock, so it runs under the assertion too.
+            await fetchUnderAssertion(followsCaller: false) { _ = await $0.refresh(target, manual: true) }
             reload()
             await Surfaces.update(self)
             return
@@ -371,7 +372,7 @@ final class AppModel {
         runFilterMemory()
         selectedKey = key
         save()
-        _ = await repo?.refresh(key, manual: true)
+        await fetchUnderAssertion(followsCaller: false) { _ = await $0.refresh(key, manual: true) }
         reload()
         // Reset alerts are on by default (5h If busy, Weekly Always, as on Android), so ask once, here.
         await ResetAlerts.requestPermission()
