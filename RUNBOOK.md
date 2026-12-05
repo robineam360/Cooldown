@@ -1704,6 +1704,17 @@ rollout) and replaced by a new versionCode on both channels.
     (P20 in that file). Apple's guideline 5.2.2 answer (A10) stays open: no written permission exists. The docs
     wording for the lifted hold landed the same day (`f942135`, Robin: "Yes land it"). The Fold 7 is back on
     2026-12-07; CCBG-113 (Tap Stack)'s device check and the beta cut wait for it.
+  - **2026-12-05 — store wording, support URL, rollout, version.** (a) Gate finding 6 closed: Robin agreed to "Cooldown
+    is an independent project by EAM360" in place of "an independent community project" (Play and App Store listings,
+    the review notes; same length, so the counts stand). (b) App Store support URL: the GitHub project's front page,
+    with the EAM360 e-mail as contact (Robin: "Latter"), not the Issues page. (c) Gate finding 5 (staged against full
+    rollout): Play's help says a staged rollout is for updates only and the percentage is not offered on a first
+    release (support.google.com/googleplay/android-developer/answer/6346149), so the first release is a full rollout;
+    read the Console on the day, and check there that Managed publishing still holds a first publication. (d) Version:
+    iOS stays 2.0, build (4); Android is v2.0.1 (28), because the GitHub tag v2.0 is spent and the update check
+    compares the release tag (`UpdateCheck.kt`). (e) The App Store listing copy and review notes are in
+    `release/appstore/` (`8c5b39b`), and a dry `bundlePlayRelease` from main built clean. Running: two independent
+    reviews of every change since v2.0 (`design/research/2026-12-05-pre-release-review/`, on their own branches).
 
 ---
 

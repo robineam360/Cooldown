@@ -116,7 +116,7 @@ Notes if Robin wants to raise it first.
 ### Wording B — fuller
 
 > Cooldown shows a person their own usage limits on Claude (Anthropic), ChatGPT (OpenAI) and Gemini (Google). It is
-> an independent community app, published by EAM360. It is not affiliated with, endorsed by or supported by any of
+> an independent project by EAM360. It is not affiliated with, endorsed by or supported by any of
 > the three, and its store page and Settings say so.
 >
 > None of the three offers a public way for an app to read a personal plan's usage. Cooldown therefore signs in the

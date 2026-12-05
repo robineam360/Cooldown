@@ -86,7 +86,7 @@ Privacy
 Free and open source. The code is at github.com/robineam360/Cooldown
 
 Please read: this app is unofficial
-Cooldown is an independent community project. It is not affiliated with, endorsed by or supported by Anthropic, OpenAI or Google. "Claude" is a trademark of Anthropic, PBC. "ChatGPT" is a trademark of OpenAI. "Gemini" and "Antigravity" are trademarks of Google LLC. Provider names are used only to describe which accounts the app works with.
+Cooldown is an independent project by EAM360. It is not affiliated with, endorsed by or supported by Anthropic, OpenAI or Google. "Claude" is a trademark of Anthropic, PBC. "ChatGPT" is a trademark of OpenAI. "Gemini" and "Antigravity" are trademarks of Google LLC. Provider names are used only to describe which accounts the app works with.
 
 Before you install: none of the three services offers a public way for an app to read your plan usage. Cooldown signs in the way each service's own command-line tool does, on that service's own page, and reads the usage numbers its apps show. For Gemini it must also send that tool's identifier, so this sign-in is the least certain of the three. No provider has approved this. A provider can change or close this route at any time, sign Cooldown out, or act on an account that uses it. Use it at your own discretion.
 ```
@@ -126,15 +126,15 @@ The first App Store release of Cooldown.
 - **Primary: Utilities.** A small meter that lives on widgets and the Lock Screen.
 - **Secondary: Productivity.** Optional. Robin decides.
 
-## 8. URLs — Robin decides
+## 8. URLs — decided by Robin, 2026-12-05
+
+**Support URL: the GitHub project's front page; contact: the EAM360 e-mail below.** Not the Issues page.
 
 | Field | Suggestion | Where it comes from |
 |---|---|---|
-| Support URL (required) | `https://github.com/robineam360/Cooldown/issues` | The repo's Issues page. Not verified that Issues is enabled. |
-| Support URL, alternative | `https://github.com/robineam360/Cooldown` | The repo's front page, the "Website" on the Play listing |
+| Support URL (required) | `https://github.com/robineam360/Cooldown` | The GitHub project's front page, the "Website" on the Play listing |
 | Marketing URL (optional) | `https://github.com/robineam360/Cooldown` | Same page; leave empty if Robin prefers |
 | Privacy policy URL | `https://github.com/robineam360/Cooldown/blob/main/docs/privacy.md` | Already used on Play; `docs/privacy.md` names EAM360 Cooldown |
 | Contact | `robin@eam360.com` | Play listing, privacy policy |
 
-An Issues page asks the user to sign in to GitHub. If Robin wants a support route with no account, use the mailto
-contact in the support text and the repo front page as the URL.
+The Issues page was not chosen: it asks the user to sign in to GitHub.

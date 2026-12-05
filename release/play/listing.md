@@ -114,7 +114,7 @@ Privacy
 Free and open source. The code is at github.com/robineam360/Cooldown
 
 Please read: this app is unofficial
-Cooldown is an independent community project. It is not affiliated with, endorsed by or supported by Anthropic, OpenAI or Google. "Claude" is a trademark of Anthropic, PBC. "ChatGPT" is a trademark of OpenAI. "Gemini" and "Antigravity" are trademarks of Google LLC. Provider names are used only to describe which accounts the app works with.
+Cooldown is an independent project by EAM360. It is not affiliated with, endorsed by or supported by Anthropic, OpenAI or Google. "Claude" is a trademark of Anthropic, PBC. "ChatGPT" is a trademark of OpenAI. "Gemini" and "Antigravity" are trademarks of Google LLC. Provider names are used only to describe which accounts the app works with.
 
 Account risk: Cooldown reads undocumented usage endpoints using your own sign-in. The providers have not sanctioned this, so they could revoke the sign-in or flag the account. Use it at your own discretion.
 ```
