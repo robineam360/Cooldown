@@ -76,7 +76,7 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   thread, or cache the signed-in set.
 
 ### CCBG-121 · Recreation Reset — a recreation after a tap from outside drops the screen, tab and visit state
-- **Status:** **Fixed, device check pending** (found 2026-12-05 by the pre-release review)
+- **Status:** **Fixed, verified on the Fold 7 2026-12-08** (after a tap-style launch into Settings › Alerts, moved to Appearance, then switched light and dark mode: the activity was recreated and stayed on Appearance) (found 2026-12-05 by the pre-release review)
 - **Severity:** Low
 - **Symptom:** the user taps the notification, a reset ping or a widget while the app is open (`onNewIntent`, so
   `nav.seq` ≥ 1), then the activity is recreated (system dark mode, font scale, locale). The app jumps back to the launch
@@ -239,7 +239,7 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   when the fetch itself is cancelled.
 
 ### CCBG-113 · Tap Stack — every notification, widget or shortcut tap stacks a new Cooldown screen
-- **Status:** **Fixed, device check pending** (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
+- **Status:** **Fixed, verified on the Fold 7 2026-12-08** (cover screen, release-signed build of main 29de893 over wireless adb: Robin's notification body and ring taps with the app open each left one MainActivity record, and Back went to the launcher; tap-style launches with `settings=accounts`, `settings=alwaysOn` and `summaryAll` opened Settings › Accounts, Settings › Alerts and All in the same record. Not checked: a tap during a sign-in, the share chooser, the empty group's "Choose group" (it would mean emptying one of Robin's groups)) (found 2026-12-02 on the Fold 7 inner screen; Robin 2026-12-02: fix) · Android, every tap into the app from outside: the always-on notification, reset pings, widgets, app shortcuts
 - **Severity:** Low (the right screen shows; Back walks through stale copies, and one case drops the tap's target)
 - **Symptom:** since CCRM-2 (Notification Tap Target) the tap intents carried no launch flags, MainActivity had the standard
   launch mode and no `onNewIntent`. (1) A tap whose intent differs from the task's root intent started a second
