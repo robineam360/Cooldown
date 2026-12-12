@@ -50,6 +50,19 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > Wording) come from the Android half of the review (`design/research/2026-12-05-pre-release-review/android.md` on
 > `origin/claude/review-android`). Read from code; none seen on a device.
 
+### CCBG-124 · Portrait Pane Gap — iPad portrait leaves a band of empty space between a short account list and the Pace map
+- **Status:** **Open — wireframe with Robin** (found 2026-12-12 by Robin on his iPad, TestFlight 2.0 (3); wireframe
+  `design/2026-12-12-ipad-fit-list-wireframe.html` rev A)
+- **Severity:** Medium (the first iPad screen, and the iPad App Store screenshots)
+- **Symptom:** on iPad portrait (and the iPhone Duo's inner screen, tall and flat) the All tab gives the Weekly list half the
+  content area whatever it holds. With three accounts about 133 pt of empty black sits between "Checked just now" and the
+  Pace map, which hugs the bottom. The account page has the same gap, larger (≈321 pt).
+- **Cause:** CCRM-116 (Inner Panes) splits a stacked, flat window evenly (`PaneGeometry.swift:42`); spare room stays at the
+  foot of each pane by design (spec/mobile/surfaces/app.md "Inner panes").
+- **Fix idea (Robin chose "fit the list to its rows", 2026-12-12):** the top pane takes its content's height, 120 pt up to
+  today's half; the Pace map or chart takes the rest. Stacked and flat only. A visible change, so the wireframe is
+  approved first.
+
 ### CCBG-123 · Signed-out Group Wording — the empty-group line says "No Work accounts" when the group's only account is signed out
 - **Status:** **Open — wording with Robin** (found 2026-12-05 by the pre-release review)
 - **Severity:** Low
