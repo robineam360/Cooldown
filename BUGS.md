@@ -51,12 +51,15 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > `origin/claude/review-android`). Read from code; none seen on a device.
 
 ### CCBG-124 · Portrait Pane Gap — iPad portrait leaves a band of empty space between a short account list and the Pace map
-- **Status:** **Open — wireframe with Robin** (found 2026-12-12 by Robin on his iPad, TestFlight 2.0 (3); wireframe
-  `design/2026-12-12-ipad-fit-list-wireframe.html` rev A)
+- **Status:** **Open — wireframe approved, building** (found 2026-12-12 by Robin on his iPad, TestFlight 2.0 (3); wireframe
+  `design/2026-12-12-ipad-fit-list-wireframe.html` rev B, approved 2026-12-13: Robin decided Q1 (cap at half) and Q2
+  (the account chart fills), then delegated the rest to a Fable review and said proceed; Fable decided Q3 (accept the
+  larger divider move on the Duo))
 - **Severity:** Medium (the first iPad screen, and the iPad App Store screenshots)
 - **Symptom:** on iPad portrait (and the iPhone Duo's inner screen, tall and flat) the All tab gives the Weekly list half the
-  content area whatever it holds. With three accounts about 133 pt of empty black sits between "Checked just now" and the
-  Pace map, which hugs the bottom. The account page has the same gap, larger (≈321 pt).
+  content area whatever it holds. With three accounts 133 pt (stock zoom; 230 pt on Robin's iPad at
+  More Space) of empty black sits between "Checked just now" and the
+  Pace map, which hugs the bottom. The account page has the same gap, larger.
 - **Cause:** CCRM-116 (Inner Panes) splits a stacked, flat window evenly (`PaneGeometry.swift:42`); spare room stays at the
   foot of each pane by design (spec/mobile/surfaces/app.md "Inner panes").
 - **Fix idea (Robin chose "fit the list to its rows", 2026-12-12):** the top pane takes its content's height, 120 pt up to
