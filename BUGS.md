@@ -81,6 +81,10 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 - **Fix idea (Robin chose "fit the list to its rows", 2026-12-12):** the top pane takes its content's height, 120 pt up to
   today's half; the Pace map or chart takes the rest. Stacked and flat only. A visible change, so the wireframe is
   approved first.
+- **Build check (Sol, 2 calls):** five concerns on f389b69; 430c3f9 closed (2) width key and (5) pixel steps; three stay
+  open as device checks, not blocking: the first frame still uses the scroll view's ideal height (logs match the
+  content in every case), a same-width return from the background may glide 0.2 s to a changed height, and a rotation
+  during the 3 s filter hint on a cold cache.
 
 ### CCBG-123 · Signed-out Group Wording — the empty-group line says "No Work accounts" when the group's only account is signed out
 - **Status:** **Open — wording with Robin** (found 2026-12-05 by the pre-release review)
