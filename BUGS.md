@@ -65,6 +65,12 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
   `design/research/2026-12-13-ccbg124/` (iPad Pro 11″ and 13″): 3 rows 402.5, 6 rows 320, 10 rows 460, all as the
   wireframe. Still to check on a device: Robin's iPad at More Space, the Duo (flat, half open, a fold round trip),
   pull to refresh on a list that exactly fits, the hint, and the motion.
+- **Build check (2026-12-13, iOS):** the other family's five concerns closed in `PaneFit` (CooldownCore, tested in
+  `PaneGeometryTests`): the layout pass's ideal is snapped to the nearest pixel like the laid-out content (it measured
+  258.2 against a reported 258.0 on the account page), the measure is keyed by the scroll view's width, entering a
+  fitted pose or the foreground revalidates without motion, the hint is subtracted from every measure and a held
+  height survives a cache miss, and heights compare in device pixels. `Step3PadTests.testCCBG124_panesLog` drives
+  launch, a tab switch, a turn and the hint with 3, 6 and 10 rows; the `panes` log shows first frame = measure in each.
 - **Severity:** Medium (the first iPad screen, and the iPad App Store screenshots)
 - **Symptom:** on iPad portrait (and the iPhone Duo's inner screen, tall and flat) the All tab gives the Weekly list half the
   content area whatever it holds. With three accounts 133 pt (stock zoom; 230 pt on Robin's iPad at

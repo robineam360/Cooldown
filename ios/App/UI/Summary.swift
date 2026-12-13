@@ -103,7 +103,7 @@ struct SummaryView: View {
         Group {
             if panes {
                 // CCBG-124 (Portrait Pane Gap): stacked and flat, the list's pane is as tall as the list.
-                PaneSplit(fitsFirst: true) {
+                PaneSplit(fitsFirst: true, name: "all") {
                     TrackedScroll(tab: tab) {
                         VStack(alignment: .leading, spacing: 12) {
                             if model.noticeOwed { WeeklyFirstNoticeView() }
@@ -190,6 +190,8 @@ struct SummaryList: View {
             if let notice = notice ?? previewNotice {
                 Text("No \(notice.label) accounts yet. Tag one in Settings.").font(.system(size: 12)).foregroundStyle(p.sub)
                     .padding(.top, 2).padding(.bottom, 2)
+                    // CCBG-124 (Portrait Pane Gap): the list's pane is sized without the hint.
+                    .paneHint()
             }
             ForEach(entries) { entry in
                 Rectangle().fill(p.line).frame(height: 1).padding(.vertical, 8)

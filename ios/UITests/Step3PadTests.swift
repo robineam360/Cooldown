@@ -139,6 +139,31 @@ final class Step3PadTests: XCTestCase {
         closeSheet()
     }
 
+    // CCBG-124 (Portrait Pane Gap) build check: drives launch, a tab switch, a rotation round trip and the filter hint
+    // with 3, 6 and 10 rows on the simulator; the evidence is the app's `panes` log (category panes), read afterwards
+    // with `log show` (each relaunch is a new process id; the steps follow in this order).
+    func testCCBG124_panesLog() {
+        for name in ["standard", "map", "dense"] {
+            relaunch(["-demo", name, "-tab", "__all__"], landscape: false)
+            shot("ccbg124-\(name)-launch", tree: false)
+            tap("Teams", contains: true)
+            tap("All")
+            shot("ccbg124-\(name)-tabs", tree: false)
+            rotate(true)
+            rotate(false)
+            shot("ccbg124-\(name)-rotated", tree: false)
+        }
+        // The hint: an upgrade leaves every account Personal, so Work is an empty group; a turn while it shows.
+        relaunch(["-demo", "upgraded", "-tab", "__all__"], landscape: false)
+        if let e = find("Work, ", contains: true) { e.tap() }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCUIDevice.shared.orientation = .portrait
+        shot("ccbg124-hint", tree: false)
+        sleep(4)
+        shot("ccbg124-hint-gone", tree: false)
+        rotate(true)
+    }
+
     // P4 — Appearance › Tag marks, all four states (CCRM-118), real accounts; restored.
     func testP4_tagMarks() {
         openSettings()

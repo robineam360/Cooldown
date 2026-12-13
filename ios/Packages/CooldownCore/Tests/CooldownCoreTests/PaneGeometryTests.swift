@@ -143,4 +143,61 @@ final class PaneGeometryTests: XCTestCase {
         XCTAssertEqual(PaneGeometry.split(size: size, firstContent: nil), PaneGeometry.split(size: size))
         XCTAssertEqual(PaneGeometry.split(size: size).first.height, 535.5)
     }
+
+    // MARK: CCBG-124 build check: PaneFit
+
+    /// Concern 5: a 1 px step at 3× (0.33 pt) is a change; sub-pixel noise is not.
+    func testOnePixelAtThreeXIsAChange() {
+        XCTAssertFalse(PaneFit.same(402 + 1.0 / 3, 402 + 2.0 / 3, scale: 3))
+        XCTAssertTrue(PaneFit.same(402.5, 402.5001, scale: 3))
+        XCTAssertTrue(PaneFit.glides(oldWidth: 794, oldHeight: 402 + 1.0 / 3, newWidth: 794, newHeight: 402 + 2.0 / 3,
+                                     fitted: true, scale: 3))
+        XCTAssertFalse(PaneFit.glides(oldWidth: 794, oldHeight: 402.5, newWidth: 794, newHeight: 402.5, fitted: true, scale: 2))
+    }
+
+    /// Concern 3: a first measure, a new width or a pose just entered never glides.
+    func testOnlyAFittedSameWidthChangeGlides() {
+        XCTAssertFalse(PaneFit.glides(oldWidth: nil, oldHeight: 0, newWidth: 794, newHeight: 402.5, fitted: true, scale: 2))
+        XCTAssertFalse(PaneFit.glides(oldWidth: 1087, oldHeight: 300, newWidth: 794, newHeight: 402.5, fitted: true, scale: 2))
+        XCTAssertFalse(PaneFit.glides(oldWidth: 794, oldHeight: 300, newWidth: 794, newHeight: 402.5, fitted: false, scale: 2))
+        XCTAssertTrue(PaneFit.glides(oldWidth: 794, oldHeight: 300, newWidth: 794, newHeight: 402.5, fitted: true, scale: 2))
+    }
+
+    /// Concern 2: the measure is keyed by the pane width it was laid out at and used only at that width.
+    func testAMeasureIsUsedOnlyAtItsPaneWidth() {
+        var asked = 0
+        let ideal: () -> Double = { asked += 1; return 500 }
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: 794, measureHeight: 402.5, paneWidth: 794, held: false,
+                                             hint: 0, scale: 2, ideal: ideal), 402.5)
+        XCTAssertEqual(asked, 0)
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: 794.2, measureHeight: 402.5, paneWidth: 794, held: false,
+                                             hint: 0, scale: 2, ideal: ideal), 402.5)
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: 930, measureHeight: 402.5, paneWidth: 794, held: false,
+                                             hint: 0, scale: 2, ideal: ideal), 500)
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: nil, measureHeight: 0, paneWidth: 794, held: false,
+                                             hint: 0, scale: 2, ideal: ideal), 500)
+        XCTAssertEqual(asked, 2)
+    }
+
+    /// Concern 4: held, the frozen height survives a cache miss; a first measure leaves the hint out.
+    func testTheHeldHintKeepsTheFrozenHeight() {
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: 930, measureHeight: 402.5, paneWidth: 794, held: true,
+                                             hint: 18, scale: 2, ideal: { 520.5 }), 402.5)
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: nil, measureHeight: 0, paneWidth: 794, held: true,
+                                             hint: 18, scale: 2, ideal: { 420.5 }), 402.5)
+        XCTAssertEqual(PaneFit.content(measured: 420.5, hint: 18, scale: 2), 402.5)
+        XCTAssertEqual(PaneFit.content(measured: 402.2, hint: 0, scale: 2), 402.5)
+        XCTAssertEqual(PaneFit.content(measured: 402.2, hint: 0, scale: 3), 402 + 1.0 / 3, accuracy: 1e-9)
+    }
+
+    /// Concern 1: the layout pass's unsnapped ideal lands on the pixel the laid-out content reports (simulator, iPad Pro
+    /// 11″ at 2×: ideal 258.2, reported 258.0).
+    func testTheFirstFrameSnapsLikeTheLaidOutContent() {
+        XCTAssertEqual(PaneFit.idealContent(258.2, hint: 0, scale: 2), 258.0)
+        XCTAssertEqual(PaneFit.idealContent(258.3, hint: 0, scale: 2), 258.5)
+        XCTAssertEqual(PaneFit.idealContent(420.7, hint: 18.2, scale: 2), 402.5)
+        XCTAssertEqual(PaneFit.layoutContent(measureWidth: nil, measureHeight: 0, paneWidth: 794, held: false,
+                                             hint: 0, scale: 2, ideal: { 258.2 }),
+                       PaneFit.content(measured: 258.0, hint: 0, scale: 2))
+    }
 }

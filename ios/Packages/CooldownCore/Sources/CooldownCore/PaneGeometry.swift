@@ -80,3 +80,54 @@ public enum PaneGeometry {
         }
     }
 }
+
+/// CCBG-124 (Portrait Pane Gap), rev B: how the app turns measures into the `firstContent` it hands `PaneGeometry.split`.
+/// Pure, so the build check's cases (pixel steps, the width key, the held hint, the first-frame fallback) are pinned.
+public enum PaneFit {
+    /// A length in whole device pixels (the unit two heights are compared in, so a 1 px step at 3× — 0.33 pt — counts).
+    public static func pixels(_ length: Double, scale: Double) -> Int { Int((length * max(scale, 1)).rounded()) }
+
+    /// Rounded up to the next device pixel.
+    public static func roundUp(_ length: Double, scale: Double) -> Double {
+        let s = max(scale, 1)
+        return (length * s).rounded(.up) / s
+    }
+
+    /// Same length on screen: equal in device pixels.
+    public static func same(_ a: Double, _ b: Double, scale: Double) -> Bool { pixels(a, scale: scale) == pixels(b, scale: scale) }
+
+    /// The content the rule sizes to: the marked content's measure without the filter's hint ("the pane is sized
+    /// without it"), rounded up to a device pixel.
+    public static func content(measured: Double, hint: Double, scale: Double) -> Double {
+        roundUp(max(0, measured - max(0, hint)), scale: scale)
+    }
+
+    /// The content as the layout pass measures it (the pane's ideal height, unsnapped), the hint taken out, snapped to the
+    /// nearest device pixel as SwiftUI snaps the laid-out content the marker later reports — so the first frame and the
+    /// later measure agree (CCBG-124 build check, concern 1: 258.2 unsnapped is laid out, and reported, as 258.0 at 2×).
+    public static func idealContent(_ ideal: Double, hint: Double, scale: Double) -> Double {
+        let s = max(scale, 1)
+        return (max(0, ideal - max(0, hint)) * s).rounded() / s
+    }
+
+    /// The content height the layout uses for a pane `paneWidth` wide. A measure is used only when it was taken at this
+    /// pane width (compared in device pixels); while the hint is held the frozen measure is kept whatever the width;
+    /// otherwise (no measure yet, or another width) the first frame measures in the layout pass (`ideal`, the pane's
+    /// scroll content as laid out at this width), the hint taken out.
+    public static func layoutContent(measureWidth: Double?, measureHeight: Double, paneWidth: Double, held: Bool,
+                                     hint: Double, scale: Double, ideal: () -> Double) -> Double {
+        if let measureWidth {
+            if held || same(measureWidth, paneWidth, scale: scale) { return measureHeight }
+        }
+        return idealContent(ideal(), hint: hint, scale: scale)
+    }
+
+    /// Whether a new measure moves the divider with the 0.2 s glide: only a change of at least one device pixel, at the
+    /// same pane width, in a pose that is already fitted. A first measure, a new width or a pose just entered is applied
+    /// at once.
+    public static func glides(oldWidth: Double?, oldHeight: Double, newWidth: Double, newHeight: Double,
+                              fitted: Bool, scale: Double) -> Bool {
+        guard fitted, let oldWidth, same(oldWidth, newWidth, scale: scale) else { return false }
+        return !same(oldHeight, newHeight, scale: scale)
+    }
+}

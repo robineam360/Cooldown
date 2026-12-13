@@ -360,7 +360,7 @@ struct AccountCards: View {
                 && tileContent(nowMs: model.nowMs) != nil
             // CCBG-124 (Portrait Pane Gap): stacked and flat, the Usage pane is as tall as its content and the chart takes
             // the rest (up to 1.15 × its width); the one-pane page (no tile) keeps today's frame.
-            PaneSplit(hasSecond: hasTile, fitsFirst: true) {
+            PaneSplit(hasSecond: hasTile, fitsFirst: true, name: account.key) {
                 ScrollView {
                     VStack(spacing: 12) {
                         AccountHeader(account: account)

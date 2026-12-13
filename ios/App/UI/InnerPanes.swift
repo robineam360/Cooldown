@@ -17,26 +17,41 @@ enum PaneLog {
 /// Each pane gets exactly its frame; what scrolls is up to the pane.
 ///
 /// CCBG-124 (Portrait Pane Gap), design/2026-12-12-ipad-fit-list-wireframe.html rev B: with `fitsFirst`, stacked and flat,
-/// the first pane is as tall as its scroll content (marked `paneContent`), capped at today's half. The first frame is
-/// already fitted: `PaneLayout` asks the pane its ideal height in the layout pass whenever no measure exists for this
-/// width (launch, tab switch, rotation, unfold). After that the content's own measure drives the height, so a change
-/// moves the divider in 0.2 s and a held measure (the filter's hint) keeps it still.
+/// the first pane is as tall as its scroll content (marked `paneContent`, the filter's hint left out), capped at today's
+/// half. The rules are `PaneFit` (CooldownCore, unit-tested). A measure is keyed by the pane (scroll view) width the
+/// content was laid out at; where none exists for this width (launch, a turn) `PaneLayout` measures the pane in the
+/// layout pass, so the first frame is already fitted. Entering a fitted pose or coming back from the background
+/// revalidates the measure without motion; after that a change of a device pixel or more glides in 0.2 s, and while the
+/// hint shows the height stays frozen, through a cache miss too.
 struct PaneSplit<First: View, Second: View>: View {
     /// nil second pane: the first pane alone, never across the fold (`PaneGeometry.single`).
     var hasSecond = true
     /// CCBG-124: fit the first pane to its content (the All tab and the account page only).
     var fitsFirst = false
+    /// CCBG-124: names the page in the `panes` log (two fitting splits can be alive at once, one per tab).
+    var name = ""
     @ViewBuilder let first: First
     @ViewBuilder let second: Second
     @Environment(\.displayScale) private var scale
-    /// The first pane's content as last measured (rounded up to a device pixel), with the width it was measured at.
-    @State private var fit: PaneContent?
+    @Environment(\.scenePhase) private var phase
+    /// What the layout sizes the first pane to: the content (hint out, rounded up to a device pixel) and the pane width
+    /// it was laid out at.
+    @State private var fit: PaneMeasure?
+    /// The latest report that was not held, in any pose: what entering a fitted pose revalidates against.
+    @State private var latest: PaneMeasure?
+    /// From the latest report: the hint is showing (the height is frozen), and its height.
+    @State private var held = false
+    @State private var hint: CGFloat = 0
+    /// The pose is stacked and flat with two fitting panes.
+    @State private var fitted = false
 
     var body: some View {
         GeometryReader { proxy in
             let fold = Self.fold(proxy)
-            PaneLayout(fold: fold, hasSecond: hasSecond, fits: fitsFirst && hasSecond, scale: scale,
-                       fitWidth: fit?.width, fitHeight: fit?.height ?? 0) {
+            let fits = fitsFirst && hasSecond
+            let fittedNow = fits && fold == nil && PaneGeometry.axis(for: proxy.size) == .stacked
+            PaneLayout(fold: fold, hasSecond: hasSecond, fits: fits, scale: scale,
+                       fitWidth: fit?.width, fitHeight: fit?.height ?? 0, held: held, hint: hint, name: name) {
                 first
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 second
@@ -46,22 +61,57 @@ struct PaneSplit<First: View, Second: View>: View {
                     .accessibilityHidden(!hasSecond)
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
-            .onPreferenceChange(PaneContentKey.self) { reported in
-                guard fitsFirst, let reported, !reported.held else { return }
-                let next = PaneContent(width: reported.width, height: PaneLayout.roundUp(reported.height, scale: scale))
-                guard let old = fit, abs(old.width - next.width) < 0.5 else {
-                    // First measure, or a new width (a turn): the layout already measured it; no motion.
-                    fit = next
+            .onPreferenceChange(PaneReportKey.self) { reported in
+                guard fitsFirst, let reported, let width = reported.width, let height = reported.height else { return }
+                held = reported.held
+                hint = reported.hint
+                guard !reported.held else {
+                    PaneLog.log.notice("panes \(name, privacy: .public) held at \(fit?.height ?? -1, privacy: .public) (report \(height, privacy: .public) hint \(reported.hint, privacy: .public))")
                     return
                 }
-                guard abs(old.height - next.height) >= 0.5 else { return }
-                withAnimation(.easeInOut(duration: 0.2)) { fit = next }
+                let next = PaneMeasure(width: width, height: PaneFit.content(measured: height, hint: reported.hint, scale: scale))
+                PaneLog.log.notice("panes \(name, privacy: .public) measured content \(next.height, privacy: .public) at pane width \(width, privacy: .public) (report \(height, privacy: .public) hint \(reported.hint, privacy: .public))")
+                latest = next
+                apply(next)
+            }
+            .onChange(of: fittedNow, initial: true) { _, now in
+                fitted = now
+                if now { revalidate("entered") }
+            }
+            .onChange(of: phase) { _, now in
+                if now == .active, fitted { revalidate("active") }
             }
             .onChange(of: fold, initial: true) { _, region in
                 // The wireframe assumed a 32 pt band; the build measures it (open question in §2).
                 if let region { PaneLog.log.notice("division region \(region.debugDescription, privacy: .public) in \(proxy.size.debugDescription, privacy: .public)") }
             }
         }
+    }
+
+    /// A new measure: glides only when it moves the divider by a device pixel or more at the same pane width in a pose
+    /// that is already fitted (`PaneFit.glides`); a first measure, a new width or a pose just entered lands at once.
+    private func apply(_ next: PaneMeasure) {
+        if let old = fit, PaneFit.same(old.width, next.width, scale: scale), PaneFit.same(old.height, next.height, scale: scale) { return }
+        if PaneFit.glides(oldWidth: fit.map { Double($0.width) }, oldHeight: Double(fit?.height ?? 0), newWidth: next.width, newHeight: next.height,
+                          fitted: fitted, scale: scale) {
+            withAnimation(.easeInOut(duration: 0.2)) { fit = next }
+        } else {
+            Self.still { fit = next }
+        }
+    }
+
+    /// Entering a fitted pose (a turn, an unfold) or coming back to the foreground: the measure in use becomes the latest
+    /// one, without motion. While the hint is held the frozen height stays.
+    private func revalidate(_ why: String) {
+        PaneLog.log.notice("panes \(name, privacy: .public) revalidate (\(why, privacy: .public)) fit \(fit?.height ?? -1, privacy: .public) latest \(latest?.height ?? -1, privacy: .public) held \(held, privacy: .public)")
+        guard !held, let latest, fit != latest else { return }
+        Self.still { fit = latest }
+    }
+
+    private static func still(_ change: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, change)
     }
 
     /// The fold, when the system reports an active division region crossing this area.
@@ -77,37 +127,63 @@ struct PaneSplit<First: View, Second: View>: View {
     }
 }
 
-/// CCBG-124 (Portrait Pane Gap): the first pane's scroll content size, as its `paneContent` marker reports it.
-struct PaneContent: Equatable, Sendable {
+/// CCBG-124 (Portrait Pane Gap): the first pane's content as the layout uses it, with the pane width it was laid out at.
+struct PaneMeasure: Equatable, Sendable {
     var width: CGFloat
     var height: CGFloat
-    /// The filter's 3 s hint is showing: the pane keeps the height it had (rev B "The filter's 3 s hint").
-    var held = false
 }
 
-struct PaneContentKey: PreferenceKey {
-    static let defaultValue: PaneContent? = nil
-    static func reduce(value: inout PaneContent?, nextValue: () -> PaneContent?) {
-        if let next = nextValue() { value = next }
+/// CCBG-124: what the markers inside the first pane report. `paneContent` gives the whole content's height and the pane
+/// (scroll view) width it was laid out at; `paneHint` gives the filter hint's height, merged into the same report so
+/// the two always come from one layout pass.
+struct PaneReport: Equatable, Sendable {
+    var width: CGFloat?
+    var height: CGFloat?
+    /// The filter's 3 s hint is showing: the pane keeps the height it had (rev B "The filter's 3 s hint").
+    var held = false
+    var hint: CGFloat = 0
+}
+
+struct PaneReportKey: PreferenceKey {
+    static let defaultValue: PaneReport? = nil
+    static func reduce(value: inout PaneReport?, nextValue: () -> PaneReport?) {
+        guard let next = nextValue() else { return }
+        guard var merged = value else { value = next; return }
+        if let w = next.width { merged.width = w }
+        if let h = next.height { merged.height = h }
+        merged.held = merged.held || next.held
+        merged.hint += next.hint
+        value = merged
     }
 }
 
 extension View {
     /// CCBG-124: marks the first pane's whole scroll content (foot padding included) as what a fitting `PaneSplit`
-    /// sizes the pane to; `held` keeps the last measure (the filter's hint).
+    /// sizes the pane to; `held` freezes the height (the filter's hint).
     func paneContent(held: Bool = false) -> some View {
         background {
             GeometryReader { g in
-                Color.clear.preference(key: PaneContentKey.self,
-                                       value: PaneContent(width: g.size.width, height: g.size.height, held: held))
+                Color.clear.preference(key: PaneReportKey.self,
+                                       value: PaneReport(width: g.bounds(of: .scrollView)?.width ?? g.size.width,
+                                                         height: g.size.height, held: held))
+            }
+        }
+    }
+
+    /// CCBG-124: marks the filter's hint (its whole footprint in the card): the pane is sized without it.
+    func paneHint() -> some View {
+        background {
+            GeometryReader { g in
+                Color.clear.preference(key: PaneReportKey.self, value: PaneReport(hint: g.size.height))
             }
         }
     }
 }
 
 /// CCBG-124 (Portrait Pane Gap): places `PaneSplit`'s two panes on `PaneGeometry.split`. With `fits`, the first pane's
-/// content height is the reported measure (`fitHeight`, animatable, so a change glides) when it was taken at this width,
-/// else the pane's ideal height asked here, in the layout pass, so the first frame is never the half split.
+/// content height comes from `PaneFit.layoutContent`: the reported measure (`fitHeight`, animatable, so a change glides)
+/// when it was taken at this pane width or while held, else the pane measured here, in the layout pass (its scroll
+/// content's height at this width, hint out), so the first frame is never the half split.
 struct PaneLayout: Layout {
     var fold: CGRect?
     var hasSecond: Bool
@@ -115,15 +191,13 @@ struct PaneLayout: Layout {
     var scale: CGFloat
     var fitWidth: CGFloat?
     var fitHeight: CGFloat
+    var held: Bool
+    var hint: CGFloat
+    var name = ""
 
     var animatableData: CGFloat {
         get { fitHeight }
         set { fitHeight = newValue }
-    }
-
-    static func roundUp(_ height: CGFloat, scale: CGFloat) -> CGFloat {
-        let s = max(scale, 1)
-        return (height * s).rounded(.up) / s
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -135,10 +209,15 @@ struct PaneLayout: Layout {
         let size = bounds.size
         var content: Double?
         if fits, PaneGeometry.axis(for: size) == .stacked {
-            if let fitWidth, abs(fitWidth - size.width) < 0.5 {
-                content = fitHeight
-            } else {
-                content = Self.roundUp(subviews[0].sizeThatFits(ProposedViewSize(width: size.width, height: nil)).height, scale: scale)
+            var ideal: Double?
+            content = PaneFit.layoutContent(measureWidth: fitWidth.map { Double($0) }, measureHeight: fitHeight,
+                                            paneWidth: size.width, held: held, hint: hint, scale: scale) {
+                let h = Double(subviews[0].sizeThatFits(ProposedViewSize(width: size.width, height: nil)).height)
+                ideal = h
+                return h
+            }
+            if let ideal {
+                PaneLog.log.notice("panes \(name, privacy: .public) first frame \(size.debugDescription, privacy: .public) ideal \(ideal, privacy: .public) hint \(hint, privacy: .public) content \(content ?? -1, privacy: .public) (measure at \(fitWidth ?? -1, privacy: .public) held \(held, privacy: .public))")
             }
         }
         let split = PaneGeometry.split(size: size, fold: fold, firstContent: content)
