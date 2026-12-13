@@ -358,7 +358,9 @@ struct AccountCards: View {
         if panes {
             let hasTile = state.lastKind != "plan" && (main.contains(.weekly) || folded.contains(.weekly))
                 && tileContent(nowMs: model.nowMs) != nil
-            PaneSplit(hasSecond: hasTile) {
+            // CCBG-124 (Portrait Pane Gap): stacked and flat, the Usage pane is as tall as its content and the chart takes
+            // the rest (up to 1.15 × its width); the one-pane page (no tile) keeps today's frame.
+            PaneSplit(hasSecond: hasTile, fitsFirst: true) {
                 ScrollView {
                     VStack(spacing: 12) {
                         AccountHeader(account: account)
@@ -372,11 +374,13 @@ struct AccountCards: View {
                         Footer()
                     }
                     .padding(.bottom, 16)
+                    .paneContent()
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .refreshable { await model.refresh(manual: true) }
             } second: {
-                PaneFill(minimum: 160) { h in
+                // The card's padding is 16 a side; the ceiling is the map's (CCBG-124 rev B §7).
+                PaneFill(minimum: 160, cap: { ($0 - 32) * 1.15 }) { h in
                     if hasTile { tile(accent: accent, notice: notice, inMore: false, part: .pace, chartHeight: h) }
                 }
             }

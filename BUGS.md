@@ -51,10 +51,20 @@ commits. IDs never change or get reused; only status moves. Feature work lives i
 > `origin/claude/review-android`). Read from code; none seen on a device.
 
 ### CCBG-124 · Portrait Pane Gap — iPad portrait leaves a band of empty space between a short account list and the Pace map
-- **Status:** **Open — wireframe approved, building** (found 2026-12-12 by Robin on his iPad, TestFlight 2.0 (3); wireframe
+- **Status:** **Fixed (build), device check pending** (found 2026-12-12 by Robin on his iPad, TestFlight 2.0 (3); wireframe
   `design/2026-12-12-ipad-fit-list-wireframe.html` rev B, approved 2026-12-13: Robin decided Q1 (cap at half) and Q2
   (the account chart fills), then delegated the rest to a Fable review and said proceed; Fable decided Q3 (accept the
   larger divider move on the Duo))
+- **Fix (2026-12-13, iOS):** `PaneGeometry.split(size:fold:firstContent:)` — stacked, flat, with a content height: top =
+  `min(max(content, 120), half)`, the lower pane from a 16 pt gap to the foot; a fold, side by side or no content give
+  the old frames (`PaneGeometryTests` pinned to rev B §7's table). `PaneSplit` places the panes with `PaneLayout`, which
+  asks the top pane's ideal height in the layout pass when no measure exists at this width (no half-split first
+  frame); afterwards the content's measure (`paneContent`, foot padding included, rounded up to a pixel) moves the
+  divider in 0.2 s ease-in-out, and the filter's 3 s hint holds it. Only the All tab and the account page fit; the
+  account chart gained the map's ceiling (`PaneFill` cap 1.15 × inner width). Simulator captures
+  `design/research/2026-12-13-ccbg124/` (iPad Pro 11″ and 13″): 3 rows 402.5, 6 rows 320, 10 rows 460, all as the
+  wireframe. Still to check on a device: Robin's iPad at More Space, the Duo (flat, half open, a fold round trip),
+  pull to refresh on a list that exactly fits, the hint, and the motion.
 - **Severity:** Medium (the first iPad screen, and the iPad App Store screenshots)
 - **Symptom:** on iPad portrait (and the iPhone Duo's inner screen, tall and flat) the All tab gives the Weekly list half the
   content area whatever it holds. With three accounts 133 pt (stock zoom; 230 pt on Robin's iPad at

@@ -28,7 +28,12 @@ public enum PaneGeometry {
 
     /// The two panes' frames inside an area of `size` (its own coordinates). `fold` is the division region in the same
     /// coordinates, margins included, or nil when flat.
-    public static func split(size: CGSize, fold: CGRect? = nil) -> Split {
+    ///
+    /// CCBG-124 (Portrait Pane Gap), wireframe design/2026-12-12-ipad-fit-list-wireframe.html rev B: `firstContent` is the
+    /// first pane's measured content height. Stacked and flat, the first pane is as tall as its content, never under
+    /// `minimumPane` and never past today's half (`min(max(content, 120), half)`); the second starts a gap below and runs
+    /// to the foot. A usable fold, the side-by-side axis or nil content give the even split as before.
+    public static func split(size: CGSize, fold: CGRect? = nil, firstContent: Double? = nil) -> Split {
         let axis = axis(for: size)
         let length = axis == .sideBySide ? size.width : size.height
         if let fold {
@@ -40,6 +45,10 @@ public enum PaneGeometry {
             }
         }
         let half = max(0, (length - gap) / 2)
+        if axis == .stacked, let firstContent {
+            let first = min(max(firstContent, minimumPane), half)
+            return make(axis: axis, size: size, firstLength: first, secondStart: first + gap, onFold: false)
+        }
         return make(axis: axis, size: size, firstLength: half, secondStart: half + gap, onFold: false)
     }
 

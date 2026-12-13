@@ -75,4 +75,72 @@ final class PaneGeometryTests: XCTestCase {
         XCTAssertEqual(flat.midX, size.width / 2)
         XCTAssertEqual(flat.width, 405.5)
     }
+
+    // MARK: CCBG-124 (Portrait Pane Gap): the first pane fits its content, stacked and flat
+    // (design/2026-12-12-ipad-fit-list-wireframe.html rev B §7, the table in item 2).
+
+    private func assertFitted(_ w: Double, _ h: Double, fold: CGRect? = nil, content: Double,
+                              first: Double, secondY: Double, second: Double, onFold: Bool = false,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let s = PaneGeometry.split(size: CGSize(width: w, height: h), fold: fold, firstContent: content)
+        XCTAssertEqual(s.axis, .stacked, file: file, line: line)
+        XCTAssertEqual(s.onFold, onFold, file: file, line: line)
+        XCTAssertEqual(s.first.minY, 0, file: file, line: line)
+        XCTAssertEqual(s.first.width, w, file: file, line: line)
+        XCTAssertEqual(s.first.height, first, file: file, line: line)
+        XCTAssertEqual(s.second.minY, secondY, file: file, line: line)
+        XCTAssertEqual(s.second.height, second, file: file, line: line)
+        XCTAssertEqual(s.second.maxY, h, file: file, line: line)
+    }
+
+    func testStockElevenThreeRowsFits() {
+        assertFitted(794, 1087, content: 402.5, first: 402.5, secondY: 418.5, second: 668.5)
+    }
+
+    func testFiveRowsAreCappedAtTodaysHalf() {
+        assertFitted(794, 1087, content: 597.5, first: 535.5, secondY: 551.5, second: 535.5)
+        let today = PaneGeometry.split(size: CGSize(width: 794, height: 1087))
+        XCTAssertEqual(PaneGeometry.split(size: CGSize(width: 794, height: 1087), firstContent: 597.5), today)
+    }
+
+    func testAccountPageFits() {
+        assertFitted(794, 1087, content: 214, first: 214, secondY: 230, second: 857)
+    }
+
+    func testTheFloorIs120() {
+        assertFitted(794, 1087, content: 80, first: 120, secondY: 136, second: 951)
+    }
+
+    func testRobinsIPadThreeRows() {
+        assertFitted(930, 1281, content: 402.5, first: 402.5, secondY: 418.5, second: 862.5)
+    }
+
+    func testDuoFlatAccountPage() {
+        assertFitted(629, 770, content: 214, first: 214, secondY: 230, second: 540)
+    }
+
+    func testDuoHalfOpenTheFoldWins() {
+        assertFitted(629, 770, fold: CGRect(x: 0, y: 370, width: 629, height: 40), content: 214,
+                     first: 370, secondY: 410, second: 360, onFold: true)
+    }
+
+    func testAHalfUnder120TheCapWinsOverTheFloor() {
+        assertFitted(180, 200, content: 150, first: 92, secondY: 108, second: 92)
+    }
+
+    func testSideBySideIgnoresTheContent() {
+        let size = CGSize(width: 1087, height: 794)
+        let s = PaneGeometry.split(size: size, firstContent: 402.5)
+        XCTAssertEqual(s, PaneGeometry.split(size: size))
+        XCTAssertEqual(s.axis, .sideBySide)
+        XCTAssertEqual(s.first.width, 535.5)
+        XCTAssertEqual(s.second.minX, 551.5)
+        XCTAssertEqual(s.second.width, 535.5)
+    }
+
+    func testNilContentIsTodaysSplit() {
+        let size = CGSize(width: 794, height: 1087)
+        XCTAssertEqual(PaneGeometry.split(size: size, firstContent: nil), PaneGeometry.split(size: size))
+        XCTAssertEqual(PaneGeometry.split(size: size).first.height, 535.5)
+    }
 }

@@ -83,6 +83,8 @@ struct SummaryView: View {
     /// `filterTick` redraws after a tap.
     @State private var order = Prefs.summaryOrder
     @State private var filterTick = 0
+    /// CCBG-124: the filter's 3 s hint is showing, so the list's pane keeps its height.
+    @State private var hintShown = false
 
     var body: some View {
         // Read so a Settings change (the Summary order, a tag) re-sorts at once.
@@ -95,11 +97,13 @@ struct SummaryView: View {
         let list = SummaryList(entries: entries, nowMs: model.nowMs, resolved: resolved, order: order, counts: counts,
                                onFilter: { model.chooseSummaryFilter($0); filterTick += 1 },
                                // CCRM-122 (Third Account): the order is shared with the Live Activity, which re-ranks at once.
-                               onOrder: { order = $0; Prefs.summaryOrder = $0; model.surfacesChanged() }, onOpen: open)
+                               onOrder: { order = $0; Prefs.summaryOrder = $0; model.surfacesChanged() }, onOpen: open,
+                               onHint: { hintShown = $0 })
         let pin = Binding(get: { model.mapPin }, set: { model.mapPin = $0 })
         Group {
             if panes {
-                PaneSplit {
+                // CCBG-124 (Portrait Pane Gap): stacked and flat, the list's pane is as tall as the list.
+                PaneSplit(fitsFirst: true) {
                     TrackedScroll(tab: tab) {
                         VStack(alignment: .leading, spacing: 12) {
                             if model.noticeOwed { WeeklyFirstNoticeView() }
@@ -107,6 +111,7 @@ struct SummaryView: View {
                             Footer()
                         }
                         .padding(.bottom, 16)
+                        .paneContent(held: hintShown)
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .refreshable { await model.refresh(manual: true) }
@@ -147,6 +152,8 @@ struct SummaryList: View {
     var onFilter: (SummaryFilter) -> Void = { _ in }
     var onOrder: (SummaryOrder) -> Void = { _ in }
     var onOpen: (String) -> Void = { _ in }
+    /// CCBG-124 (Portrait Pane Gap): the 3 s hint comes (true) and goes (false), in the same update as the line.
+    var onHint: (Bool) -> Void = { _ in }
     @Environment(\.palette) private var p
     /// CCRM-115: the row measures the glyph column's fit is decided on — the tightest row decides for the list.
     @State private var metrics: [RowFitMetric] = []
@@ -205,13 +212,14 @@ struct SummaryList: View {
     }
 
     private func showNotice(_ filter: SummaryFilter) {
+        onHint(true)
         notice = filter
         noticeToken += 1
         let token = noticeToken
         UIAccessibility.post(notification: .announcement, argument: "No \(filter.label) accounts yet. Tag one in Settings.")
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3 * 1_000_000_000)
-            if noticeToken == token { notice = nil }
+            if noticeToken == token { notice = nil; onHint(false) }
         }
     }
 

@@ -1152,19 +1152,37 @@ landscape). Closes CCBG-90 (Inner Portrait Stretch) and CCBG-86 (Rail Marks Alik
   is the gap, when it runs across the split axis and leaves both panes ≥ 120 pt; else the even split. **Measured on the
   Duo simulator (iOS 27.2): the region is 40 pt wide, margins included** (wide: x 455.5–495.5 of the window, centred on
   the fold at 475.5; tall: y 455.5–495.5), not the 32 pt the wireframe assumed — so wide half open gives Usage 435.5 |
-  Pace 351.5 at the 827 pt content width. The same view tree in every pose (`PaneSplit` offsets two frames in a
-  `ZStack`): a fold or a turn only moves frames.
+  Pace 351.5 at the 827 pt content width. The same view tree in every pose (`PaneSplit` places two frames with
+  `PaneLayout`): a fold or a turn only moves frames.
+- **Stacked and flat, the top pane fits its content** (CCBG-124 (Portrait Pane Gap), wireframe
+  `design/2026-12-12-ipad-fit-list-wireframe.html` rev B, approved 2026-12-13; captures
+  `design/research/2026-12-13-ccbg124/`): on the All tab and an account page with a reading, `top = min(max(content,
+  120), half)` where `half = (area − 16) / 2` is the even split's pane; the 16 pt gap stays and the lower pane runs to
+  the foot. `content` is the top pane's whole scroll content, measured (`paneContent`) with its 16 pt foot padding and
+  rounded up to a device pixel: on the All tab the first-run notice, the Weekly card and the footer; on an account
+  page the header, notices, the Usage card, the pool tile and the footer. The top never passes the half, so the
+  lower pane never has less than before; a longer list scrolls inside its pane as before. Unchanged: side by side, a
+  usable fold (the fold is the divider; on the Duo the divider moves up to 156 pt on folding, accepted in rev B §6
+  Q3), History, the empty state and the one-pane account page. The first frame is already fitted (`PaneLayout` asks
+  the pane's ideal height in the layout pass when no measure exists at this width: launch, tab switch, a turn, an
+  unfold); a later content change (filter tap, an account added or removed, 5 → 6 rows, a notice) moves the divider
+  in 0.2 s ease-in-out. The filter's 3 s hint does not resize the pane: its rows move down ≈18 pt and the footer's
+  foot clips for the 3 s. Figures (stock 11″, area 794 × 1087): 3 rows 402.5 over a 583.5 map; 1 row 207.5; 6
+  one-line rows 320; from 5 full rows / 13 one-line rows the half (535.5) is reached and the list scrolls as before.
 - **Page:** 20 pt side margins. Wide: `AppTitle` (34 pt) above the panes, as before (the sidebar's "All accounts"
   heading on iPad landscape). Tall: the title moves into the top bar's leading side at 28 pt as plain text (no glass
   capsule; `BarTitle`), and the panes fill the page down to the tab bar.
 - **All tab:** Usage pane = the Weekly list (header, filter, sort, rows) with the `Footer` at its end, scrolling on its
   own, `.refreshable`; Pace pane = the Pace map card, fixed, its plot taking the height left (`PaneFill`: measured
   chrome, plot ≥ 160 pt and ≤ 1.15 × the card's inner width); spare room stays empty below. Ten one-line rows fit the
-  wide pane without scrolling; tall they scroll by ~57 pt.
+  wide pane without scrolling; tall on an iPad the pane fits them (460 pt on a stock 11″, no scroll), and on the Duo's
+  tall inner screen, where the pane is capped at the half (377 pt), they scroll as before (~57 pt measured
+  2026-11-13).
 - **Account tab:** the tile splits (`TilePart`): the Usage card (ring, Weekly and model bars with their captions, the
   5h line or the spent-week gate note) under `AccountHeader`, notices and the pool tile, `Footer` last; the Pace card
   (chips 7d · model · 5h, the chart, the pace line, the projection line, the reset row), the chart taking the pane's
-  height (≥ 160 pt). Both halves share one `TileInteraction`, so a ring tap still picks the 5h chart. No tap-to-open:
+  height (≥ 160 pt and, since CCBG-124, ≤ 1.15 × the card's inner width, the map's ceiling; past it the spare stays at
+  the foot). Both halves share one `TileInteraction`, so a ring tap still picks the 5h chart. No tap-to-open:
   the Layout sheet's open/folded and chart-height choices apply only to the cover / phone page. No window reading
   (plan refused, not signed in): the Usage pane alone.
 - **Empty state:** group 1 (marks, headline, body) centred in the first pane, group 2 (the Add buttons, "Try with
