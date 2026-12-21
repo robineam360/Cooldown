@@ -4,7 +4,42 @@ The prompt for the next session lives here. Each session that ends with a next s
 the "Next session" block below (RUNBOOK.md Conventions §5). Statuses stay in ROADMAP.md and
 BUGS.md; the ordered plan stays in RUNBOOK.md.
 
-## ▶ Next session — the next beta, then the stores (written 2026-12-04)
+## ▶ Next session — the next beta, then the stores (written 2026-12-21)
+
+**Robin, 2026-12-04:** the stores no longer wait for the providers' consent; the order of work is ROADMAP's "Plan of
+record". One session coordinates; Opus or Sonnet workers on the Product account build
+(`model-mesh-review worker build --account ~/.claude-product --model opus|sonnet`, one worktree each), the other family
+checks (`model-mesh-review terra <packet>`).
+
+Done since 2026-12-04:
+- **Fold 7 (2026-12-08, wireless adb):** CCBG-113 (Tap Stack) and CCBG-121 (Recreation Reset) verified. Not checked: a
+  tap during a sign-in, the share chooser, "Choose group", CCBG-120 (Stale Strip Glyph), CCBG-122 (Notification Build
+  Cost) timing.
+- **CCBG-124 (Portrait Pane Gap), iOS, fixed on main (`f389b69`, `430c3f9`, `5e7c2ce`):** on a stacked, flat window
+  (iPad portrait, the Duo's inner screen flat) the top pane fits its content (120 pt up to half) and the Pace map or the
+  account chart takes the rest. Wireframe `design/2026-12-12-ipad-fit-list-wireframe.html` rev B, approved (Robin: Q1
+  cap at half, Q2 the chart fills; Fable decided Q3, the Duo divider move). Tests green; simulator frames within 1 pt.
+  **Device checks open** (BUGS CCBG-124): the 0.2 s motion, the Duo (its simulator hung), More Space zoom, pull to
+  refresh on an exactly fitting list, and three edge cases from the Sol check.
+- **App Store screenshots:** branch `claude/appstore-shots` (5091709, not on main) holds five iPhone shots at
+  1320 × 2868 that look ready (the tab bar half covers "Checked" on the Summary) and five iPad shots taken in a Stage
+  Manager window before the CCBG-124 fix — **reshoot the iPad set** on main's build: the CCBG-124 worker's iPad 11″ and
+  13″ simulators ran full screen. Widgets and the Live Activity were skipped (not drivable from simctl). Then merge the
+  set to main.
+- TestFlight public link (2.0 (3)): https://testflight.apple.com/join/TncpZQFM.
+
+Still to do before the beta builds:
+- The iPad screenshot reshoot above; then merge `claude/appstore-shots`.
+- CCBG-123 (Signed-out Group Wording): Robin to choose — match iOS (wireframe first), new wording only, or leave it.
+- CCBG-122: measure first (needs a debuggable build on the Fold 7).
+- Two findings inside CCBG-118 (Lock Held At Suspend) need a design call on the fetch time budgets.
+- **Version:** Android v2.0.1, versionCode 28; iOS 2.0 (4). Cutting the beta waits for Robin's Go. Then the iPhone and
+  iPad TestFlight checks (CCBG-109, 114, 115, 116, 124; an Overview widget surviving the update; Live Activity rows),
+  tell Gautham in his Slack thread, and the Play screenshots and FGS video on build 28 (Fold 7).
+- Store step: `release/STORE-READINESS-2026-12.md` is the checklist; drafts in `release/appstore/` and `release/play/`.
+- December: CCRM-125 (Plan Changes) wireframe and the talk with the Desktop session.
+
+## ▶ (superseded by the block above) — the next beta, then the stores (written 2026-12-04)
 
 **Robin, 2026-12-04:** the stores no longer wait for the providers' consent (RUNBOOK Step 8 Log). The order of work is
 ROADMAP's "Plan of record" at the top of that file. One session coordinates; Opus or Sonnet workers on the Product
